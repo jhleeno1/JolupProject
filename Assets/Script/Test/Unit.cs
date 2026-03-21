@@ -41,8 +41,8 @@ public class Unit : MonoBehaviour
     public List<Action> defenseActions = new List<Action>();
 
     // 이번 턴에 사용할 예정인 행동 리스트
-    public List<Action> plannedAttackActions = new List<Action>();
-    public List<Action> plannedDefenseActions = new List<Action>();
+    public List<ActionInstance> plannedAttackActions = new List<ActionInstance>();
+    public List<ActionInstance> plannedDefenseActions = new List<ActionInstance>();
 
     public bool isDead = false;
 
@@ -132,7 +132,9 @@ public class Unit : MonoBehaviour
             Action randomAction = attackActions[Random.Range(0, attackActions.Count)];
             if (tempFatigue >= randomAction.cost)
             {
-                plannedAttackActions.Add(randomAction);
+                ActionInstance instance = new ActionInstance(randomAction);
+                plannedAttackActions.Add(instance);
+                instance.TriggerOnEquipped(this, plannedAttackActions.Count - 1); // 장착 효과 발동
                 tempFatigue -= randomAction.cost;
             }
             else
@@ -153,7 +155,9 @@ public class Unit : MonoBehaviour
             Action randomAction = defenseActions[Random.Range(0, defenseActions.Count)];
             if (tempFatigue >= randomAction.cost)
             {
-                plannedDefenseActions.Add(randomAction);
+                ActionInstance instance = new ActionInstance(randomAction);
+                plannedDefenseActions.Add(instance);
+                instance.TriggerOnEquipped(this, plannedDefenseActions.Count - 1); // 장착 효과 발동
                 tempFatigue -= randomAction.cost;
             }
             else
@@ -167,15 +171,25 @@ public class Unit : MonoBehaviour
     public bool EquipAction(Action action)
     {
         int totalPlannedCost = 0;
-        foreach (var a in plannedAttackActions) totalPlannedCost += a.cost;
-        foreach (var a in plannedDefenseActions) totalPlannedCost += a.cost;
+        foreach (var a in plannedAttackActions) totalPlannedCost += a.currentCost;
+        foreach (var a in plannedDefenseActions) totalPlannedCost += a.currentCost;
 
         if (currentFatigue >= totalPlannedCost + action.cost)
         {
-            if (action.type == ActionType.Attack) plannedAttackActions.Add(action);
-            else plannedDefenseActions.Add(action);
+            ActionInstance instance = new ActionInstance(action);
             
-            Debug.Log($"{unitName}에 {action.type} (값: {action.value}) 장착 완료. 예정 코스트 총합: {totalPlannedCost + action.cost} / 보유 피로도: {currentFatigue}");
+            if (action.type == ActionType.Attack)
+            {
+                plannedAttackActions.Add(instance);
+                instance.TriggerOnEquipped(this, plannedAttackActions.Count - 1);
+            }
+            else
+            {
+                plannedDefenseActions.Add(instance);
+                instance.TriggerOnEquipped(this, plannedDefenseActions.Count - 1);
+            }
+            
+            Debug.Log($"{unitName}에 {action.type} (값: {action.value}) 장착 완료. 예정 코스트 총합: {totalPlannedCost + instance.currentCost} / 보유 피로도: {currentFatigue}");
             return true;
         }
         

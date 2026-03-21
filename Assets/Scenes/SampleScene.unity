@@ -239,7 +239,7 @@ GameObject:
   - component: {fileID: 161520235}
   - component: {fileID: 161520234}
   m_Layer: 5
-  m_Name: DebugText
+  m_Name: '[Text]DebugText'
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -880,7 +880,7 @@ GameObject:
   - component: {fileID: 892542501}
   - component: {fileID: 892542500}
   m_Layer: 5
-  m_Name: ActionSettingPanel
+  m_Name: '[Panel]ActionSettingPanel'
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -1302,7 +1302,7 @@ GameObject:
   - component: {fileID: 1247086439}
   - component: {fileID: 1247086442}
   m_Layer: 5
-  m_Name: TestCanvas
+  m_Name: '[Canvas]TestCanvas'
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -1684,7 +1684,7 @@ GameObject:
   - component: {fileID: 1601144242}
   - component: {fileID: 1601144243}
   m_Layer: 0
-  m_Name: TestLogic
+  m_Name: '[Manager]TestLogic'
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -1736,7 +1736,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1836343815}
   m_Layer: 5
-  m_Name: Deck
+  m_Name: '[ScrollView]Deck'
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0

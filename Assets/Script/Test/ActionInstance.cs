@@ -1,0 +1,42 @@
+using UnityEngine;
+
+[System.Serializable]
+public class ActionInstance
+{
+    public Action baseAction; // 원본 데이터 참조
+    
+    // 런타임 변동 값들 (효과에 의해 변경될 수 있음)
+    public int currentValue;
+    public int currentCost;
+
+    public ActionInstance(Action baseAction)
+    {
+        this.baseAction = baseAction;
+        this.currentValue = baseAction.value;
+        this.currentCost = baseAction.cost;
+    }
+
+    // 장착 시점에 발동하는 효과 처리
+    public void TriggerOnEquipped(Unit owner, int myIndex)
+    {
+        if (baseAction.effects == null) return;
+        
+        foreach (var effect in baseAction.effects)
+        {
+            if (effect.timing == ActionEffect.TriggerTiming.OnEquipped)
+                effect.ApplyEffect(this, owner, myIndex);
+        }
+    }
+
+    // 실행 시점에 발동하는 효과 처리
+    public void TriggerOnExecuted(Unit owner, int myIndex)
+    {
+        if (baseAction.effects == null) return;
+
+        foreach (var effect in baseAction.effects)
+        {
+            if (effect.timing == ActionEffect.TriggerTiming.OnExecuted)
+                effect.ApplyEffect(this, owner, myIndex);
+        }
+    }
+}

@@ -180,10 +180,12 @@ public class TestLogic : MonoBehaviour
                         break;
                     }
 
-                    Action atkAction = activeUnit.plannedAttackActions[actionIndex];
+                    ActionInstance atkInstance = activeUnit.plannedAttackActions[actionIndex];
+                    // 실행 시점 효과 발동
+                    atkInstance.TriggerOnExecuted(activeUnit, actionIndex);
                     
                     // 피로도 체크
-                    if (activeUnit.currentFatigue < atkAction.cost)
+                    if (activeUnit.currentFatigue < atkInstance.currentCost)
                     {
                         Debug.Log($"피로도가 부족하여 더 이상 행동할 수 없습니다. {activeUnit.Status}");
                         UpdateDebugText($"[{activeUnit.unitName}] is exhausted! Turn Ends.");
@@ -191,20 +193,21 @@ public class TestLogic : MonoBehaviour
                         break;
                     }
 
-                    activeUnit.currentFatigue -= atkAction.cost;
-                    Debug.Log($"{activeUnit.unitName}의 공격 시도! (공격 값: {atkAction.value}, 소모 피로도: {atkAction.cost}) {activeUnit.Status}");
-                    UpdateDebugText($"[{activeUnit.unitName}] Attacks! (Value: {atkAction.value})");
+                    activeUnit.currentFatigue -= atkInstance.currentCost;
+                    Debug.Log($"{activeUnit.unitName}의 공격 시도! (공격 값: {atkInstance.currentValue}, 소모 피로도: {atkInstance.currentCost}) {activeUnit.Status}");
+                    UpdateDebugText($"[{activeUnit.unitName}] Attacks! (Value: {atkInstance.currentValue})");
                     yield return null; // 공격 후 잠시 대기
 
                     // 타겟의 수비 행동 가져오기
-                    Action defAction = null;
+                    ActionInstance defInstance = null;
                     if (actionIndex < target.plannedDefenseActions.Count)
                     {
-                        Action plannedDef = target.plannedDefenseActions[actionIndex];
-                        if (target.currentFatigue >= plannedDef.cost)
+                        ActionInstance plannedDef = target.plannedDefenseActions[actionIndex];
+                        plannedDef.TriggerOnExecuted(target, actionIndex); // 수비 행동 실행 시 효과 발동
+                        if (target.currentFatigue >= plannedDef.currentCost)
                         {
-                            target.currentFatigue -= plannedDef.cost;
-                            defAction = plannedDef;
+                            target.currentFatigue -= plannedDef.currentCost;
+                            defInstance = plannedDef;
                         }
                         else
                         {
@@ -214,36 +217,36 @@ public class TestLogic : MonoBehaviour
 
                     // 5. 공방 처리
                     int defValue = 0;
-                    if (defAction != null && defAction.type == ActionType.Defend)
+                    if (defInstance != null && defInstance.baseAction.type == ActionType.Defend)
                     {
-                        defValue = defAction.value;
-                        Debug.Log($"{target.unitName}의 수비! (수비 값: {defValue}, 소모 피로도: {defAction.cost}) {target.Status}");
+                        defValue = defInstance.currentValue;
+                        Debug.Log($"{target.unitName}의 수비! (수비 값: {defValue}, 소모 피로도: {defInstance.currentCost}) {target.Status}");
                         UpdateDebugText($"[{target.unitName}] Defends! (Value: {defValue})");
                         yield return null; // 방어 후 잠시 대기
                     }
-                    else if (defAction == null && actionIndex >= target.plannedDefenseActions.Count)
+                    else if (defInstance == null && actionIndex >= target.plannedDefenseActions.Count)
                     {
                         Debug.Log($"{target.unitName}은(는) 수비 행동이 없습니다!");
                         UpdateDebugText($"[{target.unitName}] has no defense left!");
                         yield return null;
                     }
 
-                    if (atkAction.value > defValue)
+                    if (atkInstance.currentValue > defValue)
                     {
                         // 공격 성공: 수비 값을 뺀 만큼 데미지 적용
-                        int finalDamage = atkAction.value - defValue;
-                        Debug.Log($"공격이 수비를 뚫었습니다! ({atkAction.value} > {defValue}) 예상 피해: {finalDamage}");
+                        int finalDamage = atkInstance.currentValue - defValue;
+                        Debug.Log($"공격이 수비를 뚫었습니다! ({atkInstance.currentValue} > {defValue}) 예상 피해: {finalDamage}");
                         UpdateDebugText($"Attack succeeds! [{target.unitName}] takes {finalDamage} damage.");
                         yield return null;
                         target.TakeDamage(finalDamage);
                     }
-                    else if (defValue > atkAction.value)
+                    else if (defValue > atkInstance.currentValue)
                     {
                         // 수비 성공: 공식에 따라 공격자의 흐름 차감
-                        int sum = defValue + atkAction.value;
+                        int sum = defValue + atkInstance.currentValue;
                         if (sum > 0)
                         {
-                            int flowDamage = (defValue - atkAction.value) * 100 / sum;
+                            int flowDamage = (defValue - atkInstance.currentValue) * 100 / sum;
                             activeUnit.currentFlow -= flowDamage;
                             Debug.Log($"수비 성공! 수비 값이 공격 값보다 높아 {activeUnit.unitName}의 흐름이 {flowDamage}만큼 차감되었습니다! {activeUnit.Status}");
                             UpdateDebugText($"Defense succeeds! [{activeUnit.unitName}] loses {flowDamage} Flow.");
@@ -253,7 +256,7 @@ public class TestLogic : MonoBehaviour
                     else
                     {
                         // 무승부
-                        Debug.Log($"공격과 수비가 팽팽하게 맞섰습니다! ({atkAction.value} == {defValue}) 데미지 및 흐름 차감 없음.");
+                        Debug.Log($"공격과 수비가 팽팽하게 맞섰습니다! ({atkInstance.currentValue} == {defValue}) 데미지 및 흐름 차감 없음.");
                         UpdateDebugText($"Draw! No damage or Flow lost.");
                         yield return null;
                     }

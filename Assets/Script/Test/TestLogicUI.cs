@@ -82,18 +82,18 @@ public class TestLogicUI : MonoBehaviour
     {
         if (plannedActionsText == null) return;
 
-        List<Action> playerPlanned = isAttackTurn ? playerUnit.plannedAttackActions : playerUnit.plannedDefenseActions;
+        List<ActionInstance> playerPlanned = isAttackTurn ? playerUnit.plannedAttackActions : playerUnit.plannedDefenseActions;
         string text = isAttackTurn ? $"<color=#FF6347><b>[{playerUnit.unitName}의 예정된 공격]</b></color>\n" : $"<color=#4682B4><b>[{playerUnit.unitName}의 예정된 수비]</b></color>\n";
 
         if (playerPlanned.Count == 0) text += "장착된 행동 없음\n";
         else
         {
-            foreach (var a in playerPlanned) text += $"[{a.type}: {a.value}]\n";
+            foreach (var a in playerPlanned) text += $"[{a.baseAction.type}: {a.currentValue}]\n";
         }
         
         text += "\n";
         
-        List<Action> enemyPlanned = isAttackTurn ? enemyUnit.plannedDefenseActions : enemyUnit.plannedAttackActions;
+        List<ActionInstance> enemyPlanned = isAttackTurn ? enemyUnit.plannedDefenseActions : enemyUnit.plannedAttackActions;
         string enemyActionType = isAttackTurn ? "수비" : "공격";
         string enemyColor = isAttackTurn ? "#4682B4" : "#FF6347";
         text += $"<color={enemyColor}><b>[{enemyUnit.unitName}의 예정된 {enemyActionType}]</b></color>\n";
@@ -101,7 +101,7 @@ public class TestLogicUI : MonoBehaviour
         if (enemyPlanned.Count == 0) text += "장착된 행동 없음";
         else
         {
-            foreach (var a in enemyPlanned) text += $"[{a.type}: {a.value}]\n";
+            foreach (var a in enemyPlanned) text += $"[{a.baseAction.type}: {a.currentValue}]\n";
         }
         
         plannedActionsText.text = text;
