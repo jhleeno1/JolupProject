@@ -12,5 +12,5 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3ff2341b7c15a03418742851aadff54f, type: 3}
   m_Name: New TestEffect01
   m_EditorClassIdentifier: Assembly-CSharp::TestEffect01
-  timing: 0
+  timing: 1
   directDamage: 10
