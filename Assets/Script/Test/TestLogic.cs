@@ -5,38 +5,8 @@ using TMPro;
 
 public class TestLogic : MonoBehaviour
 {
-    public enum TurnState
-    {
-        None,
-        PlayerTurn,
-        EnemyTurn
-    }
-
+    #region Singleton & Lifecycle
     public static TestLogic Instance { get; private set; }
-
-    public BattleField field = new BattleField();
-
-    public event System.Action<Unit> OnTurnStarted;
-    public event System.Action<Unit> OnTurnEnded;
-    public event System.Action<Unit> OnTargetSelected;
-
-    // 외부(UI 등)와의 연동을 위한 이벤트
-    public event System.Action<string> OnCombatLogUpdated;
-    public event System.Action<Unit, Unit, bool> OnPlayerActionRequest;
-    public event System.Action OnPlayerActionCompleted;
-
-    // 현재 누구의 턴인지 관리하는 전역 변수
-    public TurnState currentTurnState = TurnState.None;
-    private bool isPlayerActionConfirmed = false;
-
-    [Header("테스트용 유닛")]
-    public UnitData allyUnit;
-    public UnitData enemyUnit;
-
-    [Header("테스트용 프리팹 및 위치 설정")]
-    public GameObject unitPrefab;
-    public Transform allyPosition;
-    public Transform enemyPosition;
 
     void Awake()
     {
@@ -49,15 +19,26 @@ public class TestLogic : MonoBehaviour
             Destroy(gameObject);
         }
     }
+    #endregion
+
+    #region Data & Setup
+    [Header("테스트용 유닛: 이것은 테스트용으로, 그냥 할당해서 쓰는 거")]
+    public UnitData allyUnit;
+    public UnitData enemyUnit;
+
+    [Header("테스트용 프리팹 및 위치 설정")]
+    public GameObject unitPrefab;
+    public Transform allyPosition;
+    public Transform enemyPosition;
 
     void Start()
     {
-        SetupDummyData();
+        SetupDummyData_ForTest();
         StartCoroutine(BattleLoop());
     }
 
     // 테스트를 위한 더미 유닛과 행동 세팅
-    void SetupDummyData()
+    void SetupDummyData_ForTest()
     {
         if (allyUnit != null)
         {
@@ -74,6 +55,7 @@ public class TestLogic : MonoBehaviour
             }
             
             ally.Init(allyUnit);
+            ally.OnDied += HandleUnitDied;
             field.allies.Add(ally);
         }
         else
@@ -83,20 +65,7 @@ public class TestLogic : MonoBehaviour
 
         if (enemyUnit != null)
         {
-            Vector3 pos = enemyPosition != null ? enemyPosition.position : Vector3.zero;
-            GameObject enemyObj = unitPrefab != null ? Instantiate(unitPrefab, pos, Quaternion.identity) : new GameObject("Enemy_" + enemyUnit.unitName);
-            enemyObj.name = "Enemy_" + enemyUnit.unitName;
-            
-            Unit_Enemy enemy = enemyObj.GetComponent<Unit_Enemy>();
-            if (enemy == null)
-            {
-                Unit existing = enemyObj.GetComponent<Unit>();
-                if (existing != null) Destroy(existing);
-                enemy = enemyObj.AddComponent<Unit_Enemy>();
-            }
-            
-            enemy.Init(enemyUnit);
-            field.enemies.Add(enemy);
+            SpawnEnemy(enemyUnit);
         }
         else
         {
@@ -104,9 +73,109 @@ public class TestLogic : MonoBehaviour
         }
     }
 
+    // 적 생성
+    private void SpawnEnemy(UnitData data)
+    {
+        Vector3 pos = enemyPosition != null ? enemyPosition.position : Vector3.zero;
+        GameObject enemyObj = unitPrefab != null ? Instantiate(unitPrefab, pos, Quaternion.identity) : new GameObject("Enemy_" + data.unitName);
+        enemyObj.name = "Enemy_" + data.unitName;
+        
+        Unit_Enemy enemy = enemyObj.GetComponent<Unit_Enemy>();
+        if (enemy == null)
+        {
+            Unit existing = enemyObj.GetComponent<Unit>();
+            if (existing != null) Destroy(existing);
+            enemy = enemyObj.AddComponent<Unit_Enemy>();
+        }
+        
+        enemy.Init(data);
+        enemy.OnDied += HandleUnitDied;
+        field.enemies.Add(enemy);
+    }
+
+    // 새로운 적 유닛으로 변경하는 메서드
+    public void ChangeEnemy(UnitData newEnemyData, bool restartBattle = false)
+    {
+        if (newEnemyData == null)
+        {
+            Debug.LogWarning("변경할 적 유닛 데이터가 없습니다!");
+            return;
+        }
+
+        // 기존 적 유닛 파괴 및 리스트 초기화
+        foreach (Unit enemy in field.enemies)
+        {
+            if (enemy != null && enemy.gameObject != null)
+            {
+                enemy.OnDied -= HandleUnitDied;
+                Destroy(enemy.gameObject);
+            }
+        }
+        field.enemies.Clear();
+
+        // 새로운 적 데이터 설정
+        enemyUnit = newEnemyData;
+
+        // 새로운 적 스폰
+        SpawnEnemy(enemyUnit);
+
+        Debug.Log($"적 유닛이 [{enemyUnit.unitName}](으)로 변경되었습니다.");
+        UpdateDebugText($"Enemy changed to [{enemyUnit.unitName}]");
+
+        // 전투 재시작 옵션이 활성화된 경우
+        if (restartBattle)
+        {
+            StopAllCoroutines(); // 진행 중이던 기존 전투 코루틴 정지
+            StartCoroutine(BattleLoop());
+        }
+    }
+    #endregion
+
+    #region Events & Logging
+    public event System.Action<Unit> OnTurnStarted;
+    public event System.Action<Unit> OnTurnEnded;
+    public event System.Action<Unit> OnTargetSelected;
+    public event System.Action<Unit> OnUnitDied;
+    public event System.Action<bool, bool> OnBattleEnded;
+
+    // 외부(UI 등)와의 연동을 위한 이벤트
+    public event System.Action<string> OnCombatLogUpdated;
+    public event System.Action<Unit, Unit, bool> OnPlayerActionRequest;
+    public event System.Action OnPlayerActionCompleted;
+
     void UpdateDebugText(string message)
     {
         OnCombatLogUpdated?.Invoke(message);
+    }
+
+    private void HandleUnitDied(Unit deadUnit)
+    {
+        UpdateDebugText($"상황 발생: [{deadUnit.unitName}] 사망!");
+        OnUnitDied?.Invoke(deadUnit);
+    }
+    #endregion
+
+    #region Battle Logic
+    public enum TurnState
+    {
+        None,
+        PlayerTurn,
+        EnemyTurn
+    }
+
+    public BattleField field = new BattleField();
+    
+    // 현재 누구의 턴인지 관리하는 전역 변수
+    public TurnState currentTurnState = TurnState.None;
+    private bool isPlayerActionConfirmed = false;
+
+    // 전투 진행이 가능한 상태인지(아군과 적군이 모두 존재하는지) 확인하는 함수
+    private bool CanProceedBattle()
+    {
+        List<Unit> aliveUnits = field.GetAllAliveUnits();
+        bool hasAlly = aliveUnits.Exists(u => field.allies.Contains(u));
+        bool hasEnemy = aliveUnits.Exists(u => field.enemies.Contains(u));
+        return hasAlly && hasEnemy;
     }
 
     IEnumerator BattleLoop()
@@ -115,20 +184,15 @@ public class TestLogic : MonoBehaviour
 
         while (true)
         {
-            List<Unit> aliveUnits = field.GetAllAliveUnits();
-
-            // 진영별 생존자 확인 (승패 판정)
-            bool hasAlly = aliveUnits.Exists(u => field.allies.Contains(u));
-            bool hasEnemy = aliveUnits.Exists(u => field.enemies.Contains(u));
-
-            if (!hasAlly || !hasEnemy)
+            // 진행 가능한 상태가 아니라면 외부에서 개입(적 스폰 등)이 있을 때까지 대기
+            if (!CanProceedBattle())
             {
-                Debug.Log("===== 전투 종료 =====");
-                if (hasAlly) { Debug.Log("아군 승리!"); UpdateDebugText("Ally Wins!"); }
-                else if (hasEnemy) { Debug.Log("적군 승리!"); UpdateDebugText("Enemy Wins!"); }
-                else { Debug.Log("무승부!"); UpdateDebugText("Draw!"); }
-                yield break;
+                Debug.Log("전투를 진행할 수 있는 유닛이 없습니다. 새로운 적 유닛이 스폰되기를 기다립니다...");
+                yield return null;
+                continue;
             }
+
+            List<Unit> aliveUnits = field.GetAllAliveUnits();
 
             // 1. 속도에 따라 먼저 행동할 유닛 정렬 (내림차순)
             aliveUnits.Sort((a, b) => b.speed.CompareTo(a.speed));
@@ -336,4 +400,5 @@ public class TestLogic : MonoBehaviour
             Debug.LogWarning("UI 이벤트 구독자가 없어 플레이어 입력을 건너뜁니다.");
         }
     }
+    #endregion
 }

@@ -1683,6 +1683,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1601144242}
   - component: {fileID: 1601144243}
+  - component: {fileID: 1601144244}
   m_Layer: 0
   m_Name: '[Manager]TestLogic'
   m_TagString: Untagged
@@ -1717,15 +1718,28 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 13a11b6f7644e7f4d8ebc98e7951a183, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TestLogic
-  field:
-    allies: []
-    enemies: []
-  currentTurnState: 0
   allyUnit: {fileID: 11400000, guid: 04f004db7b1f9704d985ca6c2244d458, type: 2}
   enemyUnit: {fileID: 11400000, guid: f46cf053ef84ad549bbe5ae23f04a230, type: 2}
   unitPrefab: {fileID: 6738107495696894705, guid: 5f7aa5891a3da1e43a94cfe873780fa7, type: 3}
   allyPosition: {fileID: 1964250952}
   enemyPosition: {fileID: 1347371008}
+  field:
+    allies: []
+    enemies: []
+  currentTurnState: 0
+--- !u!114 &1601144244
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1601144241}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7a81bd417abfa7f4d9be891fdeadd9e9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TestRule
+  secondEnemyData: {fileID: 11400000, guid: d4b5048be3f1c7544902df37a91ba953, type: 2}
 --- !u!1 &1836343814
 GameObject:
   m_ObjectHideFlags: 0

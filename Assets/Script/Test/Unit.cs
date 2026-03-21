@@ -7,6 +7,7 @@ public class Unit : MonoBehaviour
     
     // 유닛 상태 변경 시 호출될 이벤트
     public event System.Action OnStatusChanged;
+    public event System.Action<Unit> OnDied;
 
     public UnitData unitData;
     public string unitName;
@@ -211,6 +212,7 @@ public class Unit : MonoBehaviour
         {
             isDead = true;
             Debug.Log($"{unitName} 사망! {Status}");
+            OnDied?.Invoke(this);
         }
     }
 }
