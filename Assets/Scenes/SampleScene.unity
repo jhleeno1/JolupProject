@@ -1720,6 +1720,7 @@ MonoBehaviour:
   field:
     allies: []
     enemies: []
+  currentTurnState: 0
   allyUnit: {fileID: 11400000, guid: 04f004db7b1f9704d985ca6c2244d458, type: 2}
   enemyUnit: {fileID: 11400000, guid: f46cf053ef84ad549bbe5ae23f04a230, type: 2}
   unitPrefab: {fileID: 6738107495696894705, guid: 5f7aa5891a3da1e43a94cfe873780fa7, type: 3}

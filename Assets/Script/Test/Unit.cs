@@ -4,14 +4,37 @@ using System.Collections.Generic;
 public class Unit : MonoBehaviour
 {
     public enum UnitType { Ally, Enemy }
+    
+    // 유닛 상태 변경 시 호출될 이벤트
+    public event System.Action OnStatusChanged;
+
     public UnitData unitData;
     public string unitName;
-    public int hp;
-    public int fatigue; // 최대 피로도
+
+    public int maxHp;
+    private int _currentHp;
+    public int currentHp
+    {
+        get => _currentHp;
+        set { _currentHp = value; OnStatusChanged?.Invoke(); }
+    }
+
+    public int maxFatigue; // 최대 피로도
+    private int _currentFatigue; // 현재 턴에 남은 피로도 코스트
+    public int currentFatigue
+    {
+        get => _currentFatigue;
+        set { _currentFatigue = value; OnStatusChanged?.Invoke(); }
+    }
+
     public int speed;   // 행동 순서 결정
 
-    public int currentFlow;    // 공격 턴 동안 유지되는 흐름 (시작 시 100 고정)
-    public int currentFatigue; // 현재 턴에 남은 피로도 코스트
+    private int _currentFlow;    // 공격 턴 동안 유지되는 흐름 (시작 시 100 고정)
+    public int currentFlow
+    {
+        get => _currentFlow;
+        set { _currentFlow = value; OnStatusChanged?.Invoke(); }
+    }
 
     // 액티브(공격) 행동 목록과 리액티브(수비) 행동 목록
     public List<Action> attackActions = new List<Action>();
@@ -22,11 +45,17 @@ public class Unit : MonoBehaviour
     public List<Action> plannedDefenseActions = new List<Action>();
 
     public bool isDead = false;
-    public bool isDefending = false;
+
+    private bool _isDefending = false;
+    public bool isDefending
+    {
+        get => _isDefending;
+        set { _isDefending = value; OnStatusChanged?.Invoke(); }
+    }
     public UnitType unitType;
 
     // 현재 유닛의 상태를 보기 쉽게 반환하는 프로퍼티
-    public string Status => $"[체력: {hp} | 피로도: {currentFatigue} | 흐름: {Mathf.Max(0, currentFlow)}]";
+    public string Status => $"[체력: {currentHp}/{maxHp} | 피로도: {currentFatigue}/{maxFatigue} | 흐름: {Mathf.Max(0, currentFlow)}]";
 
     protected virtual void OnEnable()
     {
@@ -63,13 +92,14 @@ public class Unit : MonoBehaviour
     {
         this.unitData = data;
         this.unitName = data.unitName;
-        this.hp = data.maxHp;
-        this.fatigue = data.fatigue;
+        this.maxHp = data.maxHp;
+        this.currentHp = data.maxHp;
+        this.maxFatigue = data.fatigue;
         this.speed = data.speed;
         this.attackActions = new List<Action>(data.attackActions);
         this.defenseActions = new List<Action>(data.defenseActions);
         
-        this.currentFatigue = this.fatigue; // 전투 시작 시 최대 피로도로 초기화
+        this.currentFatigue = this.maxFatigue; // 전투 시작 시 최대 피로도로 초기화
     }
 
     // 턴이 시작될 때 피로도를 회복하고 흐름을 초기화
@@ -86,8 +116,8 @@ public class Unit : MonoBehaviour
     public void RecoverFatigue()
     {
         // 매 번 최대 피로도의 10%씩 회복 (최소 1 보장)
-        int recovery = Mathf.Max(1, Mathf.FloorToInt(fatigue * 0.1f));
-        currentFatigue = Mathf.Min(fatigue, currentFatigue + recovery);
+        int recovery = Mathf.Max(1, Mathf.FloorToInt(maxFatigue * 0.1f));
+        currentFatigue = Mathf.Min(maxFatigue, currentFatigue + recovery);
     }
 
     // 테스트용: 턴 시작 시 남은 피로도 한도 내에서 랜덤으로 공격 행동을 리스트에 채움
@@ -155,15 +185,15 @@ public class Unit : MonoBehaviour
 
     public void TakeDamage(int damage)
     {
-        hp -= damage;
-        if (hp < 0) hp = 0;
+        currentHp -= damage;
+        if (currentHp < 0) currentHp = 0;
         Debug.Log($"{unitName}은(는) {damage}의 피해를 입었다! {Status}");
         CheckDeath();
     }
 
     public void CheckDeath()
     {
-        if (hp <= 0 && !isDead)
+        if (currentHp <= 0 && !isDead)
         {
             isDead = true;
             Debug.Log($"{unitName} 사망! {Status}");
