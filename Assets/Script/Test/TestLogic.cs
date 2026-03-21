@@ -5,6 +5,13 @@ using TMPro;
 
 public class TestLogic : MonoBehaviour
 {
+    public enum TurnState
+    {
+        None,
+        PlayerTurn,
+        EnemyTurn
+    }
+
     public static TestLogic Instance { get; private set; }
 
     public BattleField field = new BattleField();
@@ -18,6 +25,8 @@ public class TestLogic : MonoBehaviour
     public event System.Action<Unit, Unit, bool> OnPlayerActionRequest;
     public event System.Action OnPlayerActionCompleted;
 
+    // 현재 누구의 턴인지 관리하는 전역 변수
+    public TurnState currentTurnState = TurnState.None;
     private bool isPlayerActionConfirmed = false;
 
     [Header("테스트용 유닛")]
@@ -56,11 +65,15 @@ public class TestLogic : MonoBehaviour
             GameObject allyObj = unitPrefab != null ? Instantiate(unitPrefab, pos, Quaternion.identity) : new GameObject("Ally_" + allyUnit.unitName);
             allyObj.name = "Ally_" + allyUnit.unitName;
             
-            Unit ally = allyObj.GetComponent<Unit>();
-            if (ally == null) ally = allyObj.AddComponent<Unit>();
+            Unit_Player ally = allyObj.GetComponent<Unit_Player>();
+            if (ally == null)
+            {
+                Unit existing = allyObj.GetComponent<Unit>();
+                if (existing != null) Destroy(existing);
+                ally = allyObj.AddComponent<Unit_Player>();
+            }
             
             ally.Init(allyUnit);
-            ally.isPlayerControlled = true; // 아군은 플레이어 클릭 조작으로 설정
             field.allies.Add(ally);
         }
         else
@@ -74,8 +87,13 @@ public class TestLogic : MonoBehaviour
             GameObject enemyObj = unitPrefab != null ? Instantiate(unitPrefab, pos, Quaternion.identity) : new GameObject("Enemy_" + enemyUnit.unitName);
             enemyObj.name = "Enemy_" + enemyUnit.unitName;
             
-            Unit enemy = enemyObj.GetComponent<Unit>();
-            if (enemy == null) enemy = enemyObj.AddComponent<Unit>();
+            Unit_Enemy enemy = enemyObj.GetComponent<Unit_Enemy>();
+            if (enemy == null)
+            {
+                Unit existing = enemyObj.GetComponent<Unit>();
+                if (existing != null) Destroy(existing);
+                enemy = enemyObj.AddComponent<Unit_Enemy>();
+            }
             
             enemy.Init(enemyUnit);
             field.enemies.Add(enemy);
@@ -119,6 +137,9 @@ public class TestLogic : MonoBehaviour
             {
                 if (activeUnit.isDead) continue;
 
+                // 현재 턴 상태 갱신
+                currentTurnState = activeUnit.unitType == Unit.UnitType.Ally ? TurnState.PlayerTurn : TurnState.EnemyTurn;
+
                 Debug.Log($"\n--- [{activeUnit.unitName}]의 턴 ---");
                 activeUnit.StartTurn();
                 Debug.Log($"턴 시작 상태: {activeUnit.Status}");
@@ -128,7 +149,7 @@ public class TestLogic : MonoBehaviour
                 OnTurnStarted?.Invoke(activeUnit);
 
                 // 2. 타겟 설정 (간단히 살아있는 반대 진영 첫 번째 유닛)
-                Unit target = GetTarget(activeUnit);
+                Unit target = GetTarget();
                 if (target == null) 
                 {
                     OnTurnEnded?.Invoke(activeUnit);
@@ -262,9 +283,9 @@ public class TestLogic : MonoBehaviour
     }
 
     // 타겟을 찾는 헬퍼 함수
-    Unit GetTarget(Unit activeUnit)
+    Unit GetTarget()
     {
-        List<Unit> targetList = field.allies.Contains(activeUnit) ? field.enemies : field.allies;
+        List<Unit> targetList = currentTurnState == TurnState.PlayerTurn ? field.enemies : field.allies;
         foreach (Unit u in targetList)
         {
             if (!u.isDead) return u;
@@ -282,12 +303,12 @@ public class TestLogic : MonoBehaviour
     IEnumerator WaitForPlayerAction(Unit activeUnit, Unit target)
     {
         // 아군(플레이어)이 관여하지 않는 턴이면 입력 대기 없이 바로 종료
-        if (!activeUnit.isPlayerControlled && !target.isPlayerControlled)
+        if (currentTurnState != TurnState.PlayerTurn && target.unitType != Unit.UnitType.Ally)
             yield break;
 
-        Unit playerUnit = activeUnit.isPlayerControlled ? activeUnit : target;
-        Unit enemyUnit = activeUnit.isPlayerControlled ? target : activeUnit;
-        bool isAttackTurn = activeUnit.isPlayerControlled;
+        Unit playerUnit = currentTurnState == TurnState.PlayerTurn ? activeUnit : target;
+        Unit enemyUnit = currentTurnState == TurnState.PlayerTurn ? target : activeUnit;
+        bool isAttackTurn = currentTurnState == TurnState.PlayerTurn;
         
         string actionType = isAttackTurn ? "공격" : "수비";
         Debug.Log($"플레이어 {actionType} 행동 선택 대기 중... (실행 버튼 입력)");

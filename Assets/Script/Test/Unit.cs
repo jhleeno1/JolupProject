@@ -3,6 +3,7 @@ using System.Collections.Generic;
 
 public class Unit : MonoBehaviour
 {
+    public enum UnitType { Ally, Enemy }
     public UnitData unitData;
     public string unitName;
     public int hp;
@@ -22,12 +23,12 @@ public class Unit : MonoBehaviour
 
     public bool isDead = false;
     public bool isDefending = false;
-    public bool isPlayerControlled = false; // 플레이어(아군) 여부
+    public UnitType unitType;
 
     // 현재 유닛의 상태를 보기 쉽게 반환하는 프로퍼티
     public string Status => $"[체력: {hp} | 피로도: {currentFatigue} | 흐름: {Mathf.Max(0, currentFlow)}]";
 
-    void OnEnable()
+    protected virtual void OnEnable()
     {
         if (TestLogic.Instance != null)
         {
@@ -36,7 +37,7 @@ public class Unit : MonoBehaviour
         }
     }
 
-    void OnDisable()
+    protected virtual void OnDisable()
     {
         if (TestLogic.Instance != null)
         {
@@ -45,27 +46,16 @@ public class Unit : MonoBehaviour
         }
     }
 
-    void HandleTurnStarted(Unit unit)
+    protected virtual void HandleTurnStarted(Unit unit)
     {
-        // 플레이어가 조작하는 유닛이 아닐 때만 자동(랜덤)으로 공격 행동 장착
-        if (unit == this && !isPlayerControlled)
-        {
-            FillRandomAttackActions();
-        }
     }
 
-    void HandleTargetSelected(Unit target)
+    protected virtual void HandleTargetSelected(Unit target)
     {
         if (target == this)
         {
             RecoverFatigue(); // 타겟이 되었을 때(수비 시) 피로도 회복
             plannedDefenseActions.Clear(); // 수비 행동 리스트 초기화
-
-            // 플레이어가 조작하는 유닛이 아닐 때만 자동(랜덤)으로 수비 행동 장착
-            if (!isPlayerControlled)
-            {
-                FillRandomDefenseActions();
-            }
         }
     }
 
