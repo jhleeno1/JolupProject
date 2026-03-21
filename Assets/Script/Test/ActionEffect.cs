@@ -1,7 +1,6 @@
 using UnityEngine;
 
-[System.Serializable]
-public abstract class ActionEffect
+public abstract class ActionEffect : ScriptableObject
 {
     // 효과가 발동하는 시점
     public enum TriggerTiming

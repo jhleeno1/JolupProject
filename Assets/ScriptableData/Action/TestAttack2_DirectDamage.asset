@@ -1,0 +1,19 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4734fce6e5d7d1341ab084f71a3aad27, type: 3}
+  m_Name: TestAttack2_DirectDamage
+  m_EditorClassIdentifier: Assembly-CSharp::Action
+  type: 0
+  value: 5
+  cost: 10
+  effects:
+  - {fileID: 11400000, guid: 36e035af0018d5d4d9c00e94fbf286b4, type: 2}

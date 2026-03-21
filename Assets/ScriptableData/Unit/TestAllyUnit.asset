@@ -18,5 +18,6 @@ MonoBehaviour:
   speed: 10
   attackActions:
   - {fileID: 11400000, guid: f825664d345990840a000758e6a87320, type: 2}
+  - {fileID: 11400000, guid: 70e9de714f323804f9ff890b811b4fbe, type: 2}
   defenseActions:
   - {fileID: 11400000, guid: 08b95b0e7c2fc314eb369a40a77143e1, type: 2}
