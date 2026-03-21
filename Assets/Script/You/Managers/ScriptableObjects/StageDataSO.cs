@@ -9,5 +9,5 @@ public class StageDataSO : ScriptableObject
     public StageEffectSO stageHazard; 
     
     [Header("Enemy Pool")]
-    public List<Enemy_You> enemyPrefabs; 
+    public List<Unit_Enemy> enemyPrefabs; 
 }

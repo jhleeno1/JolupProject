@@ -25,6 +25,10 @@ public class TestLogic : MonoBehaviour
     public event System.Action<Unit, Unit, bool> OnPlayerActionRequest;
     public event System.Action OnPlayerActionCompleted;
 
+    // 전투가 끝났을 때 외부(StageManager 등)에 알리기 위한 이벤트
+    public event System.Action OnBattleWon;
+    public event System.Action OnBattleLost;
+
     // 현재 누구의 턴인지 관리하는 전역 변수
     public TurnState currentTurnState = TurnState.None;
     private bool isPlayerActionConfirmed = false;
@@ -53,6 +57,12 @@ public class TestLogic : MonoBehaviour
     void Start()
     {
         SetupDummyData();
+        // StageManager가 적을 스폰한 뒤 호출하도록 여기서는 주석 처리합니다.
+        // StartCoroutine(BattleLoop());
+    }
+    
+    public void StartBattle()
+    {
         StartCoroutine(BattleLoop());
     }
 
@@ -124,9 +134,19 @@ public class TestLogic : MonoBehaviour
             if (!hasAlly || !hasEnemy)
             {
                 Debug.Log("===== 전투 종료 =====");
-                if (hasAlly) { Debug.Log("아군 승리!"); UpdateDebugText("Ally Wins!"); }
-                else if (hasEnemy) { Debug.Log("적군 승리!"); UpdateDebugText("Enemy Wins!"); }
-                else { Debug.Log("무승부!"); UpdateDebugText("Draw!"); }
+                if (hasAlly) 
+                { 
+                    Debug.Log("아군 승리!"); UpdateDebugText("Ally Wins!"); 
+                    OnBattleWon?.Invoke(); // 승리 이벤트 발생
+                }
+                else if (hasEnemy) 
+                { 
+                    Debug.Log("적군 승리!"); UpdateDebugText("Enemy Wins!"); 
+                    OnBattleLost?.Invoke(); // 패배 이벤트 발생
+                }
+                else { 
+                    Debug.Log("무승부!"); UpdateDebugText("Draw!"); 
+                }
                 yield break;
             }
 

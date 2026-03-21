@@ -6,7 +6,7 @@ public class StageManager : MonoBehaviour
 {
     [Header("References")]
     [SerializeField] private EnemySpawner enemySpawner;
-    [SerializeField] private PlayerStateManager playerState;
+    [SerializeField] private  Unit_Player playerState;
     [SerializeField] private SpriteRenderer backgroundRenderer;
 
     [Header("Stage Progression")]
@@ -14,7 +14,19 @@ public class StageManager : MonoBehaviour
     [SerializeField] private List<StageDataSO> stageProgression;
 
     private StageDataSO currentStageData;
-    private List<Enemy_You> currentEnemies;
+    private List<Unit_Enemy> currentEnemies;
+
+    private void Start()
+    {
+        // TestLogic의 전투 승리 이벤트를 구독하여 라운드 종료 처리를 합니다.
+        if (TestLogic.Instance != null)
+        {
+            TestLogic.Instance.OnBattleWon += () => 
+            {
+                ApplyStageHazards();
+            };
+        }
+    }
 
     /// <summary>
     /// [API] 라운드 시작 전 호출: 스테이지를 갱신하고 새로운 적을 셋업합니다.
@@ -31,6 +43,15 @@ public class StageManager : MonoBehaviour
         currentEnemies = enemySpawner.SpawnEnemiesForRound(currentStageData);
         
         Debug.Log($"[StageManager] {currentRound}라운드 준비 완료. 현재 테마: {currentStageData.stageName}");
+        
+        // 스폰된 적들을 TestLogic의 전장(BattleField)에 등록하고 전투를 시작합니다.
+        if (TestLogic.Instance != null)
+        {
+            // 기존 적 목록을 비우고 새로 스폰된 적을 넣습니다.
+            TestLogic.Instance.field.enemies.Clear();
+            TestLogic.Instance.field.enemies.AddRange(currentEnemies);
+            TestLogic.Instance.StartBattle();
+        }
     }
 
     /// <summary>

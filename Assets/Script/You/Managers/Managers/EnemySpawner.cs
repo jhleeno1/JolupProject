@@ -4,9 +4,9 @@ using UnityEngine;
 public class EnemySpawner : MonoBehaviour
 {
     [SerializeField] private Transform[] spawnPoints;
-    private List<Enemy_You> currentActiveEnemies = new List<Enemy_You>();
+    private List<Unit_Enemy> currentActiveEnemies = new List<Unit_Enemy>();
 
-    public List<Enemy_You> SpawnEnemiesForRound(StageDataSO stageData)
+    public List<Unit_Enemy> SpawnEnemiesForRound(StageDataSO stageData)
     {
         ClearPreviousEnemies();
 
@@ -15,9 +15,9 @@ public class EnemySpawner : MonoBehaviour
             if (stageData.enemyPrefabs.Count == 0) continue;
 
             int randomIndex = Random.Range(0, stageData.enemyPrefabs.Count);
-            Enemy_You prefab = stageData.enemyPrefabs[randomIndex];
+            Unit_Enemy prefab = stageData.enemyPrefabs[randomIndex];
             
-            Enemy_You spawnedEnemy = Instantiate(prefab, point.position, Quaternion.identity);
+            Unit_Enemy spawnedEnemy = Instantiate(prefab, point.position, Quaternion.identity);
             currentActiveEnemies.Add(spawnedEnemy);
         }
 
