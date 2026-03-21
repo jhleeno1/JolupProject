@@ -1,0 +1,182 @@
+using UnityEngine;
+using System.Collections.Generic;
+
+public class Unit : MonoBehaviour
+{
+    public UnitData unitData;
+    public string unitName;
+    public int hp;
+    public int fatigue; // 최대 피로도
+    public int speed;   // 행동 순서 결정
+
+    public int currentFlow;    // 공격 턴 동안 유지되는 흐름 (시작 시 100 고정)
+    public int currentFatigue; // 현재 턴에 남은 피로도 코스트
+
+    // 액티브(공격) 행동 목록과 리액티브(수비) 행동 목록
+    public List<Action> attackActions = new List<Action>();
+    public List<Action> defenseActions = new List<Action>();
+
+    // 이번 턴에 사용할 예정인 행동 리스트
+    public List<Action> plannedAttackActions = new List<Action>();
+    public List<Action> plannedDefenseActions = new List<Action>();
+
+    public bool isDead = false;
+    public bool isDefending = false;
+    public bool isPlayerControlled = false; // 플레이어(아군) 여부
+
+    // 현재 유닛의 상태를 보기 쉽게 반환하는 프로퍼티
+    public string Status => $"[체력: {hp} | 피로도: {currentFatigue} | 흐름: {Mathf.Max(0, currentFlow)}]";
+
+    void OnEnable()
+    {
+        if (TestLogic.Instance != null)
+        {
+            TestLogic.Instance.OnTurnStarted += HandleTurnStarted;
+            TestLogic.Instance.OnTargetSelected += HandleTargetSelected;
+        }
+    }
+
+    void OnDisable()
+    {
+        if (TestLogic.Instance != null)
+        {
+            TestLogic.Instance.OnTurnStarted -= HandleTurnStarted;
+            TestLogic.Instance.OnTargetSelected -= HandleTargetSelected;
+        }
+    }
+
+    void HandleTurnStarted(Unit unit)
+    {
+        // 플레이어가 조작하는 유닛이 아닐 때만 자동(랜덤)으로 공격 행동 장착
+        if (unit == this && !isPlayerControlled)
+        {
+            FillRandomAttackActions();
+        }
+    }
+
+    void HandleTargetSelected(Unit target)
+    {
+        if (target == this)
+        {
+            RecoverFatigue(); // 타겟이 되었을 때(수비 시) 피로도 회복
+            plannedDefenseActions.Clear(); // 수비 행동 리스트 초기화
+
+            // 플레이어가 조작하는 유닛이 아닐 때만 자동(랜덤)으로 수비 행동 장착
+            if (!isPlayerControlled)
+            {
+                FillRandomDefenseActions();
+            }
+        }
+    }
+
+    public void Init(UnitData data)
+    {
+        this.unitData = data;
+        this.unitName = data.unitName;
+        this.hp = data.maxHp;
+        this.fatigue = data.fatigue;
+        this.speed = data.speed;
+        this.attackActions = new List<Action>(data.attackActions);
+        this.defenseActions = new List<Action>(data.defenseActions);
+        
+        this.currentFatigue = this.fatigue; // 전투 시작 시 최대 피로도로 초기화
+    }
+
+    // 턴이 시작될 때 피로도를 회복하고 흐름을 초기화
+    public void StartTurn()
+    {
+        RecoverFatigue(); // 턴 시작 시(공격 시) 피로도 회복
+        
+        currentFlow = 100;
+        plannedAttackActions.Clear();
+        plannedDefenseActions.Clear();
+    }
+
+    // 피로도 회복 함수
+    public void RecoverFatigue()
+    {
+        // 매 번 최대 피로도의 10%씩 회복 (최소 1 보장)
+        int recovery = Mathf.Max(1, Mathf.FloorToInt(fatigue * 0.1f));
+        currentFatigue = Mathf.Min(fatigue, currentFatigue + recovery);
+    }
+
+    // 테스트용: 턴 시작 시 남은 피로도 한도 내에서 랜덤으로 공격 행동을 리스트에 채움
+    public void FillRandomAttackActions()
+    {
+        plannedAttackActions.Clear();
+        if (attackActions.Count == 0) return;
+
+        int tempFatigue = currentFatigue;
+        while (tempFatigue > 0)
+        {
+            Action randomAction = attackActions[Random.Range(0, attackActions.Count)];
+            if (tempFatigue >= randomAction.cost)
+            {
+                plannedAttackActions.Add(randomAction);
+                tempFatigue -= randomAction.cost;
+            }
+            else
+            {
+                break; // 남은 피로도로 사용할 수 있는 코스트의 행동이 없을 때 루프 종료
+            }
+        }
+    }
+    // 테스트용: 타겟으로 지정되었을 때 피로도 한도 내에서 랜덤으로 수비 행동을 채움
+    public void FillRandomDefenseActions()
+    {
+        plannedDefenseActions.Clear();
+        if (defenseActions.Count == 0) return;
+
+        int tempFatigue = currentFatigue;
+        while (tempFatigue > 0)
+        {
+            Action randomAction = defenseActions[Random.Range(0, defenseActions.Count)];
+            if (tempFatigue >= randomAction.cost)
+            {
+                plannedDefenseActions.Add(randomAction);
+                tempFatigue -= randomAction.cost;
+            }
+            else
+            {
+                break;
+            }
+        }
+    }
+
+    // 선택된 행동을 검증하고 유닛에 장착
+    public bool EquipAction(Action action)
+    {
+        int totalPlannedCost = 0;
+        foreach (var a in plannedAttackActions) totalPlannedCost += a.cost;
+        foreach (var a in plannedDefenseActions) totalPlannedCost += a.cost;
+
+        if (currentFatigue >= totalPlannedCost + action.cost)
+        {
+            if (action.type == ActionType.Attack) plannedAttackActions.Add(action);
+            else plannedDefenseActions.Add(action);
+            
+            Debug.Log($"{unitName}에 {action.type} (값: {action.value}) 장착 완료. 예정 코스트 총합: {totalPlannedCost + action.cost} / 보유 피로도: {currentFatigue}");
+            return true;
+        }
+        
+        Debug.LogWarning($"{unitName}의 피로도가 부족하여 장착할 수 없습니다!");
+        return false;
+    }
+
+    public void TakeDamage(int damage)
+    {
+        hp -= damage;
+        if (hp < 0) hp = 0;
+        Debug.Log($"{unitName}은(는) {damage}의 피해를 입었다! {Status}");
+        CheckDeath();
+    }
+
+    public void CheckDeath()
+    {
+        if (hp <= 0 && !isDead)
+        {
+            isDead = true;
+            Debug.Log($"{unitName} 사망! {Status}");
+        }
+    }
+}
