@@ -3,21 +3,13 @@ using System.Collections.Generic;
 using UnityEngine;
 using TMPro;
 
-public class TestLogic : MonoBehaviour
+public class TestLogic : Singleton<TestLogic>
 {
     #region Singleton & Lifecycle
-    public static TestLogic Instance { get; private set; }
 
-    void Awake()
+    protected override void Awake()
     {
-        if (Instance == null)
-        {
-            Instance = this;
-        }
-        else
-        {
-            Destroy(gameObject);
-        }
+        base.Awake();
     }
     #endregion
 
@@ -143,7 +135,7 @@ public class TestLogic : MonoBehaviour
     public event System.Action<Unit, Unit, bool> OnPlayerActionRequest;
     public event System.Action OnPlayerActionCompleted;
 
-    void UpdateDebugText(string message)
+    public void UpdateDebugText(string message)
     {
         OnCombatLogUpdated?.Invoke(message);
     }
@@ -187,7 +179,7 @@ public class TestLogic : MonoBehaviour
             // 진행 가능한 상태가 아니라면 외부에서 개입(적 스폰 등)이 있을 때까지 대기
             if (!CanProceedBattle())
             {
-                Debug.Log("전투를 진행할 수 있는 유닛이 없습니다. 새로운 적 유닛이 스폰되기를 기다립니다...");
+                Debug.Log("전투를 진행할 수 있는 유닛이 없습니다. 응답을 기다립니다...");
                 yield return null;
                 continue;
             }

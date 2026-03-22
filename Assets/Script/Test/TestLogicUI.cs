@@ -3,9 +3,8 @@ using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
 
-public class TestLogicUI : MonoBehaviour
+public class TestLogicUI : Singleton<TestLogicUI>
 {
-    public static TestLogicUI Instance { get; private set; }
 
     [Header("UI 설정")]
     public TMP_Text combatDebugText;
@@ -14,16 +13,9 @@ public class TestLogicUI : MonoBehaviour
     public Button executeActionsButton; // 행동 장착 완료 후 실행 버튼
     public TMP_Text plannedActionsText; // 임시: 현재 장착된 행동 목록 표시용 텍스트
 
-    void Awake()
+    protected override void Awake()
     {
-        if (Instance == null)
-        {
-            Instance = this;
-        }
-        else
-        {
-            Destroy(gameObject);
-        }
+        base.Awake();
     }
 
     void Start()
