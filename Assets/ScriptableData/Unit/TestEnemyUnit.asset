@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: TestEnemyUnit
   m_EditorClassIdentifier: Assembly-CSharp::UnitData
   unitName: "\uD14C\uC2A4\uD2B8\uC6A9\uC801\uAD70"
-  maxHp: 100
+  maxHp: 1
   fatigue: 50
   speed: 10
   attackActions:
