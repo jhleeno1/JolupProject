@@ -7,6 +7,8 @@ using UnityEngine;
 /// </summary>
 public class StageManager : Singleton<StageManager>
 {
+    // 이 스테이지(방)에서의 처리가 끝났음을 알리는 이벤트
+    public event System.Action OnStageFinished;
 
     [Header("진행 정보")]
     public int currentStage = 1; // 현재 플레이어가 위치한 층수
@@ -20,24 +22,21 @@ public class StageManager : Singleton<StageManager>
         base.Awake();
     }
 
-    void Start()
-    {
-        // 1. 게임 시작 시, 1층에 맞는 맵을 세팅하라고 MapManager에게 지시합니다.
-        if (MapManager.Instance != null) 
-            MapManager.Instance.UpdateMap(currentStage);
-
-        // 유닛 생성과 초기화 로직은 TestLogic.Start() 내부의 SetupDummyData_ForTest()가 전담합니다.
-        // StageManager는 유닛 세팅에 일절 간섭하지 않습니다.
-    }
-
     /// <summary>
     /// TestLogic(전투 매니저)에서 적이 전멸했을 때 호출하는 함수입니다.
-    /// 다음 스테이지로 넘어가는 코루틴을 실행합니다.
     /// </summary>
     public void StageClear()
     {
         TestLogic.Instance.UpdateDebugText($"Stage {currentStage} Cleared!");
-        StartCoroutine(NextStageRoutine());
+
+        // 플레이어의 전투 상태 초기화
+        foreach(var ally in TestLogic.Instance.field.allies)
+        {
+            ally.ResetCombatState();
+        }
+
+        // 모든 보상 등 처리가 끝났다고 가정하고 이벤트 발생
+        OnStageFinished?.Invoke();
     }
 
     /// <summary>
@@ -50,34 +49,16 @@ public class StageManager : Singleton<StageManager>
     }
 
     /// <summary>
-    /// 스테이지 클리어 후 잠시 대기했다가 다음 층을 준비하고 전투를 재개하는 코루틴입니다.
+    /// 이벤트 구독자를 통해 MapManager 등으로부터 전달받은 노드 정보를 바탕으로 전투를 시작합니다.
     /// </summary>
-    IEnumerator NextStageRoutine()
+    public void StartStage(MapNode node)
     {
-        // 플레이어가 승리의 여운을 느끼고 텍스트를 읽을 수 있도록 1.5초 대기
-        yield return new WaitForSeconds(1.5f); 
+        currentStage = node.nodeIndex + 1; // UI 표시 등을 위한 현재 층수 동기화
 
-        // 층수 증가
-        currentStage++; 
-        
-        // 층수가 올랐으니 MapManager에게 맵을 바꿔야 하는지 확인하라고 알림
-        if (MapManager.Instance != null)
-            MapManager.Instance.UpdateMap(currentStage);
-
-        // 플레이어의 '일회성' 전투 상태(장착된 행동 등)를 깔끔하게 초기화
-        // TODO: 이 초기화 로직은 차후 TestLogic이나 Unit_Player 내부의 ResetCombatState() 같은 메서드로 캡슐화하는 것이 좋습니다.
-        foreach(var ally in TestLogic.Instance.field.allies)
-        {
-            ally.plannedAttackActions.Clear();
-            ally.plannedDefenseActions.Clear();
-            ally.isDefending = false;
-        }
-
-        // TestLogic의 ChangeEnemy 기능을 호출하여 알아서 기존 적을 지우고, 
-        // 새로운 적을 스폰한 뒤 새로운 전투 루프를 재시작하도록 위임합니다.
         if (stageEnemyData != null)
         {
             TestLogic.Instance.ChangeEnemy(stageEnemyData, restartBattle: true);
+            Debug.Log($"[StageManager] {currentStage}층 전투 세팅 완료 및 시작.");
         }
     }
 }

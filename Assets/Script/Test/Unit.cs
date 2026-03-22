@@ -121,6 +121,16 @@ public class Unit : MonoBehaviour
         currentFatigue = Mathf.Min(maxFatigue, currentFatigue + recovery);
     }
 
+    // 전투(또는 스테이지)가 완전히 종료되었을 때 호출되어 일회성 상태를 초기화합니다.
+    public virtual void ResetCombatState()
+    {
+        plannedAttackActions.Clear();
+        plannedDefenseActions.Clear();
+        isDefending = false;
+        
+        Debug.Log($"[{unitName}]의 전투 상태가 초기화되었습니다.");
+    }
+
     // 테스트용: 턴 시작 시 남은 피로도 한도 내에서 랜덤으로 공격 행동을 리스트에 채움
     public void FillRandomAttackActions()
     {
