@@ -25,6 +25,10 @@ public class StageManager : Singleton<StageManager>
         // 1. 게임 시작 시, 1층에 맞는 맵을 세팅하라고 MapManager에게 지시합니다.
         if (MapManager.Instance != null) 
             MapManager.Instance.UpdateMap(currentStage);
+            
+        // UI에 초기 스테이지 표시 (2026/03/23 추가)
+        if (TestLogicUI.Instance != null)
+            TestLogicUI.Instance.UpdateStageText(currentStage);
 
         // 유닛 생성과 초기화 로직은 TestLogic.Start() 내부의 SetupDummyData_ForTest()가 전담합니다.
         // StageManager는 유닛 세팅에 일절 간섭하지 않습니다.
@@ -36,6 +40,7 @@ public class StageManager : Singleton<StageManager>
     /// </summary>
     public void StageClear()
     {
+        Debug.Log($"[StageManager] Stage {currentStage} 클리어!");
         TestLogic.Instance.UpdateDebugText($"Stage {currentStage} Cleared!");
         StartCoroutine(NextStageRoutine());
     }
@@ -59,6 +64,12 @@ public class StageManager : Singleton<StageManager>
 
         // 층수 증가
         currentStage++; 
+        Debug.Log($"[StageManager] Moving to Stage {currentStage}...");
+        TestLogic.Instance.UpdateDebugText($"Entering Stage {currentStage}...");
+        
+        // 변경된 층수 UI에 반영 (2026/03/23 추가)
+        if (TestLogicUI.Instance != null)
+            TestLogicUI.Instance.UpdateStageText(currentStage);
         
         // 층수가 올랐으니 MapManager에게 맵을 바꿔야 하는지 확인하라고 알림
         if (MapManager.Instance != null)
@@ -73,11 +84,68 @@ public class StageManager : Singleton<StageManager>
             ally.isDefending = false;
         }
 
+        // 10층 단위 보상 스테이지 체크 (예: 10, 20, 30...)
+        if (currentStage % 10 == 0)
+        {
+            StartCoroutine(RewardStageRoutine());
+        }
+        else
+        {
+            StartNormalBattle();
+        }
+    }
+
+    /// <summary>
+    /// 일반 전투 스테이지를 시작합니다.
+    /// </summary>
+    private void StartNormalBattle()
+    {
         // TestLogic의 ChangeEnemy 기능을 호출하여 알아서 기존 적을 지우고, 
         // 새로운 적을 스폰한 뒤 새로운 전투 루프를 재시작하도록 위임합니다.
         if (stageEnemyData != null)
         {
             TestLogic.Instance.ChangeEnemy(stageEnemyData, restartBattle: true);
         }
+    }
+
+    /// <summary>
+    /// 10층마다 진입하는 보상 및 회복 스테이지 루틴입니다.
+    /// </summary>
+    private IEnumerator RewardStageRoutine()
+    {
+        // 1. 상태 회복 로직 (모든 아군의 체력/상태 이상 등을 회복)
+        // TODO: Unit 클래스 내부에 Heal()이나 FullHeal() 만들어 둠. 나중에는 상태 이상 회복 기능도 추가할 수 있도록 확장하면 좋을 듯.
+        // StageManager.cs 의 RewardStageRoutine 코루틴 내부
+        foreach (var ally in TestLogic.Instance.field.allies)
+            {
+                ally.FullHeal(); // 모든 아군의 상태를 완전 회복
+            }
+        Debug.Log($"[StageManager] Stage {currentStage} 진입 - 아군 상태 회복!");
+        TestLogic.Instance.UpdateDebugText($"Stage {currentStage} - 휴식 및 보상 선택!");
+
+        // 2. 3개 중 1개 보상 선택 UI 팝업 띄우기
+        // TODO: RewardUIManager.Instance.ShowRewardPopup(rewardCount: 3);
+        Debug.Log("[StageManager] 3개의 보상 중 1개를 선택할 때까지 대기합니다...");
+
+        // 3. 플레이어가 보상을 선택할 때까지 대기 (임시로 3초 대기 처리)
+        // TODO: UI에서 보상 선택 완료 플래그를 true로 바꿔줄 때까지 대기하도록 수정
+        // 예: yield return new WaitUntil(() => RewardUIManager.Instance.IsRewardSelected);
+        yield return new WaitForSeconds(3.0f); 
+
+        Debug.Log("[StageManager] 보상 선택 완료! 다음 층으로 진입합니다.");
+        TestLogic.Instance.UpdateDebugText("보상 획득 완료! 다음 스테이지 전투를 준비합니다.");
+        yield return new WaitForSeconds(1.0f);
+
+        // 4. 보상 스테이지 종료 후 다음 층(예: 11층)으로 이동 및 맵 갱신
+        currentStage++;
+
+        if (TestLogicUI.Instance != null)
+            TestLogicUI.Instance.UpdateStageText(currentStage);
+
+        if (MapManager.Instance != null)
+            MapManager.Instance.UpdateMap(currentStage);
+
+        // 5. 다음 층 전투 바로 시작
+        StartNormalBattle();
     }
 }

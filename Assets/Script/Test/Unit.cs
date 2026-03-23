@@ -206,6 +206,27 @@ public class Unit : MonoBehaviour
         CheckDeath();
     }
 
+    // 지정한 수치만큼 체력을 회복하는 함수
+    public void Heal(int amount)
+    {
+        if (isDead) return; // 이미 사망한 유닛은 회복하지 않음
+
+        currentHp += amount;
+        if (currentHp > maxHp) currentHp = maxHp;
+        
+        Debug.Log($"{unitName}은(는) {amount}의 체력을 회복했다! {Status}");
+    }
+
+    // 모든 체력과 피로도를 완전히 회복하는 함수 (보상/휴식 스테이지에서 사용)
+    public void FullHeal()
+    {
+        if (isDead) return;
+
+        currentHp = maxHp;
+        currentFatigue = maxFatigue;
+        Debug.Log($"{unitName}의 상태가 완전히 회복되었다! {Status}");
+    }
+
     public void CheckDeath()
     {
         if (currentHp <= 0 && !isDead)
