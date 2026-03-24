@@ -130,6 +130,10 @@ public class TestLogic : Singleton<TestLogic>
     public event System.Action<Unit> OnUnitDied;
     public event System.Action<bool, bool> OnBattleEnded;
 
+    // 유물 및 각종 시스템 트리거를 위한 이벤트 추가
+    public event System.Action OnBattleStarted; 
+    public event System.Action<Unit, Unit, ActionInstance> OnActionExecuted;
+
     // 외부(UI 등)와의 연동을 위한 이벤트
     public event System.Action<string> OnCombatLogUpdated;
     public event System.Action<Unit, Unit, bool> OnPlayerActionRequest;
@@ -173,6 +177,8 @@ public class TestLogic : Singleton<TestLogic>
     IEnumerator BattleLoop()
     {
         Debug.Log("===== 전투 시작 =====");
+        // 전투 시작 이벤트 발생
+        OnBattleStarted?.Invoke();
 
         while (true)
         {
@@ -316,6 +322,9 @@ public class TestLogic : Singleton<TestLogic>
                         UpdateDebugText($"Draw! No damage or Flow lost.");
                         yield return null;
                     }
+
+                    // 액션 처리가 끝난 직후 이벤트 발생 (공격 후 발동되는 유물 등을 위함)
+                    OnActionExecuted?.Invoke(activeUnit, target, atkInstance);
 
                     Debug.Log($"[공방 후 상태] {activeUnit.unitName}: {activeUnit.Status} / {target.unitName}: {target.Status}");
 

@@ -1,12 +1,31 @@
 using System.Collections.Generic;
 using UnityEngine;
 
+public enum NodeType
+{
+    NormalBattle,
+    EliteBattle,
+    Rest,
+    Shop,
+    Boss
+}
+
+[System.Serializable]
+public class MapNode
+{
+    public int nodeIndex;
+    public NodeType nodeType;
+    // 추후 이 노드에서 등장할 적(UnitData) 등의 정보를 추가할 수 있습니다.
+}
+
 /// <summary>
 /// 스테이지 진행도에 따라 배경(맵) 오브젝트를 관리하는 클래스입니다.
-/// 전투 로직과는 독립적으로 시각적인 환경 변화만 책임집니다.
+/// 전투 로직과는 독립적으로 맵의 노드 구조와 시각적인 환경 변화를 책임집니다.
 /// </summary>
 public class MapManager : Singleton<MapManager>
 {
+    // 전투/이벤트 노드에 진입했을 때 발생시킬 이벤트
+    public event System.Action<MapNode> OnNodeEntered;
 
     [Header("맵 설정")]
     [Tooltip("인스펙터에서 배경으로 사용할 맵 오브젝트들을 순서대로 넣어주세요.")]
@@ -15,9 +34,94 @@ public class MapManager : Singleton<MapManager>
     // 현재 활성화된 맵의 인덱스를 추적합니다. (-1은 아직 아무 맵도 설정되지 않음을 의미)
     private int currentMapIndex = -1;
 
+    [Header("맵 노드 데이터")]
+    public List<MapNode> mapNodes = new List<MapNode>();
+    public int currentNodeIndex = 0;
+
     protected override void Awake()
     {
         base.Awake();
+    }
+
+    /// <summary>
+    /// 일자형 노드 맵을 생성합니다. 게임 시작 시 한 번 호출해 줍니다.
+    /// </summary>
+    /// <param name="totalNodes">생성할 총 노드 수</param>
+    public void GenerateLinearMap(int totalNodes = 10)
+    {
+        mapNodes.Clear();
+        for (int i = 0; i < totalNodes; i++)
+        {
+            MapNode newNode = new MapNode();
+            newNode.nodeIndex = i;
+            
+            // 간단한 일자형 맵 구성 로직 예시 (마지막은 보스, 중간중간 엘리트나 휴식)
+            if (i == totalNodes - 1)
+                newNode.nodeType = NodeType.Boss;
+            else if (i > 0 && i % 4 == 0)
+                newNode.nodeType = NodeType.Rest;
+            else if (i > 0 && i % 3 == 0)
+                newNode.nodeType = NodeType.EliteBattle;
+            else
+                newNode.nodeType = NodeType.NormalBattle;
+
+            mapNodes.Add(newNode);
+        }
+        
+        currentNodeIndex = 0;
+        Debug.Log($"[MapManager] 총 {totalNodes}개의 일자형 맵 노드가 생성되었습니다.");
+    }
+
+    /// <summary>
+    /// 현재 위치한 노드 정보를 반환합니다. StageManager가 이를 호출하여 사용할 수 있습니다.
+    /// </summary>
+    public MapNode GetCurrentNode()
+    {
+        if (currentNodeIndex >= 0 && currentNodeIndex < mapNodes.Count)
+        {
+            return mapNodes[currentNodeIndex];
+        }
+        return null;
+    }
+
+    /// <summary>
+    /// 특정 인덱스의 노드로 강제 진입합니다.
+    /// </summary>
+    public void EnterNode(int index)
+    {
+        if (index < 0 || index >= mapNodes.Count) return;
+        
+        currentNodeIndex = index;
+        MapNode node = mapNodes[currentNodeIndex];
+        UpdateMap(currentNodeIndex + 1);
+
+        // 임시 로직: 휴식이나 상점은 로그만 띄우고 즉시 다음 스테이지로 넘어감
+        if (node.nodeType == NodeType.Rest || node.nodeType == NodeType.Shop)
+        {
+            Debug.Log($"[MapManager] <color=green>{node.nodeType} 노드에 진입했습니다. (기능 구현 전: 자동 스킵)</color>");
+            NodeFinished(); 
+        }
+        else // NormalBattle, EliteBattle, Boss 등
+        {
+            Debug.Log($"[MapManager] <color=red>{node.nodeType} 노드에 진입했습니다. 이벤트를 발생시킵니다.</color>");
+            OnNodeEntered?.Invoke(node); // 스테이지 매니저 등이 이를 듣고 전투 시작
+        }
+    }
+
+    /// <summary>
+    /// 현재 노드에서의 모든 일과가 끝났을 때 외부에서 호출받아 다음 노드로 이동합니다.
+    /// </summary>
+    public void NodeFinished()
+    {
+        if (currentNodeIndex < mapNodes.Count - 1)
+        {
+            Debug.Log($"[MapManager] {currentNodeIndex}번 노드 완료. 다음 노드로 이동합니다...");
+            EnterNode(currentNodeIndex + 1);
+        }
+        else
+        {
+            Debug.Log("[MapManager] 맵의 끝(보스)을 클리어했습니다! 런 종료.");
+        }
     }
 
     /// <summary>

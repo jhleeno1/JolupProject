@@ -1581,7 +1581,7 @@ MonoBehaviour:
     m_SkipHidden: 0
     m_SearchArea: 1
     m_Folders:
-    - Assets/Script/You/Managers/ScriptableObjects
+    - Assets/Script
     m_Globs: []
     m_ProductIds: 
     m_AnyWithAssetOrigin: 0
@@ -1605,12 +1605,12 @@ MonoBehaviour:
       m_Data: 51510
     m_ExpandedIDs:
     - m_Data: 0
-    - m_Data: 49662
-    - m_Data: 49664
-    - m_Data: 49666
-    - m_Data: 49668
-    - m_Data: 49670
-    - m_Data: 49672
+    - m_Data: 49710
+    - m_Data: 49712
+    - m_Data: 49714
+    - m_Data: 49716
+    - m_Data: 49718
+    - m_Data: 49720
     m_RenameOverlay:
       m_UserAcceptedRename: 0
       m_Name: 
@@ -1643,12 +1643,12 @@ MonoBehaviour:
       m_Data: 0
     m_ExpandedIDs:
     - m_Data: 0
-    - m_Data: 49662
-    - m_Data: 49664
-    - m_Data: 49666
-    - m_Data: 49668
-    - m_Data: 49670
-    - m_Data: 49672
+    - m_Data: 49710
+    - m_Data: 49712
+    - m_Data: 49714
+    - m_Data: 49716
+    - m_Data: 49718
+    - m_Data: 49720
     m_RenameOverlay:
       m_UserAcceptedRename: 0
       m_Name: 
@@ -1782,12 +1782,12 @@ MonoBehaviour:
       m_Data: 52654
     m_ExpandedIDs:
     - m_Data: 0
-    - m_Data: 49662
-    - m_Data: 49664
-    - m_Data: 49666
-    - m_Data: 49668
-    - m_Data: 49670
-    - m_Data: 49672
+    - m_Data: 49710
+    - m_Data: 49712
+    - m_Data: 49714
+    - m_Data: 49716
+    - m_Data: 49718
+    - m_Data: 49720
     m_RenameOverlay:
       m_UserAcceptedRename: 0
       m_Name: 
@@ -1821,12 +1821,12 @@ MonoBehaviour:
       m_Data: 49250
     m_ExpandedIDs:
     - m_Data: 0
-    - m_Data: 49662
-    - m_Data: 49664
-    - m_Data: 49666
-    - m_Data: 49668
-    - m_Data: 49670
-    - m_Data: 49672
+    - m_Data: 49710
+    - m_Data: 49712
+    - m_Data: 49714
+    - m_Data: 49716
+    - m_Data: 49718
+    - m_Data: 49720
     m_RenameOverlay:
       m_UserAcceptedRename: 0
       m_Name: 
