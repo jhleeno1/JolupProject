@@ -7,8 +7,11 @@ using UnityEngine.InputSystem;
 public class DebugConsole : MonoBehaviour
 {
     private bool showDebugWindow = false;
-    private Rect windowRect = new Rect(20, 20, 500, 350); // 창 크기 늘림
+    private Rect windowRect = new Rect(20, 20, 600, 450); // 창 크기를 넓혔습니다.
     private bool isEventLinked = false;
+
+    [Header("테스트용 유물")]
+    public Relic testRelic;
 
     void Update()
     {
@@ -78,6 +81,21 @@ public class DebugConsole : MonoBehaviour
                     }
                 }
                 GUILayout.EndHorizontal();
+            }
+        }
+
+        GUILayout.Space(15);
+
+        // 2번 버튼: 지정한 유물 획득
+        if (GUILayout.Button("2. 테스트 유물 획득", GUILayout.Height(50)))
+        {
+            if (RelicManager.Instance != null && testRelic != null)
+            {
+                RelicManager.Instance.AddRelic(testRelic);
+            }
+            else
+            {
+                Debug.LogWarning("[DebugConsole] RelicManager 인스턴스가 없거나 testRelic이 할당되지 않았습니다.");
             }
         }
 

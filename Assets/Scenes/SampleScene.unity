@@ -454,6 +454,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 09d15b5de2b7a4a4c89275bda2bb02b7, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DebugConsole
+  testRelic: {fileID: 11400000, guid: ce2bf3bdb46bb4d47b89a9673ebf6001, type: 2}
 --- !u!1 &322729139
 GameObject:
   m_ObjectHideFlags: 0

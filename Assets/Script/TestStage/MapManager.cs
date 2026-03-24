@@ -93,8 +93,6 @@ public class MapManager : Singleton<MapManager>
         
         currentNodeIndex = index;
         MapNode node = mapNodes[currentNodeIndex];
-
-        // 시각적인 맵 배경 업데이트
         UpdateMap(currentNodeIndex + 1);
 
         // 임시 로직: 휴식이나 상점은 로그만 띄우고 즉시 다음 스테이지로 넘어감

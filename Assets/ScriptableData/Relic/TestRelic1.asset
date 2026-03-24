@@ -1,0 +1,19 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b844b748b33beeb4284fa3bad638b9c2, type: 3}
+  m_Name: TestRelic1
+  m_EditorClassIdentifier: Assembly-CSharp::Relic
+  relicName: "\uC2DC\uD5D8\uC6A9 \uC720\uBB3C 1"
+  description: "\uD790\uD790\uD790"
+  relicIcon: {fileID: 0}
+  effects:
+  - {fileID: 11400000, guid: 3e537e1a73fe0b34da39952bcea48aa5, type: 2}
