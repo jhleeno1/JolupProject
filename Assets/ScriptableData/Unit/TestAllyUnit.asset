@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::UnitData
   unitName: "\uD14C\uC2A4\uD2B8\uC6A9\uC544\uAD70"
   maxHp: 100
-  fatigue: 50
+  fatigue: 1000
   speed: 10
   attackActions:
   - {fileID: 11400000, guid: f825664d345990840a000758e6a87320, type: 2}

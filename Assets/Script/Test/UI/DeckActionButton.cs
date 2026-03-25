@@ -36,7 +36,7 @@ public class DeckActionButton : MonoBehaviour
             costText.text = $"코스트: {currentAction.cost}";
 
         if (valueText != null)
-            valueText.text = $"값: {currentAction.value}";
+            valueText.text = $"값: {(ownerUnit != null ? ownerUnit.GetPreviewValue(currentAction) : currentAction.value)}";
     }
 
     private void HandleClick()
