@@ -29,17 +29,6 @@ public class Unit : MonoBehaviour
     }
 
     public int speed;   // 행동 순서 결정
-    public int attackPowerBonus;
-    public int defensePowerBonus;
-
-    private int _currentShield;
-    public int currentShield
-    {
-        get => _currentShield;
-        private set { _currentShield = value; OnStatusChanged?.Invoke(); }
-    }
-
-    public int pendingBattleShield;
 
     private int _currentFlow;    // 공격 턴 동안 유지되는 흐름 (시작 시 100 고정)
     public int currentFlow
@@ -110,10 +99,6 @@ public class Unit : MonoBehaviour
         this.speed = data.speed;
         this.attackActions = new List<Action>(data.attackActions);
         this.defenseActions = new List<Action>(data.defenseActions);
-        this.attackPowerBonus = 0;
-        this.defensePowerBonus = 0;
-        this.currentShield = 0;
-        this.pendingBattleShield = 0;
         
         this.currentFatigue = this.maxFatigue; // 전투 시작 시 최대 피로도로 초기화
     }
@@ -158,7 +143,7 @@ public class Unit : MonoBehaviour
             Action randomAction = attackActions[Random.Range(0, attackActions.Count)];
             if (tempFatigue >= randomAction.cost)
             {
-                ActionInstance instance = CreateActionInstance(randomAction);
+                ActionInstance instance = new ActionInstance(randomAction);
                 plannedAttackActions.Add(instance);
                 instance.TriggerOnEquipped(this, plannedAttackActions.Count - 1); // 장착 효과 발동
                 tempFatigue -= randomAction.cost;
@@ -181,7 +166,7 @@ public class Unit : MonoBehaviour
             Action randomAction = defenseActions[Random.Range(0, defenseActions.Count)];
             if (tempFatigue >= randomAction.cost)
             {
-                ActionInstance instance = CreateActionInstance(randomAction);
+                ActionInstance instance = new ActionInstance(randomAction);
                 plannedDefenseActions.Add(instance);
                 instance.TriggerOnEquipped(this, plannedDefenseActions.Count - 1); // 장착 효과 발동
                 tempFatigue -= randomAction.cost;
@@ -202,7 +187,7 @@ public class Unit : MonoBehaviour
 
         if (currentFatigue >= totalPlannedCost + action.cost)
         {
-            ActionInstance instance = CreateActionInstance(action);
+            ActionInstance instance = new ActionInstance(action);
             
             if (action.type == ActionType.Attack)
             {
@@ -225,140 +210,10 @@ public class Unit : MonoBehaviour
 
     public void TakeDamage(int damage)
     {
-        if (damage <= 0) return;
-
-        if (currentShield > 0)
-        {
-            int blockedDamage = Mathf.Min(currentShield, damage);
-            currentShield -= blockedDamage;
-            damage -= blockedDamage;
-            Debug.Log($"{unitName}의 보호막이 {blockedDamage}의 피해를 막았습니다! [남은 보호막: {currentShield}]");
-        }
-
-        if (damage <= 0)
-        {
-            Debug.Log($"{unitName}은(는) 보호막으로 모든 피해를 막았다! {Status}");
-            return;
-        }
-
         currentHp -= damage;
         if (currentHp < 0) currentHp = 0;
         Debug.Log($"{unitName}은(는) {damage}의 피해를 입었다! {Status}");
         CheckDeath();
-    }
-
-    // 지정한 수치만큼 체력을 회복하는 함수
-    public void Heal(int amount)
-    {
-        if (isDead) return; // 이미 사망한 유닛은 회복하지 않음
-
-        currentHp += amount;
-        if (currentHp > maxHp) currentHp = maxHp;
-        
-        Debug.Log($"{unitName}은(는) {amount}의 체력을 회복했다! {Status}");
-    }
-
-    // 모든 체력과 피로도를 완전히 회복하는 함수 (보상/휴식 스테이지에서 사용)
-    public void FullHeal()
-    {
-        if (isDead) return;
-
-        currentHp = maxHp;
-        currentFatigue = maxFatigue;
-        currentShield = 0;
-        Debug.Log($"{unitName}의 상태가 완전히 회복되었다! {Status}");
-    }
-
-    public void IncreaseMaxHp(int amount, bool healAmountAlso = true)
-    {
-        if (amount <= 0 || isDead) return;
-
-        maxHp += amount;
-        if (healAmountAlso) currentHp = Mathf.Min(maxHp, currentHp + amount);
-        OnStatusChanged?.Invoke();
-        Debug.Log($"{unitName}의 최대 체력이 {amount} 증가했다! {Status}");
-    }
-
-    public void IncreaseAttackPower(int amount)
-    {
-        if (amount <= 0 || isDead) return;
-
-        attackPowerBonus += amount;
-        OnStatusChanged?.Invoke();
-        Debug.Log($"{unitName}의 공격 보너스가 {amount} 증가했다! [공격 보너스: {attackPowerBonus}]");
-    }
-
-    public void IncreaseDefensePower(int amount)
-    {
-        if (amount <= 0 || isDead) return;
-
-        defensePowerBonus += amount;
-        OnStatusChanged?.Invoke();
-        Debug.Log($"{unitName}의 방어 보너스가 {amount} 증가했다! [방어 보너스: {defensePowerBonus}]");
-    }
-
-    public void IncreaseSpeed(int amount)
-    {
-        if (amount <= 0 || isDead) return;
-
-        speed += amount;
-        OnStatusChanged?.Invoke();
-        Debug.Log($"{unitName}의 속도가 {amount} 증가했다! [속도: {speed}]");
-    }
-
-    public void AddShield(int amount)
-    {
-        if (amount <= 0 || isDead) return;
-
-        currentShield += amount;
-        Debug.Log($"{unitName}이(가) 보호막 {amount}을 획득했다! [현재 보호막: {currentShield}]");
-    }
-
-    public void AddPendingBattleShield(int amount)
-    {
-        if (amount <= 0 || isDead) return;
-
-        pendingBattleShield += amount;
-        Debug.Log($"{unitName}이(가) 다음 전투 보호막 {amount}을 예약했다! [예약 보호막: {pendingBattleShield}]");
-    }
-
-    public void ApplyPendingBattleStartEffects()
-    {
-        currentShield = 0;
-
-        if (pendingBattleShield > 0)
-        {
-            AddShield(pendingBattleShield);
-            Debug.Log($"{unitName}의 다음 전투 시작 보호막이 적용되었다!");
-            pendingBattleShield = 0;
-        }
-    }
-
-    public void ResetCombatStateForNewBattle()
-    {
-        plannedAttackActions.Clear();
-        plannedDefenseActions.Clear();
-        isDefending = false;
-        currentFlow = 100;
-        currentFatigue = maxFatigue;
-    }
-
-    public int GetPreviewValue(Action action)
-    {
-        if (action == null) return 0;
-        return action.value + GetActionValueBonus(action.type);
-    }
-
-    private ActionInstance CreateActionInstance(Action action)
-    {
-        ActionInstance instance = new ActionInstance(action);
-        instance.currentValue += GetActionValueBonus(action.type);
-        return instance;
-    }
-
-    private int GetActionValueBonus(ActionType actionType)
-    {
-        return actionType == ActionType.Attack ? attackPowerBonus : defensePowerBonus;
     }
 
     public void CheckDeath()

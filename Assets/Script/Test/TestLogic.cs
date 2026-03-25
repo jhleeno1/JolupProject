@@ -111,10 +111,8 @@ public class TestLogic : Singleton<TestLogic>
         // 새로운 적 스폰
         SpawnEnemy(enemyUnit);
 
-        // 현재 층수를 가져와서 디버그 텍스트에 함께 표시합니다.
-        int stage = StageManager.Instance != null ? StageManager.Instance.currentStage : 1;
         Debug.Log($"적 유닛이 [{enemyUnit.unitName}](으)로 변경되었습니다.");
-        UpdateDebugText($"Stage {stage} - vs {enemyUnit.unitName}");
+        UpdateDebugText($"Enemy changed to [{enemyUnit.unitName}]");
 
         // 전투 재시작 옵션이 활성화된 경우
         if (restartBattle)
@@ -187,27 +185,9 @@ public class TestLogic : Singleton<TestLogic>
             // 진행 가능한 상태가 아니라면 외부에서 개입(적 스폰 등)이 있을 때까지 대기
             if (!CanProceedBattle())
             {
-                List<Unit> currentAlive = field.GetAllAliveUnits();
-                bool allyAlive = currentAlive.Exists(u => field.allies.Contains(u));
-                bool enemyAlive = currentAlive.Exists(u => field.enemies.Contains(u));
-
-                if (allyAlive && !enemyAlive)
-                {
-                    Debug.Log("적 전멸! 전투 승리!");
-                    OnBattleEnded?.Invoke(true, false);
-                    if (StageManager.Instance != null) StageManager.Instance.StageClear();
-                    break; // 승리했으므로 기존 루프 탈출 (StageManager가 나중에 새 루프를 시작해줌)
-                }
-                else if (!allyAlive && enemyAlive)
-                {
-                    Debug.Log("아군 전멸! 전투 패배!");
-                    OnBattleEnded?.Invoke(false, true);
-                    if (StageManager.Instance != null) StageManager.Instance.GameOver();
-                    break; // 패배로 루프 탈출
-                }
-                
-                // 승패가 결정되지 않은 예외 상황에서만 대기
-                yield break;
+                Debug.Log("전투를 진행할 수 있는 유닛이 없습니다. 응답을 기다립니다...");
+                yield return null;
+                continue;
             }
 
             List<Unit> aliveUnits = field.GetAllAliveUnits();

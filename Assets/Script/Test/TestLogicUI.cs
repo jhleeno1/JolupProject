@@ -8,7 +8,6 @@ public class TestLogicUI : Singleton<TestLogicUI>
 
     [Header("UI 설정")]
     public TMP_Text combatDebugText;
-    public TMP_Text stageText; // 현재 스테이지를 표시할 텍스트
     public Transform deckContentObject; // 덱 버튼들이 생성될 부모 컨테이너
     public GameObject deckActionButtonPrefab; // 생성할 덱 버튼 프리팹
     public Button executeActionsButton; // 행동 장착 완료 후 실행 버튼
@@ -43,13 +42,6 @@ public class TestLogicUI : Singleton<TestLogicUI>
     {
         if (combatDebugText != null)
             combatDebugText.text = message;
-    }
-
-    // 스테이지 텍스트를 갱신합니다.
-    public void UpdateStageText(int stage)
-    {
-        if (stageText != null)
-            stageText.text = $"Stage {stage}";
     }
 
     // 상황에 맞는 덱 버튼들을 화면에 표시하는 헬퍼 함수
