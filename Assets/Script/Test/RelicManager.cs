@@ -109,9 +109,9 @@ public class RelicManager : Singleton<RelicManager>
     // 이벤트 핸들러 (트리거 발생기)
     // ==========================================
 
-    private void HandleNodeEntered(MapNode node)
+    private void HandleNodeEntered()
     {
-        TriggerRelicEffects(RelicEffect.RelicTriggerTiming.OnNodeEntered, node);
+        TriggerRelicEffects(RelicEffect.RelicTriggerTiming.OnNodeEntered);
     }
 
     private void HandleStageFinished()

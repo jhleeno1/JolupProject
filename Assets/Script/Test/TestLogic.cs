@@ -185,9 +185,27 @@ public class TestLogic : Singleton<TestLogic>
             // 진행 가능한 상태가 아니라면 외부에서 개입(적 스폰 등)이 있을 때까지 대기
             if (!CanProceedBattle())
             {
-                Debug.Log("전투를 진행할 수 있는 유닛이 없습니다. 응답을 기다립니다...");
-                yield return null;
-                continue;
+                List<Unit> currentAlive = field.GetAllAliveUnits();
+                bool allyAlive = currentAlive.Exists(u => field.allies.Contains(u));
+                bool enemyAlive = currentAlive.Exists(u => field.enemies.Contains(u));
+
+                if (allyAlive && !enemyAlive)
+                {
+                    Debug.Log("적 전멸! 전투 승리!");
+                    OnBattleEnded?.Invoke(true, false);
+                    if (StageManager.Instance != null) StageManager.Instance.StageClear();
+                    break; // 승리했으므로 기존 루프 탈출 (StageManager가 나중에 새 루프를 시작해줌)
+                }
+                else if (!allyAlive && enemyAlive)
+                {
+                    Debug.Log("아군 전멸! 전투 패배!");
+                    OnBattleEnded?.Invoke(false, true);
+                    if (StageManager.Instance != null) StageManager.Instance.GameOver();
+                    break; // 패배로 루프 탈출
+                }
+                
+                // 승패가 결정되지 않은 예외 상황에서만 대기
+                yield break;
             }
 
             List<Unit> aliveUnits = field.GetAllAliveUnits();
