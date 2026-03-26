@@ -5,15 +5,16 @@ using UnityEngine;
 
 public class RewardUIManager : Singleton<RewardUIManager>
 {
-    [Header("팝업 루트")]
+    [Header("Popup Root")]
     [SerializeField] private GameObject popupRoot;
     [SerializeField] private TMP_Text titleText;
     [SerializeField] private TMP_Text messageText;
 
-    [Header("보상 버튼")]
+    [Header("Reward Buttons")]
     [SerializeField] private List<RewardButtonUI> rewardButtons = new List<RewardButtonUI>();
 
-    private Action<RewardOption> onRewardSelected;
+    private Action<RewardData> onRewardSelected;
+
     public bool IsReady => popupRoot != null && rewardButtons != null && rewardButtons.Count > 0;
 
     protected override void Awake()
@@ -24,18 +25,17 @@ public class RewardUIManager : Singleton<RewardUIManager>
             popupRoot.SetActive(false);
     }
 
-    public void ShowRewardPopup(IReadOnlyList<RewardOption> rewardOptions, Action<RewardOption> onSelected)
+    public void ShowRewardPopup(IReadOnlyList<RewardData> rewardOptions, Action<RewardData> onSelected)
     {
         onRewardSelected = onSelected;
 
         if (!IsReady)
         {
-            Debug.LogWarning("[RewardUIManager] popupRoot 또는 rewardButtons 연결이 완료되지 않았습니다.");
+            Debug.LogWarning("[RewardUIManager] Popup root or reward buttons are not assigned.");
             return;
         }
 
-        if (popupRoot != null)
-            popupRoot.SetActive(true);
+        popupRoot.SetActive(true);
 
         if (titleText != null)
             titleText.text = "보상 선택";
@@ -46,7 +46,8 @@ public class RewardUIManager : Singleton<RewardUIManager>
         for (int i = 0; i < rewardButtons.Count; i++)
         {
             RewardButtonUI buttonUI = rewardButtons[i];
-            if (buttonUI == null) continue;
+            if (buttonUI == null)
+                continue;
 
             bool canShow = rewardOptions != null && i < rewardOptions.Count;
             buttonUI.gameObject.SetActive(canShow);
@@ -62,8 +63,8 @@ public class RewardUIManager : Singleton<RewardUIManager>
             popupRoot.SetActive(false);
     }
 
-    private void HandleRewardSelected(RewardOption rewardOption)
+    private void HandleRewardSelected(RewardData rewardData)
     {
-        onRewardSelected?.Invoke(rewardOption);
+        onRewardSelected?.Invoke(rewardData);
     }
 }
