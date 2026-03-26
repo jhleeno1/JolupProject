@@ -4,27 +4,27 @@ using UnityEngine;
 public static class StageProgressionUtility
 {
     public const int StageCycleLength = 10;
-    public const int StartBattleOffset = 1;
-    public const int BossBattleOffset = 9;
-    public const int OptionalRewardOffset = 0;
+    public const int StartOffset = 1;
+    public const int BossOffset = 9;
+    public const int RewardOffset = 0;
 
     public static StageNodeType GetStageNodeType(int stageNumber)
     {
         if (stageNumber <= 0)
-            return StageNodeType.Unknown;
+            return StageNodeType.Battle;
 
         int cyclePosition = stageNumber % StageCycleLength;
 
-        if (cyclePosition == StartBattleOffset)
-            return StageNodeType.StartBattle;
+        if (cyclePosition == StartOffset)
+            return StageNodeType.Start;
 
-        if (cyclePosition == BossBattleOffset)
-            return StageNodeType.BossBattle;
+        if (cyclePosition == BossOffset)
+            return StageNodeType.Boss;
 
-        if (cyclePosition == OptionalRewardOffset)
-            return StageNodeType.OptionalReward;
+        if (cyclePosition == RewardOffset)
+            return StageNodeType.Reward;
 
-        return StageNodeType.RandomEncounter;
+        return StageNodeType.Battle;
     }
 
     public static EncounterType RollEncounterType(IReadOnlyList<WeightedEncounterEntry> entries)

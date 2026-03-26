@@ -1,12 +1,5 @@
 public enum StageNodeType
 {
-<<<<<<< Updated upstream
-    Unknown = 0,
-    StartBattle = 1,
-    RandomEncounter = 2,
-    BossBattle = 3,
-    OptionalReward = 4
-=======
     Start,
     Battle,
     EliteBattle,
@@ -16,5 +9,4 @@ public enum StageNodeType
     Reward,
     SpecialEvent,
     Boss
->>>>>>> Stashed changes
 }

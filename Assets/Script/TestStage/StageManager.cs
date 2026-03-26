@@ -3,61 +3,25 @@ using System.Collections.Generic;
 using System.Reflection;
 using UnityEngine;
 
-<<<<<<< Updated upstream
-/// <summary>
-/// 스테이지 진행, 노드 판별, 전투/이벤트 진입을 제어합니다.
-/// </summary>
-=======
->>>>>>> Stashed changes
 public class StageManager : Singleton<StageManager>
 {
     public const int StartStageNumber = 1;
     public const int FinalBossStageNumber = 9;
 
-<<<<<<< Updated upstream
-    [Header("기본 적 데이터")]
-    [Tooltip("전용 풀을 비워 둔 경우 사용할 기본 적 데이터입니다.")]
-=======
     [Header("Progress")]
     [Min(StartStageNumber)] public int currentStage = StartStageNumber;
 
     [Header("Fallback Battle Data")]
-    [Tooltip("기본 전투 노드가 사용할 적 데이터입니다.")]
->>>>>>> Stashed changes
+    [Tooltip("Fallback enemy data used when a battle node does not provide its own enemy.")]
     public UnitData stageEnemyData;
     [SerializeField] private UnitData bossEnemyData;
 
-<<<<<<< Updated upstream
-    [Header("Encounter Enemy Pools")]
-    [SerializeField] private List<UnitData> normalBattleEnemyPool = new List<UnitData>();
-    [SerializeField] private List<UnitData> eliteBattleEnemyPool = new List<UnitData>();
-    [SerializeField] private List<UnitData> bossBattleEnemyPool = new List<UnitData>();
-
-    [Header("Encounter Table")]
-    [SerializeField] private List<WeightedEncounterEntry> randomEncounterTable = new List<WeightedEncounterEntry>
-    {
-        new WeightedEncounterEntry { encounterType = EncounterType.NormalBattle, weight = 60 },
-        new WeightedEncounterEntry { encounterType = EncounterType.EliteBattle, weight = 15 },
-        new WeightedEncounterEntry { encounterType = EncounterType.Rest, weight = 10 },
-        new WeightedEncounterEntry { encounterType = EncounterType.Shop, weight = 5 },
-        new WeightedEncounterEntry { encounterType = EncounterType.SpecialEvent, weight = 5 },
-        new WeightedEncounterEntry { encounterType = EncounterType.RewardEvent, weight = 5 }
-    };
-
-    [Header("Node Settings")]
-    [SerializeField] private float nodeTransitionDelay = 1.5f;
-    [SerializeField] private float nonBattleNodeDelay = 1.0f;
-    [SerializeField] private bool fullHealOnRestNode = true;
-
-    [Header("보상 UI")]
-=======
     [Header("Stage Run Config")]
     [SerializeField] private StageRunConfiguration stageRunConfiguration;
     [SerializeField] private bool useRandomSeed = true;
     [SerializeField] private int fixedSeed = 12345;
 
     [Header("Reward UI")]
->>>>>>> Stashed changes
     [SerializeField] private RewardUIManager rewardUIManager;
 
     [Header("Reward Data")]
@@ -91,15 +55,6 @@ public class StageManager : Singleton<StageManager>
     public StageNodeRuntimeData CurrentNodeData => currentNodeData;
     public int GeneratedSeed => generatedSeed;
 
-<<<<<<< Updated upstream
-    public StageNodeType CurrentStageNodeType { get; private set; } = StageNodeType.Unknown;
-    public EncounterType CurrentEncounterType { get; private set; } = EncounterType.None;
-    public bool IsCurrentBattleBoss => CurrentEncounterType == EncounterType.BossBattle;
-    public bool IsCurrentBattleElite => CurrentEncounterType == EncounterType.EliteBattle;
-    public string CurrentNodeDisplayName => GetEncounterDisplayName(CurrentEncounterType);
-
-=======
->>>>>>> Stashed changes
     public event System.Action OnStageFinished;
     public event System.Action<StageNodeRuntimeData> OnStageNodeEntered;
     public event System.Action<IReadOnlyList<StageNodeRuntimeData>> OnStageRouteGenerated;
@@ -111,9 +66,6 @@ public class StageManager : Singleton<StageManager>
 
     private void Start()
     {
-<<<<<<< Updated upstream
-        RefreshStageContext(currentStage, rerollEncounter: true);
-=======
         InitializeRun();
     }
 
@@ -122,17 +74,10 @@ public class StageManager : Singleton<StageManager>
         currentStage = StartStageNumber;
         BuildStageRun();
         EnterStage(currentStage);
->>>>>>> Stashed changes
     }
 
     public void StageClear()
     {
-<<<<<<< Updated upstream
-        Debug.Log($"[StageManager] Stage {currentStage} 클리어!");
-        if (TestLogic.Instance != null)
-            TestLogic.Instance.UpdateDebugText($"Stage {currentStage} Cleared!");
-
-=======
         Debug.Log($"[StageManager] Stage {currentStage} battle cleared.");
         UpdateDebugText($"Stage {currentStage} Cleared!");
 
@@ -147,7 +92,6 @@ public class StageManager : Singleton<StageManager>
 
         nodeCompletionScheduled = true;
         currentNodeData.MarkCompleted();
->>>>>>> Stashed changes
         OnStageFinished?.Invoke();
         StartCoroutine(NextStageRoutine());
     }
@@ -157,98 +101,6 @@ public class StageManager : Singleton<StageManager>
         UpdateDebugText("Player Dead. Game Over!");
     }
 
-<<<<<<< Updated upstream
-    public StageNodeType GetStageNodeType(int stageNumber)
-    {
-        return StageProgressionUtility.GetStageNodeType(stageNumber);
-    }
-
-    private IEnumerator NextStageRoutine()
-    {
-        yield return new WaitForSeconds(nodeTransitionDelay);
-        currentStage++;
-        yield return StartCoroutine(EnterStageRoutine());
-    }
-
-    private IEnumerator EnterStageRoutine()
-    {
-        RefreshStageContext(currentStage, rerollEncounter: true);
-        ResetAlliesForNextBattle();
-
-        Debug.Log($"[StageManager] Entering stage {currentStage}. Node={CurrentStageNodeType}, Encounter={CurrentEncounterType}");
-        if (TestLogic.Instance != null)
-            TestLogic.Instance.UpdateDebugText($"Stage {currentStage} - {CurrentNodeDisplayName}");
-
-        switch (CurrentEncounterType)
-        {
-            case EncounterType.NormalBattle:
-            case EncounterType.EliteBattle:
-            case EncounterType.BossBattle:
-                StartBattleEncounter(CurrentEncounterType);
-                yield break;
-
-            case EncounterType.Rest:
-                yield return StartCoroutine(RestNodeRoutine());
-                yield break;
-
-            case EncounterType.Shop:
-                yield return StartCoroutine(PlaceholderNodeRoutine("Shop", "Shop node entered. Placeholder flow."));
-                yield break;
-
-            case EncounterType.SpecialEvent:
-                yield return StartCoroutine(PlaceholderNodeRoutine("Special Event", "Special event node entered. Placeholder flow."));
-                yield break;
-
-            case EncounterType.RewardEvent:
-                yield return StartCoroutine(RewardNodeRoutine());
-                yield break;
-
-            default:
-                Debug.LogWarning($"[StageManager] Unsupported encounter type {CurrentEncounterType} at stage {currentStage}. Falling back to normal battle.");
-                CurrentEncounterType = EncounterType.NormalBattle;
-                StartBattleEncounter(CurrentEncounterType);
-                yield break;
-        }
-    }
-
-    private void RefreshStageContext(int stageNumber, bool rerollEncounter)
-    {
-        CurrentStageNodeType = GetStageNodeType(stageNumber);
-
-        if (rerollEncounter || CurrentEncounterType == EncounterType.None)
-            CurrentEncounterType = ResolveEncounterType(stageNumber, CurrentStageNodeType);
-
-        if (MapManager.Instance != null)
-            MapManager.Instance.UpdateMap(stageNumber);
-
-        if (TestLogicUI.Instance != null)
-            TestLogicUI.Instance.UpdateStageText(stageNumber, CurrentNodeDisplayName);
-    }
-
-    private EncounterType ResolveEncounterType(int stageNumber, StageNodeType nodeType)
-    {
-        switch (nodeType)
-        {
-            case StageNodeType.StartBattle:
-                return EncounterType.NormalBattle;
-
-            case StageNodeType.BossBattle:
-                return EncounterType.BossBattle;
-
-            case StageNodeType.OptionalReward:
-                return EncounterType.RewardEvent;
-
-            case StageNodeType.RandomEncounter:
-                return StageProgressionUtility.RollEncounterType(randomEncounterTable);
-
-            default:
-                Debug.LogWarning($"[StageManager] Stage {stageNumber} resolved to Unknown node type. Falling back to normal battle.");
-                return EncounterType.NormalBattle;
-        }
-    }
-
-    private void StartBattleEncounter(EncounterType encounterType)
-=======
     public IEnumerator ExecuteAutoAdvanceNode(StageNodeDefinition nodeDefinition, StageNodeRuntimeData nodeData)
     {
         if (nodeDefinition.ShouldFullHealAlliesOnEnter())
@@ -260,45 +112,11 @@ public class StageManager : Singleton<StageManager>
     }
 
     public IEnumerator ExecuteBattleNode(StageNodeDefinition nodeDefinition, StageNodeRuntimeData nodeData)
->>>>>>> Stashed changes
     {
         TestLogic testLogic = TestLogic.Instance;
         if (testLogic == null)
         {
             Debug.LogWarning("[StageManager] TestLogic instance was not found.");
-<<<<<<< Updated upstream
-            return;
-        }
-
-        PrepareAlliesForBattleStart();
-
-        string encounterLabel = GetEncounterDisplayName(encounterType);
-        UnitData enemyData = ResolveEnemyDataForEncounter(encounterType);
-
-        if (enemyData != null)
-        {
-            Debug.Log($"[StageManager] Starting {encounterLabel} at stage {currentStage}.");
-            testLogic.UpdateDebugText($"Stage {currentStage} - {encounterLabel}");
-            testLogic.ChangeEnemy(enemyData, restartBattle: true);
-        }
-        else
-        {
-            Debug.LogWarning($"[StageManager] No enemy data is assigned for {encounterLabel}, so the battle could not start.");
-        }
-    }
-
-    private IEnumerator RewardNodeRoutine()
-    {
-        TestLogic testLogic = TestLogic.Instance;
-        if (testLogic == null)
-        {
-            Debug.LogWarning("[StageManager] TestLogic instance was not found, so reward node is skipped.");
-            yield break;
-        }
-
-        Debug.Log($"[StageManager] Entered reward node at floor {currentStage}.");
-        testLogic.UpdateDebugText($"Stage {currentStage} - {CurrentNodeDisplayName}");
-=======
             CompleteCurrentNode();
             yield break;
         }
@@ -321,7 +139,6 @@ public class StageManager : Singleton<StageManager>
     {
         if (nodeDefinition.ShouldFullHealAlliesBeforeReward())
             FullHealLivingAllies();
->>>>>>> Stashed changes
 
         rewardSelectionCompleted = false;
         selectedRewardData = null;
@@ -356,46 +173,6 @@ public class StageManager : Singleton<StageManager>
             rewardSelectionCompleted = true;
         }
 
-<<<<<<< Updated upstream
-        Debug.Log("[StageManager] Reward selection completed.");
-        testLogic.UpdateDebugText("Reward applied. Moving to next stage.");
-        yield return new WaitForSeconds(nonBattleNodeDelay);
-        yield return StartCoroutine(AdvanceFromNonBattleNodeRoutine());
-    }
-
-    private IEnumerator RestNodeRoutine()
-    {
-        Debug.Log($"[StageManager] Entered rest node at floor {currentStage}.");
-
-        if (fullHealOnRestNode)
-        {
-            foreach (Unit ally in GetAliveAllies())
-                ally.FullHeal();
-        }
-
-        if (TestLogic.Instance != null)
-            TestLogic.Instance.UpdateDebugText($"Stage {currentStage} - Rest Node{(fullHealOnRestNode ? " (Full Heal)" : string.Empty)}");
-
-        yield return new WaitForSeconds(nonBattleNodeDelay);
-        yield return StartCoroutine(AdvanceFromNonBattleNodeRoutine());
-    }
-
-    private IEnumerator PlaceholderNodeRoutine(string nodeName, string debugMessage)
-    {
-        Debug.Log($"[StageManager] {nodeName} node placeholder entered at floor {currentStage}.");
-
-        if (TestLogic.Instance != null)
-            TestLogic.Instance.UpdateDebugText($"Stage {currentStage} - {debugMessage}");
-
-        yield return new WaitForSeconds(nonBattleNodeDelay);
-        yield return StartCoroutine(AdvanceFromNonBattleNodeRoutine());
-    }
-
-    private IEnumerator AdvanceFromNonBattleNodeRoutine()
-    {
-        currentStage++;
-        yield return StartCoroutine(EnterStageRoutine());
-=======
         yield return new WaitForSeconds(0.75f);
         CompleteCurrentNode();
     }
@@ -587,7 +364,6 @@ public class StageManager : Singleton<StageManager>
         }
 
         return GetRuntimeBattleNodeDefinition();
->>>>>>> Stashed changes
     }
 
     private void HandleRewardSelected(RewardData rewardData)
@@ -694,89 +470,6 @@ public class StageManager : Singleton<StageManager>
         return selectedOptions;
     }
 
-<<<<<<< Updated upstream
-    private RewardPoolData ResolveRewardPool(int stage)
-    {
-        RewardPoolData tablePool = rewardStageTable != null ? rewardStageTable.GetPoolForStage(stage) : null;
-        RewardPoolData resolvedPool = tablePool != null ? tablePool : fallbackRewardPool;
-
-        if (resolvedPool == null)
-            Debug.LogWarning($"[StageManager] No RewardPoolData is assigned for stage {stage}.");
-
-        return resolvedPool;
-    }
-
-    private UnitData ResolveEnemyDataForEncounter(EncounterType encounterType)
-    {
-        switch (encounterType)
-        {
-            case EncounterType.BossBattle:
-                return ChooseEnemyFromPool(bossBattleEnemyPool, "Boss Battle") ?? stageEnemyData;
-
-            case EncounterType.EliteBattle:
-                return ChooseEnemyFromPool(eliteBattleEnemyPool, "Elite Battle")
-                    ?? ChooseEnemyFromPool(normalBattleEnemyPool, "Normal Battle")
-                    ?? stageEnemyData;
-
-            case EncounterType.NormalBattle:
-            default:
-                return ChooseEnemyFromPool(normalBattleEnemyPool, "Normal Battle") ?? stageEnemyData;
-        }
-    }
-
-    private UnitData ChooseEnemyFromPool(List<UnitData> pool, string poolLabel)
-    {
-        if (pool == null || pool.Count == 0)
-            return null;
-
-        List<UnitData> validEntries = new List<UnitData>();
-        foreach (UnitData unitData in pool)
-        {
-            if (unitData != null)
-                validEntries.Add(unitData);
-        }
-
-        if (validEntries.Count == 0)
-        {
-            Debug.LogWarning($"[StageManager] {poolLabel} enemy pool only contains null entries.");
-            return null;
-        }
-
-        return validEntries[Random.Range(0, validEntries.Count)];
-    }
-
-    private string GetEncounterDisplayName(EncounterType encounterType)
-    {
-        switch (encounterType)
-        {
-            case EncounterType.NormalBattle:
-                return CurrentStageNodeType == StageNodeType.StartBattle ? "Start Battle" : "Battle";
-
-            case EncounterType.EliteBattle:
-                return "Elite Battle";
-
-            case EncounterType.BossBattle:
-                return "Boss Battle";
-
-            case EncounterType.Rest:
-                return "Rest";
-
-            case EncounterType.Shop:
-                return "Shop";
-
-            case EncounterType.SpecialEvent:
-                return "Special Event";
-
-            case EncounterType.RewardEvent:
-                return CurrentStageNodeType == StageNodeType.OptionalReward ? "Post-Boss Reward" : "Reward Event";
-
-            default:
-                return "Unknown Node";
-        }
-    }
-
-=======
->>>>>>> Stashed changes
     private List<Unit> GetAliveAllies()
     {
         List<Unit> allies = new List<Unit>();
@@ -829,7 +522,7 @@ public class StageManager : Singleton<StageManager>
         {
             runtimeStartNodeDefinition = ScriptableObject.CreateInstance<SimpleStageNodeDefinition>();
             ApplyNodeDefinitionFields(runtimeStartNodeDefinition, "start", "Start", StageNodeType.Start, GetRuntimeAutoAdvanceBehaviour(), false);
-            ApplySerializedField(runtimeStartNodeDefinition, "enterMessage", "원정이 시작됩니다.");
+            ApplySerializedField(runtimeStartNodeDefinition, "enterMessage", "Run started.");
             ApplySerializedField(runtimeStartNodeDefinition, "autoAdvanceDelay", 0.75f);
             ApplySerializedField(runtimeStartNodeDefinition, "fullHealAlliesOnEnter", true);
         }
@@ -865,8 +558,8 @@ public class StageManager : Singleton<StageManager>
         {
             runtimeShopNodeDefinition = ScriptableObject.CreateInstance<RewardSelectionStageNodeDefinition>();
             ApplyNodeDefinitionFields(runtimeShopNodeDefinition, "shop", "Shop", StageNodeType.Shop, GetRuntimeRewardBehaviour(), false);
-            ApplySerializedField(runtimeShopNodeDefinition, "popupTitle", "상점");
-            ApplySerializedField(runtimeShopNodeDefinition, "popupMessage", "상점에서 강화 효과 하나를 구매합니다.");
+            ApplySerializedField(runtimeShopNodeDefinition, "popupTitle", "Shop");
+            ApplySerializedField(runtimeShopNodeDefinition, "popupMessage", "Choose one shop reward.");
             ApplySerializedField(runtimeShopNodeDefinition, "fullHealAlliesBeforeReward", false);
         }
 
@@ -879,8 +572,8 @@ public class StageManager : Singleton<StageManager>
         {
             runtimeUpgradeNodeDefinition = ScriptableObject.CreateInstance<RewardSelectionStageNodeDefinition>();
             ApplyNodeDefinitionFields(runtimeUpgradeNodeDefinition, "upgrade", "Upgrade", StageNodeType.Upgrade, GetRuntimeRewardBehaviour(), false);
-            ApplySerializedField(runtimeUpgradeNodeDefinition, "popupTitle", "강화");
-            ApplySerializedField(runtimeUpgradeNodeDefinition, "popupMessage", "파티 강화 효과를 하나 선택합니다.");
+            ApplySerializedField(runtimeUpgradeNodeDefinition, "popupTitle", "Upgrade");
+            ApplySerializedField(runtimeUpgradeNodeDefinition, "popupMessage", "Choose one upgrade reward.");
             ApplySerializedField(runtimeUpgradeNodeDefinition, "fullHealAlliesBeforeReward", false);
         }
 
@@ -893,8 +586,8 @@ public class StageManager : Singleton<StageManager>
         {
             runtimeRewardNodeDefinition = ScriptableObject.CreateInstance<RewardSelectionStageNodeDefinition>();
             ApplyNodeDefinitionFields(runtimeRewardNodeDefinition, "reward", "Reward", StageNodeType.Reward, GetRuntimeRewardBehaviour(), false);
-            ApplySerializedField(runtimeRewardNodeDefinition, "popupTitle", "보상");
-            ApplySerializedField(runtimeRewardNodeDefinition, "popupMessage", "전리품 중 하나를 선택합니다.");
+            ApplySerializedField(runtimeRewardNodeDefinition, "popupTitle", "Reward");
+            ApplySerializedField(runtimeRewardNodeDefinition, "popupMessage", "Choose one reward.");
             ApplySerializedField(runtimeRewardNodeDefinition, "fullHealAlliesBeforeReward", false);
         }
 
@@ -907,7 +600,7 @@ public class StageManager : Singleton<StageManager>
         {
             runtimeRestNodeDefinition = ScriptableObject.CreateInstance<SimpleStageNodeDefinition>();
             ApplyNodeDefinitionFields(runtimeRestNodeDefinition, "rest", "Rest", StageNodeType.Rest, GetRuntimeAutoAdvanceBehaviour(), false);
-            ApplySerializedField(runtimeRestNodeDefinition, "enterMessage", "휴식 노드에서 체력을 회복합니다.");
+            ApplySerializedField(runtimeRestNodeDefinition, "enterMessage", "Rest node entered. Allies recovered.");
             ApplySerializedField(runtimeRestNodeDefinition, "autoAdvanceDelay", 1f);
             ApplySerializedField(runtimeRestNodeDefinition, "fullHealAlliesOnEnter", true);
         }
@@ -921,8 +614,8 @@ public class StageManager : Singleton<StageManager>
         {
             runtimeSpecialEventNodeDefinition = ScriptableObject.CreateInstance<RewardSelectionStageNodeDefinition>();
             ApplyNodeDefinitionFields(runtimeSpecialEventNodeDefinition, "special_event", "Special Event", StageNodeType.SpecialEvent, GetRuntimeRewardBehaviour(), false);
-            ApplySerializedField(runtimeSpecialEventNodeDefinition, "popupTitle", "특수 이벤트");
-            ApplySerializedField(runtimeSpecialEventNodeDefinition, "popupMessage", "특수 이벤트 보상을 하나 선택합니다.");
+            ApplySerializedField(runtimeSpecialEventNodeDefinition, "popupTitle", "Special Event");
+            ApplySerializedField(runtimeSpecialEventNodeDefinition, "popupMessage", "Choose one special event reward.");
             ApplySerializedField(runtimeSpecialEventNodeDefinition, "fullHealAlliesBeforeReward", false);
         }
 

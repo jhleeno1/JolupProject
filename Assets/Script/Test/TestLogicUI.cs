@@ -50,7 +50,6 @@ public class TestLogicUI : Singleton<TestLogicUI>
             stageText.text = $"Stage {stage}";
     }
 
-<<<<<<< Updated upstream
     public void UpdateStageText(int stage, string nodeLabel)
     {
         if (stageText == null)
@@ -62,17 +61,14 @@ public class TestLogicUI : Singleton<TestLogicUI>
             stageText.text = $"Stage {stage} - {nodeLabel}";
     }
 
-    // 상황에 맞는 덱 버튼들을 화면에 표시하는 헬퍼 함수
-=======
     public void UpdateStageText(StageNodeRuntimeData nodeData)
     {
         if (stageText == null || nodeData == null)
             return;
 
-        stageText.text = $"Stage {nodeData.StageNumber} - {nodeData.NodeType}";
+        UpdateStageText(nodeData.StageNumber, nodeData.DisplayName);
     }
 
->>>>>>> Stashed changes
     public void GenerateDeckUI(Unit playerUnit, Unit enemyUnit, bool isAttackTurn)
     {
         if (deckContentObject == null || deckActionButtonPrefab == null) return;
