@@ -15,6 +15,9 @@ public class MapManager : Singleton<MapManager>
     // 현재 활성화된 맵의 인덱스를 추적합니다. (-1은 아직 아무 맵도 설정되지 않음을 의미)
     private int currentMapIndex = -1;
 
+    // 노드(방)에 진입할 때 호출되는 이벤트
+    public event System.Action OnNodeEntered;
+
     protected override void Awake()
     {
         base.Awake();
@@ -51,5 +54,8 @@ public class MapManager : Singleton<MapManager>
             mapObjects[currentMapIndex].SetActive(true);
             Debug.Log($"[MapManager] 맵이 변경되었습니다! (적용된 인덱스: {currentMapIndex})");
         }
+
+        // 맵이 갱신(노드 진입)되었음을 알림
+        OnNodeEntered?.Invoke();
     }
 }

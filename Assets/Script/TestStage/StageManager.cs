@@ -24,6 +24,9 @@ public class StageManager : Singleton<StageManager>
     private bool rewardSelectionCompleted;
     private RewardData selectedRewardData;
 
+    // 스테이지 클리어 등의 처리가 완료되었을 때 호출되는 이벤트
+    public event System.Action OnStageFinished;
+
     protected override void Awake()
     {
         base.Awake();
@@ -40,9 +43,11 @@ public class StageManager : Singleton<StageManager>
 
     public void StageClear()
     {
-        Debug.Log($"[StageManager] Stage {currentStage} clear");
-        if (TestLogic.Instance != null)
-            TestLogic.Instance.UpdateDebugText($"Stage {currentStage} Cleared!");
+        Debug.Log($"[StageManager] Stage {currentStage} 클리어!");
+        TestLogic.Instance.UpdateDebugText($"Stage {currentStage} Cleared!");
+        
+        // 스테이지 완료 시 이벤트 발동
+        OnStageFinished?.Invoke();
 
         StartCoroutine(NextStageRoutine());
     }

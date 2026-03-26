@@ -111,10 +111,8 @@ public class TestLogic : Singleton<TestLogic>
         // 새로운 적 스폰
         SpawnEnemy(enemyUnit);
 
-        // 현재 층수를 가져와서 디버그 텍스트에 함께 표시합니다.
-        int stage = StageManager.Instance != null ? StageManager.Instance.currentStage : 1;
         Debug.Log($"적 유닛이 [{enemyUnit.unitName}](으)로 변경되었습니다.");
-        UpdateDebugText($"Stage {stage} - vs {enemyUnit.unitName}");
+        UpdateDebugText($"Enemy changed to [{enemyUnit.unitName}]");
 
         // 전투 재시작 옵션이 활성화된 경우
         if (restartBattle)
@@ -131,6 +129,10 @@ public class TestLogic : Singleton<TestLogic>
     public event System.Action<Unit> OnTargetSelected;
     public event System.Action<Unit> OnUnitDied;
     public event System.Action<bool, bool> OnBattleEnded;
+
+    // 유물 및 각종 시스템 트리거를 위한 이벤트 추가
+    public event System.Action OnBattleStarted; 
+    public event System.Action<Unit, Unit, ActionInstance> OnActionExecuted;
 
     // 외부(UI 등)와의 연동을 위한 이벤트
     public event System.Action<string> OnCombatLogUpdated;
@@ -175,6 +177,8 @@ public class TestLogic : Singleton<TestLogic>
     IEnumerator BattleLoop()
     {
         Debug.Log("===== 전투 시작 =====");
+        // 전투 시작 이벤트 발생
+        OnBattleStarted?.Invoke();
 
         while (true)
         {
@@ -336,6 +340,9 @@ public class TestLogic : Singleton<TestLogic>
                         UpdateDebugText($"Draw! No damage or Flow lost.");
                         yield return null;
                     }
+
+                    // 액션 처리가 끝난 직후 이벤트 발생 (공격 후 발동되는 유물 등을 위함)
+                    OnActionExecuted?.Invoke(activeUnit, target, atkInstance);
 
                     Debug.Log($"[공방 후 상태] {activeUnit.unitName}: {activeUnit.Status} / {target.unitName}: {target.Status}");
 

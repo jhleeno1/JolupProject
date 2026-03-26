@@ -41,7 +41,6 @@ public class TestUnitUI : MonoBehaviour
         if (unit == null || statusText == null) return;
 
         string defendingText = unit.isDefending ? "\n<color=#FFD700>[Defending]</color>" : "";
-        string shieldText = unit.currentShield > 0 ? $"\nShield: {unit.currentShield}" : "";
-        statusText.text = $"HP: {unit.currentHp} / {unit.maxHp}\nFatigue: {unit.currentFatigue} / {unit.maxFatigue}\nFlow: {Mathf.Max(0, unit.currentFlow)}{shieldText}{defendingText}";
+        statusText.text = $"HP: {unit.currentHp} / {unit.maxHp}\nFatigue: {unit.currentFatigue} / {unit.maxFatigue}\nFlow: {Mathf.Max(0, unit.currentFlow)}{defendingText}";
     }
 }
