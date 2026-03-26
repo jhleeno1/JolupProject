@@ -5,7 +5,7 @@ using UnityEngine;
 /// <summary>
 /// 플레이어가 획득한 기본 행동(Action) 및 변조된 행동 데이터(ActionInstance)를 저장하고 관리하는 인벤토리 클래스입니다.
 /// </summary>
-public class PlayerInventory : Singleton<PlayerInventory>
+public class InventoryManager : Singleton<InventoryManager>
 {
     [Header("보유 중인 행동 목록 (덱/인벤토리)")]
     [SerializeField]

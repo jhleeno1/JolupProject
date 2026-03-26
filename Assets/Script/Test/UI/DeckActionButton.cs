@@ -10,12 +10,12 @@ public class DeckActionButton : MonoBehaviour
     public TMP_Text valueText;
     public Button actionButton;
 
-    private Action currentAction;
+    private DeckAction currentAction;
     private Unit ownerUnit; // 이 행동을 장착할 유닛 스크립트 참조
 
     // UI와 내부 로직을 분리하기 위한 이벤트
     // 버튼이 눌리면 이 이벤트를 통해 외부(Controller)로 선택된 행동 데이터를 전달합니다.
-    public event System.Action<Action> OnActionSelected;
+    public event System.Action<DeckAction> OnActionSelected;
 
     private void Awake()
     {
@@ -24,19 +24,19 @@ public class DeckActionButton : MonoBehaviour
     }
 
     // 외부에서 행동 데이터를 주입받아 UI를 업데이트하는 함수
-    public void Setup(Action action, Unit owner = null)
+    public void Setup(DeckAction action, Unit owner = null)
     {
         currentAction = action;
         ownerUnit = owner;
 
         if (actionTypeText != null)
-            actionTypeText.text = currentAction.type == ActionType.Attack ? "공격" : "수비";
+            actionTypeText.text = currentAction.Type == ActionType.Attack ? "공격" : "수비";
 
         if (costText != null)
-            costText.text = $"코스트: {currentAction.cost}";
+            costText.text = $"코스트: {currentAction.currentCombatCost}";
 
         if (valueText != null)
-            valueText.text = $"값: {currentAction.value}";
+            valueText.text = $"값: {currentAction.currentCombatValue}";
     }
 
     private void HandleClick()

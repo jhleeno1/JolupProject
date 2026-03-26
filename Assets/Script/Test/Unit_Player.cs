@@ -24,33 +24,32 @@ public class Unit_Player : Unit
         base.Init(data);
         
         // 데이터 초기화 후, 인벤토리에 보관된 행동이 있다면 플레이어의 덱을 그것으로 덮어씌움
-        if (PlayerInventory.Instance != null && PlayerInventory.Instance.InventoryActions.Count > 0)
+        if (InventoryManager.Instance != null && InventoryManager.Instance.InventoryActions.Count > 0)
         {
             this.attackActions.Clear();
             this.defenseActions.Clear();
             
-            foreach (var invAction in PlayerInventory.Instance.InventoryActions)
+            foreach (var invAction in InventoryManager.Instance.InventoryActions)
             {
-                // Action 인스턴스(에셋 복제)를 생성하여 런타임 값으로 사용합니다.
-                Action clonedAction = Instantiate(invAction.baseAction);
-                clonedAction.value = invAction.modifiedValue;
-                clonedAction.cost = invAction.modifiedCost;
+                // 이번 전투 세션용 카드로 복제 
+                DeckAction deckAction = new DeckAction(invAction);
                 
-                // 복제된 행동(Action의 인스턴스)을 유닛 덱에 추가
-                if (clonedAction.type == ActionType.Attack)
-                    this.attackActions.Add(clonedAction);
+                // 생성된 행동(DeckAction)을 유닛 전투 덱에 추가
+                if (deckAction.Type == ActionType.Attack)
+                    this.attackActions.Add(deckAction);
                 else
-                    this.defenseActions.Add(clonedAction);
+                    this.defenseActions.Add(deckAction);
             }
-            Debug.Log($"[{unitName}] 인벤토리 로드: 런타임 Action(공격 {this.attackActions.Count}개, 수비 {this.defenseActions.Count}개) 생성 완료");
+            Debug.Log($"[{unitName}] 덱 세팅: 런타임 공격카드 {this.attackActions.Count}장, 수비카드 {this.defenseActions.Count}장 추가됨");
         }
-        else if (PlayerInventory.Instance != null && this.attackActions.Count > 0)
+        else if (InventoryManager.Instance != null && this.attackActions.Count > 0)
         {
-            // First time loading player: initial data to inventory
+            Debug.Log($"{InventoryManager.Instance.InventoryActions.Count}개의 카드가 인벤토리에 있지만 플레이어 덱이 초기 상태입니다. 초기 덱을 인벤토리 카드로 덮어씌웁니다.");
+            // 인벤토리가 완전히 비어 있으면 처음 시작하는 게임으로 보고 초기 데이터를 마스터 덱에 연동
             foreach (var a in this.attackActions)
-                PlayerInventory.Instance.AddAction(a);
+                InventoryManager.Instance.AddAction(a.baseAction);
             foreach (var a in this.defenseActions)
-                PlayerInventory.Instance.AddAction(a);
+                InventoryManager.Instance.AddAction(a.baseAction);
         }
     }
 }

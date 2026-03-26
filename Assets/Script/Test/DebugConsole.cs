@@ -11,6 +11,9 @@ public class DebugConsole : MonoBehaviour
 
     [Header("테스트용 유물")]
     public Relic testRelic;
+    
+    [Header("테스트용 행동 에셋 추가")]
+    public Action debugAddAction;
 
     void Update()
     {
@@ -48,6 +51,30 @@ public class DebugConsole : MonoBehaviour
                     player.statusEffects.AddEffect(new StatusEffect_Example(10));
                     TestLogic.Instance.UpdateDebugText($"[{player.unitName}]에게 독 10 부여 완료");
                 }
+            }
+        }
+
+        if (GUILayout.Button("디버그 행동 인벤토리 & 덱에 추가", GUILayout.Height(40)))
+        {
+            if (debugAddAction != null && InventoryManager.Instance != null && TestLogic.Instance != null && TestLogic.Instance.field.allies.Count > 0)
+            {
+                // 1. 인벤토리 마스터 덱에 저장
+                InventoryAction invAction = InventoryManager.Instance.AddAction(debugAddAction);
+                
+                // 2. 현재 배틀 진행 중인 덱(Unit 상태)에도 즉시 변환하여 장착(동기화)
+                Unit player = TestLogic.Instance.field.allies[0];
+                DeckAction newDeckAction = new DeckAction(invAction);
+                
+                if (newDeckAction.Type == ActionType.Attack)
+                    player.attackActions.Add(newDeckAction);
+                else
+                    player.defenseActions.Add(newDeckAction);
+                    
+                TestLogic.Instance.UpdateDebugText($"[{player.unitName}] 디버그용 행동 [{debugAddAction.name}] 인벤토리 및 덱 추가 완료!");
+            }
+            else
+            {
+                Debug.LogWarning("디버그를 실행하려면 인스펙터의 debugAddAction에 Action 에셋을 할당해야 합니다!");
             }
         }
 

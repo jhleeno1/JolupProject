@@ -59,9 +59,9 @@ public class TestLogicUI : Singleton<TestLogicUI>
         ClearDeckUI();
 
         // 공격 턴이면 공격 행동 목록을, 수비 턴이면 수비 행동 목록을 가져옵니다.
-        List<Action> actionsToShow = isAttackTurn ? playerUnit.attackActions : playerUnit.defenseActions;
+        List<DeckAction> actionsToShow = isAttackTurn ? playerUnit.attackActions : playerUnit.defenseActions;
 
-        foreach (Action action in actionsToShow)
+        foreach (DeckAction action in actionsToShow)
         {
             GameObject btnObj = Instantiate(deckActionButtonPrefab, deckContentObject);
             DeckActionButton deckBtn = btnObj.GetComponent<DeckActionButton>();

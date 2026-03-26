@@ -4,16 +4,18 @@ using UnityEngine;
 public class ActionInstance
 {
     public Action baseAction; // 원본 데이터 참조
+    public DeckAction sourceDeckAction; // 전투 중 덱 카드 정보 참조
     
     // 런타임 변동 값들 (효과에 의해 변경될 수 있음)
     public int currentValue;
     public int currentCost;
 
-    public ActionInstance(Action baseAction)
+    public ActionInstance(DeckAction deckAction)
     {
-        this.baseAction = baseAction;
-        this.currentValue = baseAction.value;
-        this.currentCost = baseAction.cost;
+        this.baseAction = deckAction.baseAction;
+        this.sourceDeckAction = deckAction;
+        this.currentValue = deckAction.currentCombatValue;
+        this.currentCost = deckAction.currentCombatCost;
     }
 
     // 장착 시점에 발동하는 효과 처리

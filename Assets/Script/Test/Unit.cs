@@ -49,8 +49,8 @@ public class Unit : MonoBehaviour
     }
 
     // 액티브(공격) 행동 목록과 리액티브(수비) 행동 목록
-    public List<Action> attackActions = new List<Action>();
-    public List<Action> defenseActions = new List<Action>();
+    public List<DeckAction> attackActions = new List<DeckAction>();
+    public List<DeckAction> defenseActions = new List<DeckAction>();
 
     // 이번 턴에 사용할 예정인 행동 리스트
     public List<ActionInstance> plannedAttackActions = new List<ActionInstance>();
@@ -139,8 +139,12 @@ public class Unit : MonoBehaviour
         this.currentHp = data.maxHp;
         this.maxFatigue = data.fatigue;
         this.speed = data.speed;
-        this.attackActions = new List<Action>(data.attackActions);
-        this.defenseActions = new List<Action>(data.defenseActions);
+        
+        this.attackActions = new List<DeckAction>();
+        foreach(var a in data.attackActions) this.attackActions.Add(new DeckAction(a));
+
+        this.defenseActions = new List<DeckAction>();
+        foreach(var a in data.defenseActions) this.defenseActions.Add(new DeckAction(a));
         this.attackPowerBonus = 0;
         this.defensePowerBonus = 0;
         this.currentShield = 0;
@@ -178,13 +182,13 @@ public class Unit : MonoBehaviour
         int tempFatigue = currentFatigue;
         while (tempFatigue > 0)
         {
-            Action randomAction = attackActions[Random.Range(0, attackActions.Count)];
-            if (tempFatigue >= randomAction.cost)
+            DeckAction randomAction = attackActions[Random.Range(0, attackActions.Count)];
+            if (tempFatigue >= randomAction.currentCombatCost)
             {
                 ActionInstance instance = CreateActionInstance(randomAction);
                 plannedAttackActions.Add(instance);
                 instance.TriggerOnEquipped(this, plannedAttackActions.Count - 1); // 장착 효과 발동
-                tempFatigue -= randomAction.cost;
+                tempFatigue -= randomAction.currentCombatCost;
             }
             else
             {
@@ -201,13 +205,13 @@ public class Unit : MonoBehaviour
         int tempFatigue = currentFatigue;
         while (tempFatigue > 0)
         {
-            Action randomAction = defenseActions[Random.Range(0, defenseActions.Count)];
-            if (tempFatigue >= randomAction.cost)
+            DeckAction randomAction = defenseActions[Random.Range(0, defenseActions.Count)];
+            if (tempFatigue >= randomAction.currentCombatCost)
             {
                 ActionInstance instance = CreateActionInstance(randomAction);
                 plannedDefenseActions.Add(instance);
                 instance.TriggerOnEquipped(this, plannedDefenseActions.Count - 1); // 장착 효과 발동
-                tempFatigue -= randomAction.cost;
+                tempFatigue -= randomAction.currentCombatCost;
             }
             else
             {
@@ -217,17 +221,17 @@ public class Unit : MonoBehaviour
     }
 
     // 선택된 행동을 검증하고 유닛에 장착
-    public bool EquipAction(Action action)
+    public bool EquipAction(DeckAction action)
     {
         int totalPlannedCost = 0;
         foreach (var a in plannedAttackActions) totalPlannedCost += a.currentCost;
         foreach (var a in plannedDefenseActions) totalPlannedCost += a.currentCost;
 
-        if (currentFatigue >= totalPlannedCost + action.cost)
+        if (currentFatigue >= totalPlannedCost + action.currentCombatCost)
         {
             ActionInstance instance = CreateActionInstance(action);
             
-            if (action.type == ActionType.Attack)
+            if (action.Type == ActionType.Attack)
             {
                 plannedAttackActions.Add(instance);
                 instance.TriggerOnEquipped(this, plannedAttackActions.Count - 1);
@@ -238,7 +242,7 @@ public class Unit : MonoBehaviour
                 instance.TriggerOnEquipped(this, plannedDefenseActions.Count - 1);
             }
             
-            Debug.Log($"{unitName}에 {action.type} (값: {action.value}) 장착 완료. 예정 코스트 총합: {totalPlannedCost + instance.currentCost} / 보유 피로도: {currentFatigue}");
+            Debug.Log($"{unitName}에 {action.Type} (값: {action.currentCombatValue}) 장착 완료. 예정 코스트 총합: {totalPlannedCost + instance.currentCost} / 보유 피로도: {currentFatigue}");
             return true;
         }
         
@@ -368,16 +372,16 @@ public class Unit : MonoBehaviour
         currentFatigue = maxFatigue;
     }
 
-    public int GetPreviewValue(Action action)
+    public int GetPreviewValue(DeckAction action)
     {
         if (action == null) return 0;
-        return action.value + GetActionValueBonus(action.type);
+        return action.currentCombatValue + GetActionValueBonus(action.Type);
     }
 
-    private ActionInstance CreateActionInstance(Action action)
+    private ActionInstance CreateActionInstance(DeckAction action)
     {
         ActionInstance instance = new ActionInstance(action);
-        instance.currentValue += GetActionValueBonus(action.type);
+        instance.currentValue += GetActionValueBonus(action.Type);
         return instance;
     }
 
