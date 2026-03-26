@@ -52,6 +52,17 @@ public class TestLogicUI : Singleton<TestLogicUI>
             stageText.text = $"Stage {stage}";
     }
 
+    public void UpdateStageText(int stage, string nodeLabel)
+    {
+        if (stageText == null)
+            return;
+
+        if (string.IsNullOrWhiteSpace(nodeLabel))
+            stageText.text = $"Stage {stage}";
+        else
+            stageText.text = $"Stage {stage} - {nodeLabel}";
+    }
+
     // 상황에 맞는 덱 버튼들을 화면에 표시하는 헬퍼 함수
     public void GenerateDeckUI(Unit playerUnit, Unit enemyUnit, bool isAttackTurn)
     {

@@ -3,16 +3,37 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// 게임의 전체적인 흐름(스테이지 진행, 맵 갱신, 전투/보상 전환)을 제어합니다.
+/// 스테이지 진행, 노드 판별, 전투/이벤트 진입을 제어합니다.
 /// </summary>
 public class StageManager : Singleton<StageManager>
 {
     [Header("진행 정보")]
     public int currentStage = 1;
 
-    [Header("스테이지 적 데이터")]
-    [Tooltip("현재는 단일 적 데이터만 사용하며, 이후 층별 적 테이블로 확장할 수 있습니다.")]
+    [Header("기본 적 데이터")]
+    [Tooltip("전용 풀을 비워 둔 경우 사용할 기본 적 데이터입니다.")]
     public UnitData stageEnemyData;
+
+    [Header("Encounter Enemy Pools")]
+    [SerializeField] private List<UnitData> normalBattleEnemyPool = new List<UnitData>();
+    [SerializeField] private List<UnitData> eliteBattleEnemyPool = new List<UnitData>();
+    [SerializeField] private List<UnitData> bossBattleEnemyPool = new List<UnitData>();
+
+    [Header("Encounter Table")]
+    [SerializeField] private List<WeightedEncounterEntry> randomEncounterTable = new List<WeightedEncounterEntry>
+    {
+        new WeightedEncounterEntry { encounterType = EncounterType.NormalBattle, weight = 60 },
+        new WeightedEncounterEntry { encounterType = EncounterType.EliteBattle, weight = 15 },
+        new WeightedEncounterEntry { encounterType = EncounterType.Rest, weight = 10 },
+        new WeightedEncounterEntry { encounterType = EncounterType.Shop, weight = 5 },
+        new WeightedEncounterEntry { encounterType = EncounterType.SpecialEvent, weight = 5 },
+        new WeightedEncounterEntry { encounterType = EncounterType.RewardEvent, weight = 5 }
+    };
+
+    [Header("Node Settings")]
+    [SerializeField] private float nodeTransitionDelay = 1.5f;
+    [SerializeField] private float nonBattleNodeDelay = 1.0f;
+    [SerializeField] private bool fullHealOnRestNode = true;
 
     [Header("보상 UI")]
     [SerializeField] private RewardUIManager rewardUIManager;
@@ -24,7 +45,12 @@ public class StageManager : Singleton<StageManager>
     private bool rewardSelectionCompleted;
     private RewardData selectedRewardData;
 
-    // 스테이지 클리어 등의 처리가 완료되었을 때 호출되는 이벤트
+    public StageNodeType CurrentStageNodeType { get; private set; } = StageNodeType.Unknown;
+    public EncounterType CurrentEncounterType { get; private set; } = EncounterType.None;
+    public bool IsCurrentBattleBoss => CurrentEncounterType == EncounterType.BossBattle;
+    public bool IsCurrentBattleElite => CurrentEncounterType == EncounterType.EliteBattle;
+    public string CurrentNodeDisplayName => GetEncounterDisplayName(CurrentEncounterType);
+
     public event System.Action OnStageFinished;
 
     protected override void Awake()
@@ -34,21 +60,16 @@ public class StageManager : Singleton<StageManager>
 
     private void Start()
     {
-        if (MapManager.Instance != null)
-            MapManager.Instance.UpdateMap(currentStage);
-
-        if (TestLogicUI.Instance != null)
-            TestLogicUI.Instance.UpdateStageText(currentStage);
+        RefreshStageContext(currentStage, rerollEncounter: true);
     }
 
     public void StageClear()
     {
         Debug.Log($"[StageManager] Stage {currentStage} 클리어!");
-        TestLogic.Instance.UpdateDebugText($"Stage {currentStage} Cleared!");
-        
-        // 스테이지 완료 시 이벤트 발동
-        OnStageFinished?.Invoke();
+        if (TestLogic.Instance != null)
+            TestLogic.Instance.UpdateDebugText($"Stage {currentStage} Cleared!");
 
+        OnStageFinished?.Invoke();
         StartCoroutine(NextStageRoutine());
     }
 
@@ -58,31 +79,96 @@ public class StageManager : Singleton<StageManager>
             TestLogic.Instance.UpdateDebugText("Player Dead. Game Over!");
     }
 
-    private IEnumerator NextStageRoutine()
+    public StageNodeType GetStageNodeType(int stageNumber)
     {
-        yield return new WaitForSeconds(1.5f);
-
-        currentStage++;
-        Debug.Log($"[StageManager] Moving to Stage {currentStage}...");
-
-        if (TestLogic.Instance != null)
-            TestLogic.Instance.UpdateDebugText($"Entering Stage {currentStage}...");
-
-        if (TestLogicUI.Instance != null)
-            TestLogicUI.Instance.UpdateStageText(currentStage);
-
-        if (MapManager.Instance != null)
-            MapManager.Instance.UpdateMap(currentStage);
-
-        ResetAlliesForNextBattle();
-
-        if (currentStage % 10 == 0)
-            yield return StartCoroutine(RewardStageRoutine());
-        else
-            StartNormalBattle();
+        return StageProgressionUtility.GetStageNodeType(stageNumber);
     }
 
-    private void StartNormalBattle()
+    private IEnumerator NextStageRoutine()
+    {
+        yield return new WaitForSeconds(nodeTransitionDelay);
+        currentStage++;
+        yield return StartCoroutine(EnterStageRoutine());
+    }
+
+    private IEnumerator EnterStageRoutine()
+    {
+        RefreshStageContext(currentStage, rerollEncounter: true);
+        ResetAlliesForNextBattle();
+
+        Debug.Log($"[StageManager] Entering stage {currentStage}. Node={CurrentStageNodeType}, Encounter={CurrentEncounterType}");
+        if (TestLogic.Instance != null)
+            TestLogic.Instance.UpdateDebugText($"Stage {currentStage} - {CurrentNodeDisplayName}");
+
+        switch (CurrentEncounterType)
+        {
+            case EncounterType.NormalBattle:
+            case EncounterType.EliteBattle:
+            case EncounterType.BossBattle:
+                StartBattleEncounter(CurrentEncounterType);
+                yield break;
+
+            case EncounterType.Rest:
+                yield return StartCoroutine(RestNodeRoutine());
+                yield break;
+
+            case EncounterType.Shop:
+                yield return StartCoroutine(PlaceholderNodeRoutine("Shop", "Shop node entered. Placeholder flow."));
+                yield break;
+
+            case EncounterType.SpecialEvent:
+                yield return StartCoroutine(PlaceholderNodeRoutine("Special Event", "Special event node entered. Placeholder flow."));
+                yield break;
+
+            case EncounterType.RewardEvent:
+                yield return StartCoroutine(RewardNodeRoutine());
+                yield break;
+
+            default:
+                Debug.LogWarning($"[StageManager] Unsupported encounter type {CurrentEncounterType} at stage {currentStage}. Falling back to normal battle.");
+                CurrentEncounterType = EncounterType.NormalBattle;
+                StartBattleEncounter(CurrentEncounterType);
+                yield break;
+        }
+    }
+
+    private void RefreshStageContext(int stageNumber, bool rerollEncounter)
+    {
+        CurrentStageNodeType = GetStageNodeType(stageNumber);
+
+        if (rerollEncounter || CurrentEncounterType == EncounterType.None)
+            CurrentEncounterType = ResolveEncounterType(stageNumber, CurrentStageNodeType);
+
+        if (MapManager.Instance != null)
+            MapManager.Instance.UpdateMap(stageNumber);
+
+        if (TestLogicUI.Instance != null)
+            TestLogicUI.Instance.UpdateStageText(stageNumber, CurrentNodeDisplayName);
+    }
+
+    private EncounterType ResolveEncounterType(int stageNumber, StageNodeType nodeType)
+    {
+        switch (nodeType)
+        {
+            case StageNodeType.StartBattle:
+                return EncounterType.NormalBattle;
+
+            case StageNodeType.BossBattle:
+                return EncounterType.BossBattle;
+
+            case StageNodeType.OptionalReward:
+                return EncounterType.RewardEvent;
+
+            case StageNodeType.RandomEncounter:
+                return StageProgressionUtility.RollEncounterType(randomEncounterTable);
+
+            default:
+                Debug.LogWarning($"[StageManager] Stage {stageNumber} resolved to Unknown node type. Falling back to normal battle.");
+                return EncounterType.NormalBattle;
+        }
+    }
+
+    private void StartBattleEncounter(EncounterType encounterType)
     {
         TestLogic testLogic = TestLogic.Instance;
         if (testLogic == null)
@@ -93,30 +179,32 @@ public class StageManager : Singleton<StageManager>
 
         PrepareAlliesForBattleStart();
 
-        if (stageEnemyData != null)
+        string encounterLabel = GetEncounterDisplayName(encounterType);
+        UnitData enemyData = ResolveEnemyDataForEncounter(encounterType);
+
+        if (enemyData != null)
         {
-            testLogic.ChangeEnemy(stageEnemyData, restartBattle: true);
+            Debug.Log($"[StageManager] Starting {encounterLabel} at stage {currentStage}.");
+            testLogic.UpdateDebugText($"Stage {currentStage} - {encounterLabel}");
+            testLogic.ChangeEnemy(enemyData, restartBattle: true);
         }
         else
         {
-            Debug.LogWarning("[StageManager] stageEnemyData is not assigned, so the next battle could not start.");
+            Debug.LogWarning($"[StageManager] No enemy data is assigned for {encounterLabel}, so the battle could not start.");
         }
     }
 
-    private IEnumerator RewardStageRoutine()
+    private IEnumerator RewardNodeRoutine()
     {
         TestLogic testLogic = TestLogic.Instance;
         if (testLogic == null)
         {
-            Debug.LogWarning("[StageManager] TestLogic instance was not found, so reward stage is skipped.");
+            Debug.LogWarning("[StageManager] TestLogic instance was not found, so reward node is skipped.");
             yield break;
         }
 
-        foreach (Unit ally in GetAliveAllies())
-            ally.FullHeal();
-
-        Debug.Log($"[StageManager] Entered reward stage at floor {currentStage}.");
-        testLogic.UpdateDebugText($"Stage {currentStage} - Rest and reward selection!");
+        Debug.Log($"[StageManager] Entered reward node at floor {currentStage}.");
+        testLogic.UpdateDebugText($"Stage {currentStage} - {CurrentNodeDisplayName}");
 
         rewardSelectionCompleted = false;
         selectedRewardData = null;
@@ -145,18 +233,43 @@ public class StageManager : Singleton<StageManager>
         }
 
         Debug.Log("[StageManager] Reward selection completed.");
-        testLogic.UpdateDebugText("Reward applied. Preparing next battle.");
-        yield return new WaitForSeconds(1.0f);
+        testLogic.UpdateDebugText("Reward applied. Moving to next stage.");
+        yield return new WaitForSeconds(nonBattleNodeDelay);
+        yield return StartCoroutine(AdvanceFromNonBattleNodeRoutine());
+    }
 
+    private IEnumerator RestNodeRoutine()
+    {
+        Debug.Log($"[StageManager] Entered rest node at floor {currentStage}.");
+
+        if (fullHealOnRestNode)
+        {
+            foreach (Unit ally in GetAliveAllies())
+                ally.FullHeal();
+        }
+
+        if (TestLogic.Instance != null)
+            TestLogic.Instance.UpdateDebugText($"Stage {currentStage} - Rest Node{(fullHealOnRestNode ? " (Full Heal)" : string.Empty)}");
+
+        yield return new WaitForSeconds(nonBattleNodeDelay);
+        yield return StartCoroutine(AdvanceFromNonBattleNodeRoutine());
+    }
+
+    private IEnumerator PlaceholderNodeRoutine(string nodeName, string debugMessage)
+    {
+        Debug.Log($"[StageManager] {nodeName} node placeholder entered at floor {currentStage}.");
+
+        if (TestLogic.Instance != null)
+            TestLogic.Instance.UpdateDebugText($"Stage {currentStage} - {debugMessage}");
+
+        yield return new WaitForSeconds(nonBattleNodeDelay);
+        yield return StartCoroutine(AdvanceFromNonBattleNodeRoutine());
+    }
+
+    private IEnumerator AdvanceFromNonBattleNodeRoutine()
+    {
         currentStage++;
-
-        if (TestLogicUI.Instance != null)
-            TestLogicUI.Instance.UpdateStageText(currentStage);
-
-        if (MapManager.Instance != null)
-            MapManager.Instance.UpdateMap(currentStage);
-
-        StartNormalBattle();
+        yield return StartCoroutine(EnterStageRoutine());
     }
 
     private void HandleRewardSelected(RewardData rewardData)
@@ -273,6 +386,75 @@ public class StageManager : Singleton<StageManager>
             Debug.LogWarning($"[StageManager] No RewardPoolData is assigned for stage {stage}.");
 
         return resolvedPool;
+    }
+
+    private UnitData ResolveEnemyDataForEncounter(EncounterType encounterType)
+    {
+        switch (encounterType)
+        {
+            case EncounterType.BossBattle:
+                return ChooseEnemyFromPool(bossBattleEnemyPool, "Boss Battle") ?? stageEnemyData;
+
+            case EncounterType.EliteBattle:
+                return ChooseEnemyFromPool(eliteBattleEnemyPool, "Elite Battle")
+                    ?? ChooseEnemyFromPool(normalBattleEnemyPool, "Normal Battle")
+                    ?? stageEnemyData;
+
+            case EncounterType.NormalBattle:
+            default:
+                return ChooseEnemyFromPool(normalBattleEnemyPool, "Normal Battle") ?? stageEnemyData;
+        }
+    }
+
+    private UnitData ChooseEnemyFromPool(List<UnitData> pool, string poolLabel)
+    {
+        if (pool == null || pool.Count == 0)
+            return null;
+
+        List<UnitData> validEntries = new List<UnitData>();
+        foreach (UnitData unitData in pool)
+        {
+            if (unitData != null)
+                validEntries.Add(unitData);
+        }
+
+        if (validEntries.Count == 0)
+        {
+            Debug.LogWarning($"[StageManager] {poolLabel} enemy pool only contains null entries.");
+            return null;
+        }
+
+        return validEntries[Random.Range(0, validEntries.Count)];
+    }
+
+    private string GetEncounterDisplayName(EncounterType encounterType)
+    {
+        switch (encounterType)
+        {
+            case EncounterType.NormalBattle:
+                return CurrentStageNodeType == StageNodeType.StartBattle ? "Start Battle" : "Battle";
+
+            case EncounterType.EliteBattle:
+                return "Elite Battle";
+
+            case EncounterType.BossBattle:
+                return "Boss Battle";
+
+            case EncounterType.Rest:
+                return "Rest";
+
+            case EncounterType.Shop:
+                return "Shop";
+
+            case EncounterType.SpecialEvent:
+                return "Special Event";
+
+            case EncounterType.RewardEvent:
+                return CurrentStageNodeType == StageNodeType.OptionalReward ? "Post-Boss Reward" : "Reward Event";
+
+            default:
+                return "Unknown Node";
+        }
     }
 
     private List<Unit> GetAliveAllies()
