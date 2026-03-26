@@ -16,7 +16,6 @@ public class RelicEffect_HealOnFirstTurn : RelicEffect
                     activeUnit.currentHp += actualHeal;
                     
                 }
-Debug.Log("AAA");
                 Debug.Log($"<color=orange>[유물 효과]</color> {ownerRelic.relicName} 발동! 첫 턴 체력 {actualHeal} 회복. (현재 체력: {activeUnit.currentHp})");
     }
 }

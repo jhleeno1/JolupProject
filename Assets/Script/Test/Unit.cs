@@ -131,7 +131,7 @@ public class Unit : MonoBehaviour
         }
     }
 
-    public void Init(UnitData data)
+    public virtual void Init(UnitData data)
     {
         this.unitData = data;
         this.unitName = data.unitName;
