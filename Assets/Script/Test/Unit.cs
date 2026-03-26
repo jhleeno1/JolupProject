@@ -66,14 +66,32 @@ public class Unit : MonoBehaviour
     }
     public UnitType unitType;
 
-    // 현재 유닛의 상태를 보기 쉽게 반환하는 프로퍼티
-    public string Status => $"[체력: {currentHp}/{maxHp} | 피로도: {currentFatigue}/{maxFatigue} | 흐름: {Mathf.Max(0, currentFlow)}]";
+    public UnitStatusEffects statusEffects;
 
+    // 현재 유닛의 상태를 보기 쉽게 반환하는 프로퍼티
+    public string Status 
+    {
+        get 
+        {
+            string baseStatus = $"[체력: {currentHp}/{maxHp} | 피로도: {currentFatigue}/{maxFatigue} | 흐름: {Mathf.Max(0, currentFlow)}]";
+            if (statusEffects != null && statusEffects.activeEffects.Count > 0)
+            {
+                string effectsStr = "";
+                foreach (var effect in statusEffects.activeEffects)
+                {
+                    effectsStr += $"{effect.effectName}:{effect.stacks} ";
+                }
+                return baseStatus + $" [상태이상: {effectsStr.Trim()}]";
+            }
+            return baseStatus;
+        }
+    }
     protected virtual void OnEnable()
     {
         if (TestLogic.Instance != null)
         {
             TestLogic.Instance.OnTurnStarted += HandleTurnStarted;
+            TestLogic.Instance.OnTurnEnded += HandleTurnEnded;
             TestLogic.Instance.OnTargetSelected += HandleTargetSelected;
         }
     }
@@ -83,12 +101,25 @@ public class Unit : MonoBehaviour
         if (TestLogic.Instance != null)
         {
             TestLogic.Instance.OnTurnStarted -= HandleTurnStarted;
+            TestLogic.Instance.OnTurnEnded -= HandleTurnEnded;
             TestLogic.Instance.OnTargetSelected -= HandleTargetSelected;
         }
     }
 
     protected virtual void HandleTurnStarted(Unit unit)
     {
+        if (unit == this)
+        {
+            statusEffects?.OnTurnStart();
+        }
+    }
+
+    protected virtual void HandleTurnEnded(Unit unit)
+    {
+        if (unit == this)
+        {
+            statusEffects?.OnTurnEnd();
+        }
     }
 
     protected virtual void HandleTargetSelected(Unit target)
@@ -115,6 +146,8 @@ public class Unit : MonoBehaviour
         this.currentShield = 0;
         this.pendingBattleShield = 0;
         
+        this.statusEffects = new UnitStatusEffects(this);
+
         this.currentFatigue = this.maxFatigue; // 전투 시작 시 최대 피로도로 초기화
     }
 
@@ -215,7 +248,9 @@ public class Unit : MonoBehaviour
 
     public void TakeDamage(int damage)
     {
-        if (damage <= 0) return;
+        if (damage <= 0 || isDead) return;
+
+        statusEffects?.OnTakeDamage(damage);
 
         if (currentShield > 0)
         {

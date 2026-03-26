@@ -36,6 +36,23 @@ public class DebugConsole : MonoBehaviour
 
     void DebugWindow(int windowID)
     {
+        GUILayout.Space(10);
+        
+        if (GUILayout.Button("플레이어(Ally) 독 10 부여 (테스트)", GUILayout.Height(40)))
+        {
+            if (TestLogic.Instance != null && TestLogic.Instance.field.allies.Count > 0)
+            {
+                Unit player = TestLogic.Instance.field.allies[0];
+                if (player.statusEffects != null)
+                {
+                    player.statusEffects.AddEffect(new StatusEffect_Example(10));
+                    TestLogic.Instance.UpdateDebugText($"[{player.unitName}]에게 독 10 부여 완료");
+                }
+            }
+        }
+
+        // 창을 드래그해서 움직일 수 있도록 해줌
+        GUI.DragWindow(new Rect(0, 0, 10000, 10000));
     }
 
 }

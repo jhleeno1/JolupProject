@@ -140,7 +140,7 @@ MonoBehaviour:
     serializedVersion: 2
     x: 0
     y: 0
-    width: 945.3333
+    width: 749.3333
     height: 603.3333
   m_MinSize: {x: 200, y: 112}
   m_MaxSize: {x: 16192, y: 16192}
@@ -166,8 +166,8 @@ MonoBehaviour:
     serializedVersion: 2
     x: 0
     y: 0
-    width: 945.3333
-    height: 359.33334
+    width: 749.3333
+    height: 247.33333
   m_MinSize: {x: 200, y: 56}
   m_MaxSize: {x: 16192, y: 8096}
   vertical: 0
@@ -190,8 +190,8 @@ MonoBehaviour:
     serializedVersion: 2
     x: 0
     y: 0
-    width: 250.66667
-    height: 359.33334
+    width: 198.66667
+    height: 247.33333
   m_MinSize: {x: 51, y: 76}
   m_MaxSize: {x: 4001, y: 4026}
   m_ActualView: {fileID: 13}
@@ -214,10 +214,10 @@ MonoBehaviour:
   m_Children: []
   m_Position:
     serializedVersion: 2
-    x: 250.66667
+    x: 198.66667
     y: 0
-    width: 694.6666
-    height: 359.33334
+    width: 550.6666
+    height: 247.33333
   m_MinSize: {x: 202, y: 226}
   m_MaxSize: {x: 4002, y: 4026}
   m_ActualView: {fileID: 16}
@@ -243,11 +243,11 @@ MonoBehaviour:
   m_Position:
     serializedVersion: 2
     x: 0
-    y: 774
-    width: 1890
-    height: 519
-  m_MinSize: {x: 100, y: 100}
-  m_MaxSize: {x: 4000, y: 4000}
+    y: 247.33333
+    width: 749.3333
+    height: 356
+  m_MinSize: {x: 101, y: 126}
+  m_MaxSize: {x: 4001, y: 4026}
   m_ActualView: {fileID: 19}
   m_Panes:
   - {fileID: 17}
@@ -273,12 +273,12 @@ MonoBehaviour:
   m_Children: []
   m_Position:
     serializedVersion: 2
-    x: 945.3333
+    x: 749.3333
     y: 0
-    width: 670
-    height: 1293
-  m_MinSize: {x: 275, y: 50}
-  m_MaxSize: {x: 4000, y: 4000}
+    width: 530.6667
+    height: 603.3333
+  m_MinSize: {x: 276, y: 76}
+  m_MaxSize: {x: 4001, y: 4026}
   m_ActualView: {fileID: 23}
   m_Panes:
   - {fileID: 23}
@@ -574,8 +574,8 @@ MonoBehaviour:
     serializedVersion: 2
     x: 0
     y: 24
-    width: 249.66667
-    height: 333.33334
+    width: 197.66667
+    height: 221.33333
   m_SerializedDataModeController:
     m_DataMode: 0
     m_PreferredDataMode: 0
@@ -1440,10 +1440,10 @@ MonoBehaviour:
     m_TextWithWhitespace: "Game\u200B"
   m_Pos:
     serializedVersion: 2
-    x: 251.66667
+    x: 199.66667
     y: 24
-    width: 692.6666
-    height: 333.33334
+    width: 548.6666
+    height: 221.33333
   m_SerializedDataModeController:
     m_DataMode: 0
     m_PreferredDataMode: 0
@@ -1597,29 +1597,12 @@ MonoBehaviour:
       m_Data: 51510
     m_ExpandedIDs:
     - m_Data: 0
-    - m_Data: 49806
-    - m_Data: 49808
-    - m_Data: 49810
-    - m_Data: 49812
-    - m_Data: 49814
-    - m_Data: 49816
-    - m_Data: 49818
-    - m_Data: 49820
-    - m_Data: 49822
-    - m_Data: 49824
-    - m_Data: 49826
-    - m_Data: 49828
-    - m_Data: 49830
-    - m_Data: 49832
-    - m_Data: 49834
-    - m_Data: 49836
-    - m_Data: 49838
-    - m_Data: 49840
-    - m_Data: 49842
-    - m_Data: 49844
-    - m_Data: 49846
-    - m_Data: 49848
-    - m_Data: 49850
+    - m_Data: 49872
+    - m_Data: 49874
+    - m_Data: 49876
+    - m_Data: 49878
+    - m_Data: 49880
+    - m_Data: 49882
     m_RenameOverlay:
       m_UserAcceptedRename: 0
       m_Name: 
@@ -1652,29 +1635,12 @@ MonoBehaviour:
       m_Data: 0
     m_ExpandedIDs:
     - m_Data: 0
-    - m_Data: 49806
-    - m_Data: 49808
-    - m_Data: 49810
-    - m_Data: 49812
-    - m_Data: 49814
-    - m_Data: 49816
-    - m_Data: 49818
-    - m_Data: 49820
-    - m_Data: 49822
-    - m_Data: 49824
-    - m_Data: 49826
-    - m_Data: 49828
-    - m_Data: 49830
-    - m_Data: 49832
-    - m_Data: 49834
-    - m_Data: 49836
-    - m_Data: 49838
-    - m_Data: 49840
-    - m_Data: 49842
-    - m_Data: 49844
-    - m_Data: 49846
-    - m_Data: 49848
-    - m_Data: 49850
+    - m_Data: 49872
+    - m_Data: 49874
+    - m_Data: 49876
+    - m_Data: 49878
+    - m_Data: 49880
+    - m_Data: 49882
     m_RenameOverlay:
       m_UserAcceptedRename: 0
       m_Name: 
@@ -1808,30 +1774,12 @@ MonoBehaviour:
       m_Data: 49984
     m_ExpandedIDs:
     - m_Data: 0
-    - m_Data: 49806
-    - m_Data: 49808
-    - m_Data: 49810
-    - m_Data: 49812
-    - m_Data: 49814
-    - m_Data: 49816
-    - m_Data: 49818
-    - m_Data: 49820
-    - m_Data: 49822
-    - m_Data: 49824
-    - m_Data: 49826
-    - m_Data: 49828
-    - m_Data: 49830
-    - m_Data: 49832
-    - m_Data: 49834
-    - m_Data: 49836
-    - m_Data: 49838
-    - m_Data: 49840
-    - m_Data: 49842
-    - m_Data: 49844
-    - m_Data: 49846
-    - m_Data: 49848
-    - m_Data: 49850
-    - m_Data: 1000000000
+    - m_Data: 49872
+    - m_Data: 49874
+    - m_Data: 49876
+    - m_Data: 49878
+    - m_Data: 49880
+    - m_Data: 49882
     m_RenameOverlay:
       m_UserAcceptedRename: 0
       m_Name: 
@@ -1865,29 +1813,12 @@ MonoBehaviour:
       m_Data: 49250
     m_ExpandedIDs:
     - m_Data: 0
-    - m_Data: 49806
-    - m_Data: 49808
-    - m_Data: 49810
-    - m_Data: 49812
-    - m_Data: 49814
-    - m_Data: 49816
-    - m_Data: 49818
-    - m_Data: 49820
-    - m_Data: 49822
-    - m_Data: 49824
-    - m_Data: 49826
-    - m_Data: 49828
-    - m_Data: 49830
-    - m_Data: 49832
-    - m_Data: 49834
-    - m_Data: 49836
-    - m_Data: 49838
-    - m_Data: 49840
-    - m_Data: 49842
-    - m_Data: 49844
-    - m_Data: 49846
-    - m_Data: 49848
-    - m_Data: 49850
+    - m_Data: 49872
+    - m_Data: 49874
+    - m_Data: 49876
+    - m_Data: 49878
+    - m_Data: 49880
+    - m_Data: 49882
     m_RenameOverlay:
       m_UserAcceptedRename: 0
       m_Name: 
@@ -1969,9 +1900,9 @@ MonoBehaviour:
   m_Pos:
     serializedVersion: 2
     x: 0
-    y: 383.33334
-    width: 944.3333
-    height: 217.99997
+    y: 271.3333
+    width: 748.3333
+    height: 330
   m_SerializedDataModeController:
     m_DataMode: 0
     m_PreferredDataMode: 0
@@ -2143,9 +2074,9 @@ MonoBehaviour:
     m_TextWithWhitespace: "Inspector\u200B"
   m_Pos:
     serializedVersion: 2
-    x: 946.3333
+    x: 750.3333
     y: 24
-    width: 333.6667
+    width: 529.6667
     height: 577.3333
   m_SerializedDataModeController:
     m_DataMode: 0
