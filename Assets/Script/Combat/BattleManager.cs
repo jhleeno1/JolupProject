@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using TMPro;
 
-public class TestLogic : Singleton<TestLogic>
+public class BattleManager : Singleton<BattleManager>
 {
     #region Singleton & Lifecycle
 

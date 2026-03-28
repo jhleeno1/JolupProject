@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
 
-public class TestLogicUI : Singleton<TestLogicUI>
+public class BattleUIManager : Singleton<BattleUIManager>
 {
     [Header("UI 설정")]
     public TMP_Text combatDebugText;
@@ -20,21 +20,21 @@ public class TestLogicUI : Singleton<TestLogicUI>
 
     void Start()
     {
-        if (TestLogic.Instance != null)
+        if (BattleManager.Instance != null)
         {
-            TestLogic.Instance.OnCombatLogUpdated += UpdateDebugText;
-            TestLogic.Instance.OnPlayerActionRequest += HandlePlayerActionRequest;
-            TestLogic.Instance.OnPlayerActionCompleted += HandlePlayerActionFinished;
+            BattleManager.Instance.OnCombatLogUpdated += UpdateDebugText;
+            BattleManager.Instance.OnPlayerActionRequest += HandlePlayerActionRequest;
+            BattleManager.Instance.OnPlayerActionCompleted += HandlePlayerActionFinished;
         }
     }
 
     void OnDestroy()
     {
-        if (TestLogic.Instance != null)
+        if (BattleManager.Instance != null)
         {
-            TestLogic.Instance.OnCombatLogUpdated -= UpdateDebugText;
-            TestLogic.Instance.OnPlayerActionRequest -= HandlePlayerActionRequest;
-            TestLogic.Instance.OnPlayerActionCompleted -= HandlePlayerActionFinished;
+            BattleManager.Instance.OnCombatLogUpdated -= UpdateDebugText;
+            BattleManager.Instance.OnPlayerActionRequest -= HandlePlayerActionRequest;
+            BattleManager.Instance.OnPlayerActionCompleted -= HandlePlayerActionFinished;
         }
     }
 
@@ -148,7 +148,7 @@ public class TestLogicUI : Singleton<TestLogicUI>
     private void HandlePlayerActionRequest(Unit playerUnit, Unit enemyUnit, bool isAttackTurn)
     {
         GenerateDeckUI(playerUnit, enemyUnit, isAttackTurn);
-        ShowExecuteButton(() => TestLogic.Instance.ConfirmPlayerAction());
+        ShowExecuteButton(() => BattleManager.Instance.ConfirmPlayerAction());
     }
 
     private void HandlePlayerActionFinished()

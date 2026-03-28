@@ -49,7 +49,7 @@ public class StageManager : Singleton<StageManager>
     private RewardSelectionStageNodeDefinition runtimeSpecialEventNodeDefinition;
     private BattleStageNodeDefinition runtimeBossNodeDefinition;
 
-    public UnitData DefaultBattleEnemyData => stageEnemyData != null ? stageEnemyData : (TestLogic.Instance != null ? TestLogic.Instance.enemyUnit : null);
+    public UnitData DefaultBattleEnemyData => stageEnemyData != null ? stageEnemyData : (BattleManager.Instance != null ? BattleManager.Instance.enemyUnit : null);
     public UnitData DefaultBossEnemyData => bossEnemyData != null ? bossEnemyData : DefaultBattleEnemyData;
     public IReadOnlyList<StageNodeRuntimeData> GeneratedStageNodes => generatedStageNodes;
     public StageNodeRuntimeData CurrentNodeData => currentNodeData;
@@ -113,10 +113,10 @@ public class StageManager : Singleton<StageManager>
 
     public IEnumerator ExecuteBattleNode(StageNodeDefinition nodeDefinition, StageNodeRuntimeData nodeData)
     {
-        TestLogic testLogic = TestLogic.Instance;
+        BattleManager testLogic = BattleManager.Instance;
         if (testLogic == null)
         {
-            Debug.LogWarning("[StageManager] TestLogic instance was not found.");
+            Debug.LogWarning("[StageManager] BattleManager instance was not found.");
             CompleteCurrentNode();
             yield break;
         }
@@ -196,7 +196,7 @@ public class StageManager : Singleton<StageManager>
 
     public void ResetAlliesForNextBattle()
     {
-        TestLogic testLogic = TestLogic.Instance;
+        BattleManager testLogic = BattleManager.Instance;
         if (testLogic == null || testLogic.field == null || testLogic.field.allies == null)
             return;
 
@@ -209,7 +209,7 @@ public class StageManager : Singleton<StageManager>
 
     public void PrepareAlliesForBattleStart()
     {
-        TestLogic testLogic = TestLogic.Instance;
+        BattleManager testLogic = BattleManager.Instance;
         if (testLogic == null || testLogic.field == null || testLogic.field.allies == null)
             return;
 
@@ -260,8 +260,8 @@ public class StageManager : Singleton<StageManager>
         if (MapManager.Instance != null)
             MapManager.Instance.UpdateMap(nodeData);
 
-        if (TestLogicUI.Instance != null)
-            TestLogicUI.Instance.UpdateStageText(nodeData);
+        if (BattleUIManager.Instance != null)
+            BattleUIManager.Instance.UpdateStageText(nodeData);
 
         OnStageNodeEntered?.Invoke(nodeData);
         StartCoroutine(RunCurrentNode(nodeData));
@@ -473,7 +473,7 @@ public class StageManager : Singleton<StageManager>
     private List<Unit> GetAliveAllies()
     {
         List<Unit> allies = new List<Unit>();
-        TestLogic testLogic = TestLogic.Instance;
+        BattleManager testLogic = BattleManager.Instance;
         if (testLogic == null || testLogic.field == null || testLogic.field.allies == null)
             return allies;
 
@@ -488,8 +488,8 @@ public class StageManager : Singleton<StageManager>
 
     private void UpdateDebugText(string message)
     {
-        if (TestLogic.Instance != null)
-            TestLogic.Instance.UpdateDebugText(message);
+        if (BattleManager.Instance != null)
+            BattleManager.Instance.UpdateDebugText(message);
     }
 
     private AutoAdvanceStageNodeBehaviour GetRuntimeAutoAdvanceBehaviour()

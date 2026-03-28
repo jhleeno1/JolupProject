@@ -41,14 +41,14 @@ public class RelicManager : Singleton<RelicManager>
         if (StageManager.Instance != null)
             StageManager.Instance.OnStageFinished += HandleStageFinished;
 
-        if (TestLogic.Instance != null)
+        if (BattleManager.Instance != null)
         {
-            TestLogic.Instance.OnBattleStarted += HandleBattleStarted;
-            TestLogic.Instance.OnTurnStarted += HandleTurnStarted;
-            TestLogic.Instance.OnTurnEnded += HandleTurnEnded;
-            TestLogic.Instance.OnUnitDied += HandleUnitDied;
-            TestLogic.Instance.OnBattleEnded += HandleBattleEnded;
-            TestLogic.Instance.OnActionExecuted += HandleActionExecuted;
+            BattleManager.Instance.OnBattleStarted += HandleBattleStarted;
+            BattleManager.Instance.OnTurnStarted += HandleTurnStarted;
+            BattleManager.Instance.OnTurnEnded += HandleTurnEnded;
+            BattleManager.Instance.OnUnitDied += HandleUnitDied;
+            BattleManager.Instance.OnBattleEnded += HandleBattleEnded;
+            BattleManager.Instance.OnActionExecuted += HandleActionExecuted;
         }
     }
 
@@ -60,14 +60,14 @@ public class RelicManager : Singleton<RelicManager>
         if (StageManager.Instance != null)
             StageManager.Instance.OnStageFinished -= HandleStageFinished;
 
-        if (TestLogic.Instance != null)
+        if (BattleManager.Instance != null)
         {
-            TestLogic.Instance.OnBattleStarted -= HandleBattleStarted;
-            TestLogic.Instance.OnTurnStarted -= HandleTurnStarted;
-            TestLogic.Instance.OnTurnEnded -= HandleTurnEnded;
-            TestLogic.Instance.OnUnitDied -= HandleUnitDied;
-            TestLogic.Instance.OnBattleEnded -= HandleBattleEnded;
-            TestLogic.Instance.OnActionExecuted -= HandleActionExecuted;
+            BattleManager.Instance.OnBattleStarted -= HandleBattleStarted;
+            BattleManager.Instance.OnTurnStarted -= HandleTurnStarted;
+            BattleManager.Instance.OnTurnEnded -= HandleTurnEnded;
+            BattleManager.Instance.OnUnitDied -= HandleUnitDied;
+            BattleManager.Instance.OnBattleEnded -= HandleBattleEnded;
+            BattleManager.Instance.OnActionExecuted -= HandleActionExecuted;
         }
     }
 
