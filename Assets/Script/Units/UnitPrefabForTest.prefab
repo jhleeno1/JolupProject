@@ -401,5 +401,5 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 41551d187cd3ad346bff7bc069f19d28, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::TestUnitUI
+  m_EditorClassIdentifier: Assembly-CSharp::UnitStatusUI
   statusText: {fileID: 1833669558943618416}

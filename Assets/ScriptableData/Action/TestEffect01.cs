@@ -19,9 +19,9 @@ public class TestEffect01 : ActionEffect
 
     private Unit GetFirstAliveEnemy(Unit owner)
     {
-        if (TestLogic.Instance == null) return null;
+        if (BattleManager.Instance == null) return null;
 
-        List<Unit> targetList = owner.unitType == Unit.UnitType.Ally ? TestLogic.Instance.field.enemies : TestLogic.Instance.field.allies;
+        List<Unit> targetList = owner.unitType == Unit.UnitType.Ally ? BattleManager.Instance.field.enemies : BattleManager.Instance.field.allies;
         foreach (Unit u in targetList)
         {
             if (!u.isDead) return u;

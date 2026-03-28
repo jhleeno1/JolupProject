@@ -88,21 +88,21 @@ public class Unit : MonoBehaviour
     }
     protected virtual void OnEnable()
     {
-        if (TestLogic.Instance != null)
+        if (BattleManager.Instance != null)
         {
-            TestLogic.Instance.OnTurnStarted += HandleTurnStarted;
-            TestLogic.Instance.OnTurnEnded += HandleTurnEnded;
-            TestLogic.Instance.OnTargetSelected += HandleTargetSelected;
+            BattleManager.Instance.OnTurnStarted += HandleTurnStarted;
+            BattleManager.Instance.OnTurnEnded += HandleTurnEnded;
+            BattleManager.Instance.OnTargetSelected += HandleTargetSelected;
         }
     }
 
     protected virtual void OnDisable()
     {
-        if (TestLogic.Instance != null)
+        if (BattleManager.Instance != null)
         {
-            TestLogic.Instance.OnTurnStarted -= HandleTurnStarted;
-            TestLogic.Instance.OnTurnEnded -= HandleTurnEnded;
-            TestLogic.Instance.OnTargetSelected -= HandleTargetSelected;
+            BattleManager.Instance.OnTurnStarted -= HandleTurnStarted;
+            BattleManager.Instance.OnTurnEnded -= HandleTurnEnded;
+            BattleManager.Instance.OnTargetSelected -= HandleTargetSelected;
         }
     }
 
