@@ -44,13 +44,10 @@ public class GameInitializer : MonoBehaviour
                     InventoryManager.Instance.InitializeFromLoad(save.InventoryData.inventoryActions);
                 }
 
-                // 2. 스테이지 상태 복구 (맵 로드 트리거 등은 여기서 발생)
-                if (StageManager.Instance != null)
+                // 2. 스테이지/루트 상태 복구 (맵 생성 및 첫 노드 진입 트리거)
+                if (StageRouteManager.Instance != null)
                 {
-                    StageManager.Instance.InitializeFromLoad(
-                        save.StageData.currentStageNumber, 
-                        save.StageData.generatedSeed, 
-                        save.StageData.generatedNodes);
+                    StageRouteManager.Instance.InitializeFromLoad(save.StageData.currentStageNumber, save.StageData.generatedSeed);
                 }
             }
         }
@@ -71,10 +68,10 @@ public class GameInitializer : MonoBehaviour
                 InventoryManager.Instance.InitializeNewInventory();
             }
 
-            // 2. 스테이지 초기화 (라우트 제너레이트, 첫 진입)
-            if (StageManager.Instance != null)
+            // 2. 루트 초기화 (트리 빌드, 첫 노드 진입 진행)
+            if (StageRouteManager.Instance != null)
             {
-                StageManager.Instance.InitializeNewRun();
+                StageRouteManager.Instance.InitializeNewRun();
             }
         }
     }

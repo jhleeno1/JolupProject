@@ -36,16 +36,15 @@ public class SaveManager : Singleton<SaveManager>
         SaveData data = new SaveData();
 
         // 1. Stage Data (상태 접근)
-        if (StageManager.Instance != null)
+        if (StageRouteManager.Instance != null)
         {
-            data.StageData.currentStage = StageManager.Instance.currentStage;
-            data.StageData.generatedSeed = StageManager.Instance.GeneratedSeed;
-            data.StageData.currentStageNumber = StageManager.Instance.CurrentNodeData != null 
-                ? StageManager.Instance.CurrentNodeData.StageNumber 
-                : StageManager.Instance.currentStage;
+            data.StageData.currentStage = StageRouteManager.Instance.currentStage;
+            data.StageData.generatedSeed = StageRouteManager.Instance.GeneratedSeed;
+            // 현재 노드 위치 식별
+            data.StageData.currentStageNumber = StageRouteManager.Instance.currentStage;
                 
             // 만들어진 노드들 복사
-            data.StageData.generatedNodes.AddRange(StageManager.Instance.GeneratedStageNodes);
+            data.StageData.generatedNodes.AddRange(StageRouteManager.Instance.GeneratedStageNodes);
         }
 
         // 2. Inventory Data (상태 접근)
