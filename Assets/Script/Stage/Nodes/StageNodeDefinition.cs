@@ -15,18 +15,61 @@ public abstract class StageNodeDefinition : ScriptableObject
     public string NodeId => string.IsNullOrWhiteSpace(nodeId) ? name : nodeId;
     public string DisplayName => string.IsNullOrWhiteSpace(displayName) ? name : displayName;
     public StageNodeType NodeType => nodeType;
-    public bool CompletesOnBattleClear => completesOnBattleClear;
+    public bool CompletesOnBattleClear => completesOnBattleClear || UsesBattleCompletionByDefault();
 
     public IEnumerator Execute(StageManager stageManager, StageNodeRuntimeData nodeData)
     {
         if (behaviour == null)
         {
-            Debug.LogWarning($"[StageNodeDefinition] Behaviour is missing for node [{DisplayName}].");
-            stageManager.CompleteCurrentNode();
+            Debug.LogWarning($"[StageNodeDefinition] Behaviour is missing for node [{DisplayName}]. Falling back to node type [{NodeType}] execution.");
+            yield return ExecuteByNodeType(stageManager, nodeData);
             yield break;
         }
 
         yield return behaviour.Execute(stageManager, this, nodeData);
+    }
+
+    private IEnumerator ExecuteByNodeType(StageManager stageManager, StageNodeRuntimeData nodeData)
+    {
+        switch (NodeType)
+        {
+            case StageNodeType.Start:
+            case StageNodeType.Rest:
+                yield return stageManager.ExecuteAutoAdvanceNode(this, nodeData);
+                yield break;
+
+            case StageNodeType.Shop:
+            case StageNodeType.Upgrade:
+            case StageNodeType.Reward:
+            case StageNodeType.SpecialEvent:
+                yield return stageManager.ExecuteRewardSelectionNode(this, nodeData);
+                yield break;
+
+            case StageNodeType.Battle:
+            case StageNodeType.EliteBattle:
+            case StageNodeType.Boss:
+                yield return stageManager.ExecuteBattleNode(this, nodeData);
+                yield break;
+
+            default:
+                Debug.LogWarning($"[StageNodeDefinition] Node [{DisplayName}] has unsupported node type [{NodeType}], so it will be completed immediately.");
+                stageManager.CompleteCurrentNode();
+                yield break;
+        }
+    }
+
+    private bool UsesBattleCompletionByDefault()
+    {
+        switch (nodeType)
+        {
+            case StageNodeType.Battle:
+            case StageNodeType.EliteBattle:
+            case StageNodeType.Boss:
+                return true;
+
+            default:
+                return false;
+        }
     }
 
     public virtual UnitData ResolveEnemyData(StageManager stageManager)

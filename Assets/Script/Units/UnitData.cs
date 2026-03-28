@@ -10,4 +10,5 @@ public class UnitData : ScriptableObject
     public int speed;
     public List<Action> attackActions = new List<Action>();
     public List<Action> defenseActions = new List<Action>();
+    public List<UnitSpecialEffect> specialEffects = new List<UnitSpecialEffect>();
 }

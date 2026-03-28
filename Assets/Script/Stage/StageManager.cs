@@ -66,6 +66,7 @@ public class StageManager : Singleton<StageManager>
 
     private void Start()
     {
+        _ = CombatEffectManager.Instance;
         InitializeRun();
     }
 

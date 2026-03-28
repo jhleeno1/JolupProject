@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: add42be3e091c9e41888872c1290029c, type: 3}
+  m_Name: BattleNode_Burn
+  m_EditorClassIdentifier: Assembly-CSharp::BattleStageNodeDefinition
+  nodeId: battle_burn
+  displayName: Burn Battle
+  nodeType: 1
+  behaviour: {fileID: 11400000, guid: 5d0cf674b9b34fb5833405a3c1ed2c31, type: 2}
+  completesOnBattleClear: 1
+  enemyData: {fileID: 11400000, guid: f46cf053ef84ad549bbe5ae23f04a230, type: 2}
+  mapSpecialEffects:
+  - {fileID: 11400000, guid: 4e1976cea0883be4192648f7b5482ac6, type: 2}

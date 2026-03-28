@@ -1,0 +1,45 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: acf6086721da84840938a5cb44229e0f, type: 3}
+  m_Name: StageNodeTable_Test
+  m_EditorClassIdentifier: Assembly-CSharp::StageNodeGenerationTable
+  entries:
+  - nodeDefinition: {fileID: 11400000, guid: 887e283def67e4c4fa8bf82284d3f203, type: 2}
+    weight: 35
+    minStage: 2
+    maxStage: 8
+    specificStages: 
+  - nodeDefinition: {fileID: 11400000, guid: 326996ec8aa14c6f9d6044f5019e3efd, type: 2}
+    weight: 25
+    minStage: 2
+    maxStage: 8
+    specificStages: 
+  - nodeDefinition: {fileID: 11400000, guid: 7bdcebec7ed5443b81c36b22e4846334, type: 2}
+    weight: 12
+    minStage: 2
+    maxStage: 8
+    specificStages: 
+  - nodeDefinition: {fileID: 11400000, guid: 790441a2ee8143ddb7455e59a74886ea, type: 2}
+    weight: 10
+    minStage: 2
+    maxStage: 8
+    specificStages: 
+  - nodeDefinition: {fileID: 11400000, guid: c49019bcc57446bc9d40d4068d4646b6, type: 2}
+    weight: 10
+    minStage: 2
+    maxStage: 8
+    specificStages: 
+  - nodeDefinition: {fileID: 11400000, guid: b5bc4d0280fa450f8406733672ce91af, type: 2}
+    weight: 8
+    minStage: 2
+    maxStage: 8
+    specificStages: 
