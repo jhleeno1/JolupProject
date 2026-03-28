@@ -25,7 +25,7 @@ public class RewardUIManager : Singleton<RewardUIManager>
             popupRoot.SetActive(false);
     }
 
-    public void ShowRewardPopup(IReadOnlyList<RewardData> rewardOptions, Action<RewardData> onSelected)
+    public void ShowRewardPopup(IReadOnlyList<RewardData> rewardOptions, Action<RewardData> onSelected, string popupTitle = null, string popupMessage = null)
     {
         onRewardSelected = onSelected;
 
@@ -38,10 +38,10 @@ public class RewardUIManager : Singleton<RewardUIManager>
         popupRoot.SetActive(true);
 
         if (titleText != null)
-            titleText.text = "보상 선택";
+            titleText.text = string.IsNullOrWhiteSpace(popupTitle) ? "보상 선택" : popupTitle;
 
         if (messageText != null)
-            messageText.text = "아래 보상 중 하나를 선택하세요.";
+            messageText.text = string.IsNullOrWhiteSpace(popupMessage) ? "아래 보상 중 하나를 선택하세요." : popupMessage;
 
         for (int i = 0; i < rewardButtons.Count; i++)
         {
