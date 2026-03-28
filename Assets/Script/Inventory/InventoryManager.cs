@@ -81,4 +81,26 @@ public class InventoryManager : Singleton<InventoryManager>
         _inventoryActions.Clear();
         Debug.Log("[PlayerInventory] 인벤토리가 초기화되었습니다.");
     }
+    
+    /// <summary>
+    /// 새 게임을 위한 인벤토리를 준비합니다.
+    /// </summary>
+    public void InitializeNewInventory()
+    {
+        ClearInventory();
+        Debug.Log("[PlayerInventory] 새 게임 인벤토리 초기화 완료.");
+    }
+
+    /// <summary>
+    /// 세이브 파일에 저장된 인벤토리 상태를 복구합니다.
+    /// </summary>
+    public void InitializeFromLoad(List<InventoryAction> loadedActions)
+    {
+        ClearInventory();
+        if (loadedActions != null)
+        {
+            _inventoryActions.AddRange(loadedActions);
+            Debug.Log($"[PlayerInventory] 세이브 인벤토리 로드 완료. (총 {loadedActions.Count}개 행동)");
+        }
+    }
 }

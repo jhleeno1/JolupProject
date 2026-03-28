@@ -23,46 +23,32 @@ public class BattleManager : Singleton<BattleManager>
     public Transform allyPosition;
     public Transform enemyPosition;
 
-    void Start()
+    // 외부에서 특정 조건(예: 게임 시작 시)에 호출하여 플레이어를 소환합니다.
+    public void SpawnAlly(UnitData data)
     {
-        SetupDummyData_ForTest();
-        StartCoroutine(BattleLoop());
-    }
-
-    // 테스트를 위한 더미 유닛과 행동 세팅
-    void SetupDummyData_ForTest()
-    {
-        if (allyUnit != null)
+        if (data == null)
         {
-            Vector3 pos = allyPosition != null ? allyPosition.position : Vector3.zero;
-            GameObject allyObj = unitPrefab != null ? Instantiate(unitPrefab, pos, Quaternion.identity) : new GameObject("Ally_" + allyUnit.unitName);
-            allyObj.name = "Ally_" + allyUnit.unitName;
-            
-            Unit_Player ally = allyObj.GetComponent<Unit_Player>();
-            if (ally == null)
-            {
-                Unit existing = allyObj.GetComponent<Unit>();
-                if (existing != null) Destroy(existing);
-                ally = allyObj.AddComponent<Unit_Player>();
-            }
-            
-            ally.Init(allyUnit);
-            ally.OnDied += HandleUnitDied;
-            field.allies.Add(ally);
-        }
-        else
-        {
-            Debug.LogWarning("아군 유닛 데이터(allyUnit)가 인스펙터에 할당되지 않았습니다!");
+            Debug.LogWarning("[BattleManager] 아군 유닛 데이터가 null이어서 소환할 수 없습니다!");
+            return;
         }
 
-        if (enemyUnit != null)
+        Vector3 pos = allyPosition != null ? allyPosition.position : Vector3.zero;
+        GameObject allyObj = unitPrefab != null ? Instantiate(unitPrefab, pos, Quaternion.identity) : new GameObject("Ally_" + data.unitName);
+        allyObj.name = "Ally_" + data.unitName;
+        
+        Unit_Player ally = allyObj.GetComponent<Unit_Player>();
+        if (ally == null)
         {
-            SpawnEnemy(enemyUnit);
+            Unit existing = allyObj.GetComponent<Unit>();
+            if (existing != null) Destroy(existing);
+            ally = allyObj.AddComponent<Unit_Player>();
         }
-        else
-        {
-            Debug.LogWarning("적군 유닛 데이터(enemyUnit)가 인스펙터에 할당되지 않았습니다!");
-        }
+        
+        ally.Init(data);
+        ally.OnDied += HandleUnitDied;
+        field.allies.Add(ally);
+
+        Debug.Log($"[BattleManager] 플레이어 유닛 [{data.unitName}] 소환 완료.");
     }
 
     // 적 생성

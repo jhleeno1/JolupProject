@@ -64,15 +64,30 @@ public class StageManager : Singleton<StageManager>
         base.Awake();
     }
 
-    private void Start()
+    public void InitializeNewRun()
     {
-        InitializeRun();
-    }
-
-    public void InitializeRun()
-    {
+        Debug.Log("[StageManager] 새 게임: 맵을 처음부터 생성합니다.");
         currentStage = StartStageNumber;
         BuildStageRun();
+        EnterStage(currentStage);
+    }
+
+    public void InitializeFromLoad(int loadStageNumber, int seed, List<StageNodeRuntimeData> loadedNodes)
+    {
+        Debug.Log($"[StageManager] 세이브 파일 로드: Stage {loadStageNumber} 복구중...");
+        
+        currentStage = loadStageNumber;
+        
+        // 런타임에 날아간 Definition 복구를 위해, 저장된 시드로 맵 루트를 아예 똑같이 재현하여 구축합니다.
+        fixedSeed = seed;
+        bool prevRandom = useRandomSeed;
+        useRandomSeed = false; 
+
+        BuildStageRun();
+
+        useRandomSeed = prevRandom; // 원래 상태로 되돌림
+
+        // 세이브된 노드로 재진입 (EnterStage 내부에서 BattleManager/UI 등을 갱신함)
         EnterStage(currentStage);
     }
 

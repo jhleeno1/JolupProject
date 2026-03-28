@@ -8,11 +8,17 @@ using UnityEngine;
 public class Singleton<T> : MonoBehaviour where T : MonoBehaviour
 {
     private static T _instance;
+    private static bool _shuttingDown = false;
 
     public static T Instance
     {
         get
         {
+            if (_shuttingDown)
+            {
+                return null;
+            }
+
             if (_instance == null)
             {
                 _instance = FindFirstObjectByType<T>();
@@ -28,13 +34,30 @@ public class Singleton<T> : MonoBehaviour where T : MonoBehaviour
 
     protected virtual void Awake()
     {
+        _shuttingDown = false;
+        
         if (_instance == null)
         {
             _instance = this as T;
         }
         else if (_instance != this)
         {
+            Debug.LogWarning($"[Singleton] 이미 인스턴스가 존재합니다. 새로운 인스턴스는 파괴됩니다: {this.gameObject.name}");
             Destroy(gameObject);
+        }
+    }
+
+    protected virtual void OnApplicationQuit()
+    {
+        _shuttingDown = true;
+    }
+
+    protected virtual void OnDestroy()
+    {
+        if (_instance == this)
+        {
+            _shuttingDown = true;
+            _instance = null;
         }
     }
 }
