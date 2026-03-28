@@ -41,6 +41,24 @@ public class DebugConsole : MonoBehaviour
     {
         GUILayout.Space(10);
         
+        // 세이브 시스템 디버깅
+        GUILayout.BeginHorizontal();
+        if (GUILayout.Button("저장 (Save)", GUILayout.Height(40)))
+        {
+            if (SaveManager.Instance != null) SaveManager.Instance.SaveProgress();
+        }
+        if (GUILayout.Button("불러오기 (Load)", GUILayout.Height(40)))
+        {
+            if (SaveManager.Instance != null) SaveManager.Instance.LoadProgress();
+        }
+        if (GUILayout.Button("세이브 삭제", GUILayout.Height(40)))
+        {
+            if (SaveManager.Instance != null) SaveManager.Instance.DeleteSaveData();
+        }
+        GUILayout.EndHorizontal();
+
+        GUILayout.Space(10);
+        
         if (GUILayout.Button("플레이어(Ally) 독 10 부여 (테스트)", GUILayout.Height(40)))
         {
             if (TestLogic.Instance != null && TestLogic.Instance.field.allies.Count > 0)

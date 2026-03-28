@@ -76,6 +76,25 @@ public class StageManager : Singleton<StageManager>
         EnterStage(currentStage);
     }
 
+    public void LoadRun(int savedStage, int savedSeed)
+    {
+        currentStage = savedStage;
+        generatedSeed = savedSeed;
+
+        bool originalUseRandomSeed = useRandomSeed;
+        int originalFixedSeed = fixedSeed;
+
+        useRandomSeed = false;
+        fixedSeed = savedSeed;
+
+        BuildStageRun();
+
+        useRandomSeed = originalUseRandomSeed;
+        fixedSeed = originalFixedSeed;
+
+        EnterStage(currentStage);
+    }
+
     public void StageClear()
     {
         Debug.Log($"[StageManager] Stage {currentStage} battle cleared.");
