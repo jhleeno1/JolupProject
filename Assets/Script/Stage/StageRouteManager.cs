@@ -74,7 +74,7 @@ public class StageRouteManager : Singleton<StageRouteManager>
         Random.State previousState = Random.state;
         Random.InitState(generatedSeed);
 
-        generatedStageNodes.Add(CreateNodeData(StartStageNumber, ResolveStartNodeDefinition()));
+        generatedStageNodes.Add(CreateNodeData(StartStageNumber, GetRuntimeBattleNodeDefinition()));
 
         for (int stageNumber = StartStageNumber + 1; stageNumber < FinalBossStageNumber; stageNumber++)
             generatedStageNodes.Add(CreateNodeData(stageNumber, ResolveMiddleNodeDefinition(stageNumber)));
