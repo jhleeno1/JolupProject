@@ -5,9 +5,17 @@ public class Unit : MonoBehaviour
 {
     public enum UnitType { Ally, Enemy }
     
-    // 유닛 상태 변경 시 호출될 이벤트
     public event System.Action OnStatusChanged;
     public event System.Action<Unit> OnDied;
+
+    // 비주얼 연출용 이벤트 (옵저버 패턴)
+    public event System.Action OnIdle;
+    public event System.Action OnAttack;
+    public event System.Action OnHit;
+    public event System.Action OnDefend;
+
+    public void TriggerAttack() { OnAttack?.Invoke(); }
+    public void TriggerDefend() { OnDefend?.Invoke(); }
 
     public UnitData unitData;
     public string unitName;
@@ -67,7 +75,6 @@ public class Unit : MonoBehaviour
     public UnitType unitType;
 
     public UnitStatusEffects statusEffects;
-    
     public UnitVisual unitVisual;
 
     // 현재 유닛의 상태를 보기 쉽게 반환하는 프로퍼티
@@ -142,16 +149,6 @@ public class Unit : MonoBehaviour
         this.maxFatigue = data.fatigue;
         this.speed = data.speed;
         
-        if (data.visualPrefab != null)
-        {
-            GameObject visualObj = Instantiate(data.visualPrefab, this.transform);
-            unitVisual = visualObj.GetComponent<UnitVisual>();
-            if (unitVisual == null)
-            {
-                unitVisual = visualObj.AddComponent<UnitVisual>();
-            }
-        }
-        
         this.attackActions = new List<DeckAction>();
         foreach(var a in data.attackActions) this.attackActions.Add(new DeckAction(a));
 
@@ -165,11 +162,23 @@ public class Unit : MonoBehaviour
         this.statusEffects = new UnitStatusEffects(this);
 
         this.currentFatigue = this.maxFatigue; // 전투 시작 시 최대 피로도로 초기화
+        
+        if (data.visualData != null)
+        {
+            unitVisual = GetComponentInChildren<UnitVisual>();
+            if (unitVisual == null) 
+            {
+                unitVisual = gameObject.AddComponent<UnitVisual>();
+            }
+            
+            unitVisual.Initialize(this, data.visualData);
+        }
     }
 
     // 턴이 시작될 때 피로도를 회복하고 흐름을 초기화
     public void StartTurn()
     {
+        OnIdle?.Invoke();
         RecoverFatigue(); // 턴 시작 시(공격 시) 피로도 회복
         
         currentFlow = 100;
@@ -279,12 +288,14 @@ public class Unit : MonoBehaviour
         if (damage <= 0)
         {
             Debug.Log($"{unitName}은(는) 보호막으로 모든 피해를 막았다! {Status}");
+            OnDefend?.Invoke();
             return;
         }
 
         currentHp -= damage;
         if (currentHp < 0) currentHp = 0;
         Debug.Log($"{unitName}은(는) {damage}의 피해를 입었다! {Status}");
+        OnHit?.Invoke();
         CheckDeath();
     }
 

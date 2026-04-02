@@ -5,10 +5,12 @@ using System.Collections.Generic;
 public class UnitData : ScriptableObject
 {
     public string unitName;
+    [Header("Visuals")]
+    public UnitVisualData visualData;
+    
     public int maxHp;
     public int fatigue;
     public int speed;
-    public GameObject visualPrefab;
     public List<Action> attackActions = new List<Action>();
     public List<Action> defenseActions = new List<Action>();
 }
