@@ -1,53 +1,110 @@
+using System;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
-using TMPro;
 
 public class DeckActionButton : MonoBehaviour
 {
-    [Header("UI 컴포넌트")]
+    [Header("UI Components")]
     public TMP_Text actionTypeText;
     public TMP_Text costText;
     public TMP_Text valueText;
     public Button actionButton;
 
     private DeckAction currentAction;
-    private Unit ownerUnit; // 이 행동을 장착할 유닛 스크립트 참조
+    private Unit ownerUnit;
 
-    // UI와 내부 로직을 분리하기 위한 이벤트
-    // 버튼이 눌리면 이 이벤트를 통해 외부(Controller)로 선택된 행동 데이터를 전달합니다.
-    public event System.Action<DeckAction> OnActionSelected;
+    public event Action<DeckAction> OnActionSelected;
 
     private void Awake()
     {
-        if (actionButton == null) actionButton = GetComponent<Button>();
-        actionButton.onClick.AddListener(HandleClick);
+        EnsureReferences();
+
+        if (actionButton != null)
+            actionButton.onClick.AddListener(HandleClick);
     }
 
-    // 외부에서 행동 데이터를 주입받아 UI를 업데이트하는 함수
-    public void Setup(DeckAction action, Unit owner = null)
+    private void OnValidate()
+    {
+        EnsureReferences();
+    }
+
+    public void Setup(DeckAction action, Unit owner = null, bool? isAttackTurn = null)
     {
         currentAction = action;
         ownerUnit = owner;
 
-        if (actionTypeText != null)
-            actionTypeText.text = currentAction.Type == ActionType.Attack ? "공격" : "수비";
+        EnsureReferences();
 
-        if (costText != null)
+        if (actionTypeText != null)
+            actionTypeText.text = GetActionLabel(isAttackTurn);
+
+        if (costText != null && currentAction != null)
             costText.text = $"코스트: {currentAction.currentCombatCost}";
 
-        if (valueText != null)
+        if (valueText != null && currentAction != null)
             valueText.text = $"값: {currentAction.currentCombatValue}";
     }
 
     private void HandleClick()
     {
-        // 버튼 클릭 시 유닛 스크립트에게 행동 장착(EquipAction)을 직접 실행시킵니다.
         if (currentAction != null && ownerUnit != null)
-        {
             ownerUnit.EquipAction(currentAction);
-        }
 
         if (currentAction != null)
             OnActionSelected?.Invoke(currentAction);
+    }
+
+    private void EnsureReferences()
+    {
+        if (actionButton == null)
+            actionButton = GetComponent<Button>();
+
+        if (actionTypeText == null)
+            actionTypeText = FindPrimaryText();
+
+        if (costText == null)
+            costText = FindTextByName("cost");
+
+        if (valueText == null)
+            valueText = FindTextByName("value");
+    }
+
+    private TMP_Text FindPrimaryText()
+    {
+        TMP_Text namedText = FindTextByName("action", "type", "label");
+        if (namedText != null)
+            return namedText;
+
+        namedText = FindTextByName("text");
+        if (namedText != null)
+            return namedText;
+
+        TMP_Text[] texts = GetComponentsInChildren<TMP_Text>(true);
+        return texts.Length == 1 ? texts[0] : null;
+    }
+
+    private TMP_Text FindTextByName(params string[] hints)
+    {
+        TMP_Text[] texts = GetComponentsInChildren<TMP_Text>(true);
+        foreach (TMP_Text text in texts)
+        {
+            string objectName = text.gameObject.name;
+            foreach (string hint in hints)
+            {
+                if (objectName.IndexOf(hint, StringComparison.OrdinalIgnoreCase) >= 0)
+                    return text;
+            }
+        }
+
+        return null;
+    }
+
+    private string GetActionLabel(bool? isAttackTurn)
+    {
+        if (isAttackTurn.HasValue)
+            return isAttackTurn.Value ? "Attack" : "Defense";
+
+        return currentAction != null && currentAction.Type == ActionType.Attack ? "Attack" : "Defense";
     }
 }

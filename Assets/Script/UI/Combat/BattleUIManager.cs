@@ -83,7 +83,7 @@ public class BattleUIManager : Singleton<BattleUIManager>
             DeckActionButton deckBtn = btnObj.GetComponent<DeckActionButton>();
             if (deckBtn != null)
             {
-                deckBtn.Setup(action, playerUnit);
+                deckBtn.Setup(action, playerUnit, isAttackTurn);
                 deckBtn.OnActionSelected += (a) => UpdatePlannedActionsText(playerUnit, enemyUnit, isAttackTurn);
             }
         }
