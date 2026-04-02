@@ -1321,7 +1321,7 @@ MonoBehaviour:
   m_Position:
     m_Target: {x: 3.0879216, y: -1.5021642, z: 3.7843254}
     speed: 2
-    m_Value: {x: 0.63374, y: 0.44362, z: 0.63374}
+    m_Value: {x: 3.0879216, y: -1.5021642, z: 3.7843254}
   m_RenderMode: 0
   m_CameraMode:
     drawMode: 0
@@ -1367,13 +1367,13 @@ MonoBehaviour:
     m_GridAxis: 1
     m_gridOpacity: 0.5
   m_Rotation:
-    m_Target: {x: -0.29963815, y: -0.5041391, z: 0.19202252, w: -0.78706104}
+    m_Target: {x: -0.15357722, y: -0.08951963, z: 0.014005009, w: -0.98411566}
     speed: 2
-    m_Value: {x: -0.08717229, y: 0.89959055, z: -0.21045254, w: -0.3726226}
+    m_Value: {x: 0.29963815, y: 0.5041391, z: -0.19202252, w: 0.78706104}
   m_Size:
-    m_Target: 2.6382468
+    m_Target: 8.237059
     speed: 2
-    m_Value: 0.1509967
+    m_Value: 2.6382468
   m_Ortho:
     m_Target: 0
     speed: 2
@@ -1591,7 +1591,7 @@ MonoBehaviour:
       m_Data: 49476
     m_ExpandedIDs:
     - m_Data: 0
-    - m_Data: 48572
+    - m_Data: 48836
     m_RenameOverlay:
       m_UserAcceptedRename: 0
       m_Name: 
@@ -1624,7 +1624,7 @@ MonoBehaviour:
       m_Data: 0
     m_ExpandedIDs:
     - m_Data: 0
-    - m_Data: 48572
+    - m_Data: 48836
     m_RenameOverlay:
       m_UserAcceptedRename: 0
       m_Name: 
@@ -1759,7 +1759,7 @@ MonoBehaviour:
       m_Data: 49476
     m_ExpandedIDs:
     - m_Data: 0
-    - m_Data: 48572
+    - m_Data: 48836
     m_RenameOverlay:
       m_UserAcceptedRename: 0
       m_Name: 
@@ -1793,7 +1793,7 @@ MonoBehaviour:
       m_Data: 49250
     m_ExpandedIDs:
     - m_Data: 0
-    - m_Data: 48572
+    - m_Data: 48836
     m_RenameOverlay:
       m_UserAcceptedRename: 0
       m_Name: 

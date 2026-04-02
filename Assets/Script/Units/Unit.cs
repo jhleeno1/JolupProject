@@ -67,6 +67,8 @@ public class Unit : MonoBehaviour
     public UnitType unitType;
 
     public UnitStatusEffects statusEffects;
+    
+    public UnitVisual unitVisual;
 
     // 현재 유닛의 상태를 보기 쉽게 반환하는 프로퍼티
     public string Status 
@@ -139,6 +141,16 @@ public class Unit : MonoBehaviour
         this.currentHp = data.maxHp;
         this.maxFatigue = data.fatigue;
         this.speed = data.speed;
+        
+        if (data.visualPrefab != null)
+        {
+            GameObject visualObj = Instantiate(data.visualPrefab, this.transform);
+            unitVisual = visualObj.GetComponent<UnitVisual>();
+            if (unitVisual == null)
+            {
+                unitVisual = visualObj.AddComponent<UnitVisual>();
+            }
+        }
         
         this.attackActions = new List<DeckAction>();
         foreach(var a in data.attackActions) this.attackActions.Add(new DeckAction(a));

@@ -8,6 +8,7 @@ public class UnitData : ScriptableObject
     public int maxHp;
     public int fatigue;
     public int speed;
+    public GameObject visualPrefab;
     public List<Action> attackActions = new List<Action>();
     public List<Action> defenseActions = new List<Action>();
 }
