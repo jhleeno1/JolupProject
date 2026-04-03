@@ -23,46 +23,32 @@ public class BattleManager : Singleton<BattleManager>
     public Transform allyPosition;
     public Transform enemyPosition;
 
-    void Start()
+    // 외부에서 특정 조건(예: 게임 시작 시)에 호출하여 플레이어를 소환합니다.
+    public void SpawnAlly(UnitData data)
     {
-        SetupDummyData_ForTest();
-        StartCoroutine(BattleLoop());
-    }
-
-    // 테스트를 위한 더미 유닛과 행동 세팅
-    void SetupDummyData_ForTest()
-    {
-        if (allyUnit != null)
+        if (data == null)
         {
-            Vector3 pos = allyPosition != null ? allyPosition.position : Vector3.zero;
-            GameObject allyObj = unitPrefab != null ? Instantiate(unitPrefab, pos, Quaternion.identity) : new GameObject("Ally_" + allyUnit.unitName);
-            allyObj.name = "Ally_" + allyUnit.unitName;
-            
-            Unit_Player ally = allyObj.GetComponent<Unit_Player>();
-            if (ally == null)
-            {
-                Unit existing = allyObj.GetComponent<Unit>();
-                if (existing != null) Destroy(existing);
-                ally = allyObj.AddComponent<Unit_Player>();
-            }
-            
-            ally.Init(allyUnit);
-            ally.OnDied += HandleUnitDied;
-            field.allies.Add(ally);
-        }
-        else
-        {
-            Debug.LogWarning("아군 유닛 데이터(allyUnit)가 인스펙터에 할당되지 않았습니다!");
+            Debug.LogWarning("[BattleManager] 아군 유닛 데이터가 null이어서 소환할 수 없습니다!");
+            return;
         }
 
-        if (enemyUnit != null)
+        Vector3 pos = allyPosition != null ? allyPosition.position : Vector3.zero;
+        GameObject allyObj = unitPrefab != null ? Instantiate(unitPrefab, pos, Quaternion.identity) : new GameObject("Ally_" + data.unitName);
+        allyObj.name = "Ally_" + data.unitName;
+        
+        Unit_Player ally = allyObj.GetComponent<Unit_Player>();
+        if (ally == null)
         {
-            SpawnEnemy(enemyUnit);
+            Unit existing = allyObj.GetComponent<Unit>();
+            if (existing != null) Destroy(existing);
+            ally = allyObj.AddComponent<Unit_Player>();
         }
-        else
-        {
-            Debug.LogWarning("적군 유닛 데이터(enemyUnit)가 인스펙터에 할당되지 않았습니다!");
-        }
+        
+        ally.Init(data);
+        ally.OnDied += HandleUnitDied;
+        field.allies.Add(ally);
+
+        Debug.Log($"[BattleManager] 플레이어 유닛 [{data.unitName}] 소환 완료.");
     }
 
     // 적 생성
@@ -269,6 +255,7 @@ public class BattleManager : Singleton<BattleManager>
                     {
                         Debug.Log($"피로도가 부족하여 더 이상 행동할 수 없습니다. {activeUnit.Status}");
                         UpdateDebugText($"[{activeUnit.unitName}] is exhausted! Turn Ends.");
+                        // 비주얼 스크립트가 턴 종료(ループ break 직후 OnTurnEnded)로 감지하여 스스로 Idle 복구합니다.
                         yield return null;
                         break;
                     }
@@ -276,6 +263,7 @@ public class BattleManager : Singleton<BattleManager>
                     activeUnit.currentFatigue -= atkInstance.currentCost;
                     Debug.Log($"{activeUnit.unitName}의 공격 시도! (공격 값: {atkInstance.currentValue}, 소모 피로도: {atkInstance.currentCost}) {activeUnit.Status}");
                     UpdateDebugText($"[{activeUnit.unitName}] Attacks! (Value: {atkInstance.currentValue})");
+                    activeUnit.TriggerAttack();
                     yield return null; // 공격 후 잠시 대기
 
                     // 타겟의 수비 행동 가져오기
@@ -302,6 +290,7 @@ public class BattleManager : Singleton<BattleManager>
                         defValue = defInstance.currentValue;
                         Debug.Log($"{target.unitName}의 수비! (수비 값: {defValue}, 소모 피로도: {defInstance.currentCost}) {target.Status}");
                         UpdateDebugText($"[{target.unitName}] Defends! (Value: {defValue})");
+                        target.TriggerDefend();
                         yield return null; // 방어 후 잠시 대기
                     }
                     else if (defInstance == null && actionIndex >= target.plannedDefenseActions.Count)
@@ -335,7 +324,8 @@ public class BattleManager : Singleton<BattleManager>
                     }
                     else
                     {
-                        // 무승부
+                        // 무승부 (공격자는 이전에 실행된 공격 모션을 유지 중)
+                        target.TriggerDefend();
                         Debug.Log($"공격과 수비가 팽팽하게 맞섰습니다! ({atkInstance.currentValue} == {defValue}) 데미지 및 흐름 차감 없음.");
                         UpdateDebugText($"Draw! No damage or Flow lost.");
                         yield return null;

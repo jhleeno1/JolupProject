@@ -5,6 +5,9 @@ using System.Collections.Generic;
 public class UnitData : ScriptableObject
 {
     public string unitName;
+    [Header("Visuals")]
+    public UnitVisualData visualData;
+    
     public int maxHp;
     public int fatigue;
     public int speed;

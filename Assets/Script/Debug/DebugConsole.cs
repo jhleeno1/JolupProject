@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
 
 /// <summary>
 /// F2 키를 눌러 띄울 수 있는 개발자용 디버그 콘솔 창입니다.
@@ -75,6 +76,41 @@ public class DebugConsole : MonoBehaviour
             else
             {
                 Debug.LogWarning("디버그를 실행하려면 인스펙터의 debugAddAction에 Action 에셋을 할당해야 합니다!");
+            }
+        }
+
+        GUILayout.Space(10);
+        
+        // --- Save System Debug ---
+        if (GUILayout.Button("현재 진행상황 저장 (ES3)", GUILayout.Height(40)))
+        {
+            if (SaveManager.Instance != null)
+            {
+                SaveManager.Instance.SaveGame();
+            }
+        }
+
+        if (GUILayout.Button("저장된 게임 불러오기 (기존 데이터 로드)", GUILayout.Height(40)))
+        {
+            if (SaveManager.Instance != null && SaveManager.Instance.HasSaveFile())
+            {
+                Debug.Log("[DebugConsole] 로드 시퀀스를 위해 현재 씬을 재시작합니다.");
+                
+                // 씬 정보 다시 로드 -> 시작 시 GameInitializer 가 알아서 세이브를 감지하고 복구합니다!
+                GameInitializer.ShouldLoadFromSave = true;
+                SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+            }
+            else
+            {
+                Debug.LogWarning("[DebugConsole] 세이브 파일이 없어 로드할 수 없습니다.");
+            }
+        }
+        
+        if (GUILayout.Button("세이브 파일 삭제", GUILayout.Height(30)))
+        {
+            if (SaveManager.Instance != null)
+            {
+                SaveManager.Instance.DeleteSaveGame();
             }
         }
 

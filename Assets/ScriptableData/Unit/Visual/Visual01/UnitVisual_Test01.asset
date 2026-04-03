@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a9e29fb69ec6a3649aa983817639d6e8, type: 3}
+  m_Name: UnitVisual_Test01
+  m_EditorClassIdentifier: Assembly-CSharp::UnitVisualData
+  idleSprites:
+  - {fileID: 21300000, guid: d8470c13342c8bd479af382b1714f73b, type: 3}
+  attackSprites:
+  - {fileID: 21300000, guid: 2864ecae156afbd41ba4957e2ae409db, type: 3}
+  - {fileID: 21300000, guid: 59223ae4c00e6de49a7a7d1d7f44c5b9, type: 3}
+  hitSprites:
+  - {fileID: 21300000, guid: 5a39dafaa638d9f4a9031f78d9bdb618, type: 3}
+  - {fileID: 21300000, guid: a7b1381c034a5aa479d9e9502f8a0dec, type: 3}
+  - {fileID: 21300000, guid: 82552e4bf498a3b46bcc1997fa8376e2, type: 3}
+  defendSprites:
+  - {fileID: 21300000, guid: 52f4ccc18a74d2e439a6ceb80f0c4ccb, type: 3}
+  - {fileID: 21300000, guid: 0c1aae7227b5c9149b3d87c54aa01008, type: 3}
