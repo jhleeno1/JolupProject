@@ -19,18 +19,24 @@ public class DeckActionButton : MonoBehaviour
 
     private void Awake()
     {
-        if (actionButton == null) actionButton = GetComponent<Button>();
-        actionButton.onClick.AddListener(HandleClick);
+        if (actionButton == null)
+            actionButton = GetComponent<Button>();
+
+        if (actionTypeText == null)
+            actionTypeText = GetComponentInChildren<TMP_Text>(true);
+
+        if (actionButton != null)
+            actionButton.onClick.AddListener(HandleClick);
     }
 
     // 외부에서 행동 데이터를 주입받아 UI를 업데이트하는 함수
-    public void Setup(DeckAction action, Unit owner = null)
+    public void Setup(DeckAction action, bool isAttackTurn, Unit owner = null)
     {
         currentAction = action;
         ownerUnit = owner;
 
         if (actionTypeText != null)
-            actionTypeText.text = currentAction.Type == ActionType.Attack ? "공격" : "수비";
+            actionTypeText.text = isAttackTurn ? "Attack" : "Defense";
 
         if (costText != null)
             costText.text = $"코스트: {currentAction.currentCombatCost}";
