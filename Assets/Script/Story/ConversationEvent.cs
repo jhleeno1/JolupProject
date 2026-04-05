@@ -36,16 +36,19 @@ namespace Global.Story
             Debug.Log($"[ConversationEvent] 대화 이벤트({eventID}) 실행됨! 대상 대화: {conversationID}");
 
             // 2. 외부 대화 시스템과의 실제 연동용 로직
-            /*
-             ConversationManager.Instance.StartConversation(conversationID, onDialogFinished: () => 
-             {
-                 // 대화 UI가 완전히 닫히면 부모에게 완료를 알림.
-                 onComplete?.Invoke();
-             });
-             */
-
-            // 3. 테스트 로직: 바로 완료 처리
-            onComplete?.Invoke();
+            if (ConversationManager.Instance != null)
+            {
+                ConversationManager.Instance.StartConversation(conversationID, onDialogFinished: () => 
+                {
+                    // 대화 UI가 완전히 닫히면 부모에게 완료를 알림.
+                    onComplete?.Invoke();
+                });
+            }
+            else
+            {
+                Debug.LogWarning("[ConversationEvent] ConversationManager 인스턴스를 찾을 수 없습니다. 대화를 즉시 스킵합니다.");
+                onComplete?.Invoke();
+            }
         }
     }
 }

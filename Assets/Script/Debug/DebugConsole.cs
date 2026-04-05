@@ -95,6 +95,20 @@ public class DebugConsole : MonoBehaviour
                 Debug.LogWarning("[DebugConsole] StoryManager.Instance가 현재 씬에 존재하지 않습니다.");
             }
         }
+
+        if (GUILayout.Button("JSON 대화 출력 테스트 (Talk_TEST_01)", GUILayout.Height(40)))
+        {
+            if (Global.Story.ConversationManager.Instance != null)
+            {
+                Global.Story.ConversationManager.Instance.StartConversation("Talk_TEST_01", () => {
+                    Debug.Log("[DebugConsole] JSON 대화 출력 테스트 콜백 완료!");
+                });
+            }
+            else
+            {
+                Debug.LogWarning("[DebugConsole] 씬에 ConversationManager가 존재하지 않습니다.");
+            }
+        }
         
         GUILayout.Space(10);
         

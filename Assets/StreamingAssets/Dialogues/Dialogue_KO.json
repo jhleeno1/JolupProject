@@ -1,0 +1,17 @@
+{
+  "conversations": [
+    {
+      "conversationID": "Talk_TEST_01",
+      "lines": [
+        {
+          "speaker": "테스트",
+          "text": "테스트 1"
+        },
+        {
+          "speaker": "테스트2",
+          "text": "테스트 2"
+        }
+      ]
+    }
+  ]
+}
