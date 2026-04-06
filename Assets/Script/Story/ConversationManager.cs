@@ -191,44 +191,14 @@ namespace Global.Story
         }
 
         /// <summary>
-        /// 다음 대사로 넘어가는 입력(스페이스바, 화면 클릭/터치)이 발생했는지 확인합니다.
-        /// 버튼 등 UI 요소를 눌렀을 때는 무시합니다.
+        /// 다음 대사로 넘어가는 입력이 발생했는지 확인합니다.
         /// </summary>
         private bool IsAdvanceInputDetected()
         {
-            // 1. 스페이스바 (어디서 누르든 항상 다음으로 넘김)
-            if (Input.GetKeyDown(KeyCode.Space))
-            {
-                return true;
-            }
-
-            // 2. 마우스 왼쪽 클릭
-            if (Input.GetMouseButtonDown(0))
-            {
-                // UI 위에 커서가 있다면 무시 (버튼 클릭 방지용)
-                if (UnityEngine.EventSystems.EventSystem.current != null && UnityEngine.EventSystems.EventSystem.current.IsPointerOverGameObject())
-                {
-                    return false;
-                }
-                return true;
-            }
-
-            // 3. 모바일 환경 터치
-            if (Input.touchCount > 0)
-            {
-                Touch touch = Input.GetTouch(0);
-                if (touch.phase == TouchPhase.Began)
-                {
-                    // UI 위를 터치했다면 무시
-                    if (UnityEngine.EventSystems.EventSystem.current != null && UnityEngine.EventSystems.EventSystem.current.IsPointerOverGameObject(touch.fingerId))
-                    {
-                        return false;
-                    }
-                    return true;
-                }
-            }
-
-            return false;
+            // InputManager.IsGlobalSubmitDown(): 
+            // 스페이스바/엔터 키이거나, 일반 화면 영역(UI 외부)을 터치/클릭했을 때 
+            // true를 반환하는 통합 서브밋 래퍼 함수입니다.
+            return Global.Core.InputManager.IsGlobalSubmitDown();
         }
     }
 }

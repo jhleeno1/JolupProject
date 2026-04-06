@@ -81,7 +81,7 @@ public class DebugConsole : MonoBehaviour
 
         GUILayout.Space(10);
         
-        // --- Save System Debug ---
+        // --- Story / Conversation Debug ---
         if (GUILayout.Button("스토리 이벤트 직행 테스트 (키 추가)", GUILayout.Height(40)))
         {
             if (Global.Story.StoryManager.Instance != null)
@@ -93,6 +93,22 @@ public class DebugConsole : MonoBehaviour
             else
             {
                 Debug.LogWarning("[DebugConsole] StoryManager.Instance가 현재 씬에 존재하지 않습니다.");
+            }
+        }
+        
+        if (GUILayout.Button("대화(Conversation) 테스트 (Talk_TEST_01)", GUILayout.Height(40)))
+        {
+            if (Global.Story.ConversationManager.Instance != null)
+            {
+                // ConversationManager.cs 주석에 작성된 예제 파일 양식(Talk_TEST_01)을 테스트합니다.
+                Global.Story.ConversationManager.Instance.StartConversation("Talk_TEST_01", () =>
+                {
+                    Debug.Log("<color=green>[DebugConsole]</color> 대화 테스트가 정상적으로 완료되었습니다!");
+                });
+            }
+            else
+            {
+                Debug.LogWarning("[DebugConsole] 현재 씬에 ConversationManager가 존재하지 않습니다.");
             }
         }
         
