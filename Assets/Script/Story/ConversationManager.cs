@@ -143,6 +143,8 @@ namespace Global.Story
             }
         }
 
+        private Coroutine conversationCoroutine;
+
         /// <summary>
         /// ID에 해당하는 대화 이벤트를 시작합니다. 
         /// 외부에선 이 함수를 호출해 실제 스토리를 출력시킵니다.
@@ -154,21 +156,79 @@ namespace Global.Story
             // 전달받은 ID가 딕셔너리 안에 존재하는지 체크합니다.
             if (dialogueDictionary.TryGetValue(conversationID, out DialogueData data))
             {
-                // TODO: 실제 UI 시스템(캔버스 오브젝트들)이 만들어지면 이 부분을 UI 조작 코드로 교체해야 합니다.
-                Debug.Log($"<color=cyan>[대화 시작]</color> 현재 대화 ID: {conversationID}");
-                foreach (var line in data.lines)
+                if (conversationCoroutine != null)
                 {
-                    Debug.Log($"<color=yellow><b>[{line.speaker}]</b></color> {line.text}");
+                    StopCoroutine(conversationCoroutine);
                 }
-                Debug.Log($"<color=cyan>[대화 종료]</color> ID: {conversationID}");
+                conversationCoroutine = StartCoroutine(ProcessConversationRoutine(data, conversationID, onDialogFinished));
             }
             else
             {
                 Debug.LogWarning($"[ConversationManager] '{conversationID}'에 일치하는 대화 정보가 없습니다!");
+                onDialogFinished?.Invoke();
+            }
+        }
+
+        private IEnumerator ProcessConversationRoutine(DialogueData data, string conversationID, System.Action onDialogFinished)
+        {
+            // TODO: 실제 UI 시스템(캔버스 오브젝트들)이 만들어지면 이 부분을 UI 조작 코드로 조립해야 합니다.
+            Debug.Log($"<color=cyan>[대화 시작]</color> 현재 대화 ID: {conversationID}");
+            
+            foreach (var line in data.lines)
+            {
+                Debug.Log($"<color=yellow><b>[{line.speaker}]</b></color> {line.text}");
+
+                // 한 대사를 출력한 후 다음 입력이 들어올 때까지 대기합니다.
+                yield return null; // 이번 프레임의 입력 방지
+                yield return new WaitUntil(() => IsAdvanceInputDetected());
             }
 
+            Debug.Log($"<color=cyan>[대화 종료]</color> ID: {conversationID}");
+            conversationCoroutine = null;
+            
             // 대화창이 닫히고 끝났음을 이벤트를 요청한 주체(주로 StoryManager)에게 알림 (비동기 체인 진행용)
             onDialogFinished?.Invoke();
+        }
+
+        /// <summary>
+        /// 다음 대사로 넘어가는 입력(스페이스바, 화면 클릭/터치)이 발생했는지 확인합니다.
+        /// 버튼 등 UI 요소를 눌렀을 때는 무시합니다.
+        /// </summary>
+        private bool IsAdvanceInputDetected()
+        {
+            // 1. 스페이스바 (어디서 누르든 항상 다음으로 넘김)
+            if (Input.GetKeyDown(KeyCode.Space))
+            {
+                return true;
+            }
+
+            // 2. 마우스 왼쪽 클릭
+            if (Input.GetMouseButtonDown(0))
+            {
+                // UI 위에 커서가 있다면 무시 (버튼 클릭 방지용)
+                if (UnityEngine.EventSystems.EventSystem.current != null && UnityEngine.EventSystems.EventSystem.current.IsPointerOverGameObject())
+                {
+                    return false;
+                }
+                return true;
+            }
+
+            // 3. 모바일 환경 터치
+            if (Input.touchCount > 0)
+            {
+                Touch touch = Input.GetTouch(0);
+                if (touch.phase == TouchPhase.Began)
+                {
+                    // UI 위를 터치했다면 무시
+                    if (UnityEngine.EventSystems.EventSystem.current != null && UnityEngine.EventSystems.EventSystem.current.IsPointerOverGameObject(touch.fingerId))
+                    {
+                        return false;
+                    }
+                    return true;
+                }
+            }
+
+            return false;
         }
     }
 }
