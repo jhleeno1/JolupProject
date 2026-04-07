@@ -108,7 +108,25 @@ public class BattleManager : Singleton<BattleManager>
         }
     }
     #endregion
+    public event System.Action<Unit, Unit, int> OnDefenseSucceeded;
 
+    private IEnumerator ResolveDefenseSuccess(Unit attacker, Unit defender, ActionInstance atkInstance, int defValue)
+        {
+            int sum = defValue + atkInstance.currentValue;
+            if (sum <= 0)
+                yield break;
+
+            int flowDamage = (defValue - atkInstance.currentValue) * 100 / sum;
+            attacker.currentFlow -= flowDamage;
+
+            Debug.Log($"수비 성공! 수비 값이 공격 값보다 높아 {attacker.unitName}의 흐름이 {flowDamage}만큼 차감되었습니다! {attacker.Status}");
+            UpdateDebugText($"Defense succeeds! [{attacker.unitName}] loses {flowDamage} Flow.");
+
+            defender.TriggerDefenseSuccess(attacker, flowDamage);
+            OnDefenseSucceeded?.Invoke(attacker, defender, flowDamage);
+
+            yield return null;
+        }
     #region Events & Logging
     /// <summary>턴이 시작되었을 때 발생. 매개변수: 턴을 시작한 유닛(activeUnit)</summary>
     public event System.Action<Unit> OnTurnStarted;
@@ -329,15 +347,7 @@ public class BattleManager : Singleton<BattleManager>
                     else if (defValue > atkInstance.currentValue)
                     {
                         // 수비 성공: 공식에 따라 공격자의 흐름 차감
-                        int sum = defValue + atkInstance.currentValue;
-                        if (sum > 0)
-                        {
-                            int flowDamage = (defValue - atkInstance.currentValue) * 100 / sum;
-                            activeUnit.currentFlow -= flowDamage;
-                            Debug.Log($"수비 성공! 수비 값이 공격 값보다 높아 {activeUnit.unitName}의 흐름이 {flowDamage}만큼 차감되었습니다! {activeUnit.Status}");
-                            UpdateDebugText($"Defense succeeds! [{activeUnit.unitName}] loses {flowDamage} Flow.");
-                            yield return null;
-                        }
+                        yield return ResolveDefenseSuccess(activeUnit, target, atkInstance, defValue);
                     }
                     else
                     {

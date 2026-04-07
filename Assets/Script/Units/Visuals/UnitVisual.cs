@@ -61,6 +61,7 @@ public class UnitVisual : MonoBehaviour
         attachedUnit.OnAttack += HandleAttack;
         attachedUnit.OnHit += HandleHit;
         attachedUnit.OnDefend += HandleDefend;
+        attachedUnit.OnDefenseSuccess += HandleDefenseSuccess;
 
         if (BattleManager.Instance != null)
         {
@@ -75,6 +76,7 @@ public class UnitVisual : MonoBehaviour
         attachedUnit.OnAttack -= HandleAttack;
         attachedUnit.OnHit -= HandleHit;
         attachedUnit.OnDefend -= HandleDefend;
+        attachedUnit.OnDefenseSuccess -= HandleDefenseSuccess;
 
         if (BattleManager.Instance != null)
         {
@@ -90,7 +92,8 @@ public class UnitVisual : MonoBehaviour
     protected virtual void HandleAttack() { SetState(UnitVisualState.Attack); }
     protected virtual void HandleHit() { SetState(UnitVisualState.Hit); }
     protected virtual void HandleDefend() { SetState(UnitVisualState.Defend); }
-
+    protected virtual void HandleDefenseSuccess(Unit attacker, int flowDamage) { SetState(UnitVisualState.Defend);}
+       
     protected virtual void OnDestroy()
     {
         UnsubscribeEvents();

@@ -13,10 +13,13 @@ public class Unit : MonoBehaviour
     public event System.Action OnAttack;
     public event System.Action OnHit;
     public event System.Action OnDefend;
-
+    public event System.Action<Unit, int> OnDefenseSuccess;
     public void TriggerAttack() { OnAttack?.Invoke(); }
     public void TriggerDefend() { OnDefend?.Invoke(); }
-
+    public void TriggerDefenseSuccess(Unit attacker, int flowDamage)
+    {
+        OnDefenseSuccess?.Invoke(attacker, flowDamage);
+    }
     public UnitData unitData;
     public string unitName;
 
@@ -422,4 +425,9 @@ public class Unit : MonoBehaviour
             OnDied?.Invoke(this);
         }
     }
+    
+   
+    
+    
+
 }

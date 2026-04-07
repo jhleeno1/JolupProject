@@ -203,7 +203,6 @@ namespace Global.Core
             return false;
         }
 
-        #endregion
 
         #region 유틸리티
 
