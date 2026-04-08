@@ -4,12 +4,77 @@
       "conversationID": "Talk_TEST_01",
       "lines": [
         {
-          "speaker": "테스트",
-          "text": "테스트 1"
+          "speaker": "시스템",
+          "text": "다중 캐릭터 및 위치 지정 연출 테스트를 시작합니다.",
+          "spriteName": "",
+          "commands": []
         },
         {
-          "speaker": "테스트2",
-          "text": "테스트 2"
+          "speaker": "테스터 1",
+          "text": "안녕! 나는 화면 왼쪽에 서 있을게.",
+          "spriteName": "Test_Portrait_1",
+          "commands": [
+            {
+              "eventName": "ShowCharacter",
+              "eventParam": "Test_Portrait_1,Left"
+            }
+          ]
+        },
+        {
+          "speaker": "테스터 2",
+          "text": "나는 화면 바깥에서 오른쪽으로 들어올게!",
+          "spriteName": "Test_Portrait_2",
+          "commands": [
+            {
+              "eventName": "ShowCharacter",
+              "eventParam": "Test_Portrait_2,OffscreenRight"
+            },
+            {
+              "eventName": "MoveCharacter",
+              "eventParam": "Test_Portrait_2,Right"
+            }
+          ]
+        },
+        {
+          "speaker": "테스터 1",
+          "text": "우리 둘 다 깜짝 놀라기!! (화면 흔들림 + 캐릭터 다중 흔들림)",
+          "spriteName": "Test_Portrait_1",
+          "commands": [
+            {
+              "eventName": "ShakeScreen",
+              "eventParam": "1.5"
+            },
+            {
+              "eventName": "ShakeCharacter",
+              "eventParam": "Test_Portrait_1,1.5"
+            },
+            {
+              "eventName": "ShakeCharacter",
+              "eventParam": "Test_Portrait_2,1.5"
+            }
+          ]
+        },
+        {
+          "speaker": "테스터 2",
+          "text": "나는 이만 퇴장할게.",
+          "spriteName": "Test_Portrait_2",
+          "commands": [
+            {
+              "eventName": "HideCharacter",
+              "eventParam": "Test_Portrait_2"
+            }
+          ]
+        },
+        {
+          "speaker": "테스터 1",
+          "text": "나도 중앙으로 가면서 테스트를 마칩니다.",
+          "spriteName": "Test_Portrait_1",
+          "commands": [
+            {
+              "eventName": "MoveCharacter",
+              "eventParam": "Test_Portrait_1,Center"
+            }
+          ]
         }
       ]
     }

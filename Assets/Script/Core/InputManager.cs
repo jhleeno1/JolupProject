@@ -124,8 +124,6 @@ namespace Global.Core
             return false;
         }
 
-        #endregion
-
         /// <summary>
         /// 스페이스바, 엔터 키 등 진행/확인을 의미하는 키보드 입력을 감지합니다.
         /// (클릭 및 터치는 제외됩니다)

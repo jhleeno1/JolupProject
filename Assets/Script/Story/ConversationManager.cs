@@ -31,6 +31,8 @@ using System.Collections.Generic;
 using System.IO;
 using UnityEngine;
 using UnityEngine.Networking;
+using TMPro;
+using DG.Tweening;
 
 namespace Global.Story
 {
@@ -41,6 +43,19 @@ namespace Global.Story
 
         public enum Language { KO, EN }
         public Language currentLanguage = Language.KO;
+
+        [Header("대화 UI 참조")]
+        [Tooltip("대화 시 켜지고 꺼질 전체 오버레이 캔버스")]
+        public GameObject dialogueCanvas;
+        
+        [Tooltip("화자 이름을 표시할 TextMeshPro")]
+        public TMP_Text speakerNameText;
+        
+        [Tooltip("대사 내용을 표시할 TextMeshPro")]
+        public TMP_Text dialogueText;
+
+        [Tooltip("스프라이트 및 DOTween 연출을 전담할 컨트롤러")]
+        public ConversationUIController uiController;
 
         // ID를 이용한 빠른 대화 검색을 위한 캐싱 딕셔너리
         private Dictionary<string, DialogueData> dialogueDictionary = new Dictionary<string, DialogueData>();
@@ -174,16 +189,47 @@ namespace Global.Story
             // TODO: 실제 UI 시스템(캔버스 오브젝트들)이 만들어지면 이 부분을 UI 조작 코드로 조립해야 합니다.
             Debug.Log($"<color=cyan>[대화 시작]</color> 현재 대화 ID: {conversationID}");
             
+            if (dialogueCanvas != null) dialogueCanvas.SetActive(true);
+            if (uiController != null) uiController.ResetUI();
+
             foreach (var line in data.lines)
             {
                 Debug.Log($"<color=yellow><b>[{line.speaker}]</b></color> {line.text}");
 
-                // 한 대사를 출력한 후 다음 입력이 들어올 때까지 대기합니다.
-                yield return null; // 이번 프레임의 입력 방지
-                yield return new WaitUntil(() => IsAdvanceInputDetected());
+                // UI 텍스트 갱신
+                if (speakerNameText != null) speakerNameText.text = line.speaker;
+                if (dialogueText != null) dialogueText.text = line.text;
+
+                // 스프라이트 갱신 및 DOTween 연출 다중 실행
+                if (uiController != null)
+                {
+                    uiController.ShowSprite(line.spriteName);
+                    uiController.PlayEvents(line.commands);
+                }
+
+                yield return null; // 중복 클릭 방지를 위해 한 프레임 대기
+
+                bool isWaitingForNextLine = true;
+                while (isWaitingForNextLine)
+                {
+                    if (IsAdvanceInputDetected())
+                    {
+                        if (uiController != null && uiController.IsAnyEventPlaying())
+                        {
+                            uiController.CompleteAllEvents(); // 재생 중인 모든 연출 즉시 완료(스킵)
+                            yield return null;
+                        }
+                        else
+                        {
+                            isWaitingForNextLine = false; // 연출이 없거나 모두 끝났다면 다음 대사로
+                        }
+                    }
+                    yield return null;
+                }
             }
 
             Debug.Log($"<color=cyan>[대화 종료]</color> ID: {conversationID}");
+            if (dialogueCanvas != null) dialogueCanvas.SetActive(false);
             conversationCoroutine = null;
             
             // 대화창이 닫히고 끝났음을 이벤트를 요청한 주체(주로 StoryManager)에게 알림 (비동기 체인 진행용)

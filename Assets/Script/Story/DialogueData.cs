@@ -45,5 +45,21 @@ namespace Global.Story
         
         [UnityEngine.Tooltip("발화자가 하는 대사 텍스트")]
         public string text;
+
+        [UnityEngine.Tooltip("출력할 캐릭터 스프라이트 이름 (예: 빈칸이면 숨김, 'King_Happy' 등)")]
+        public string spriteName;
+
+        [UnityEngine.Tooltip("이 대사 출력 시 동시에 실행할 연출 명령(이벤트)들")]
+        public List<DialogueCommand> commands;
+    }
+
+    [Serializable]
+    public class DialogueCommand
+    {
+        [UnityEngine.Tooltip("실행할 연출 이벤트 (예: ShakeScreen, ShakeCharacter, MoveCharacter)")]
+        public string eventName;
+        
+        [UnityEngine.Tooltip("이벤트 매개변수 (흔들림 강도, 혹은 x,y 좌표 등)")]
+        public string eventParam;
     }
 }
