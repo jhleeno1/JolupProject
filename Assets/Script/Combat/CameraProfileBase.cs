@@ -21,6 +21,10 @@ public abstract class CameraProfileBase : ScriptableObject
     /// 단위 유닛이 공격 모션을 취할 때 수행할 연출.
     /// </summary>
     public abstract void OnAttack();
+    /// <summary>
+    /// 단위 유닛이 방어에 성공했을 때 수행할 연출.
+    /// </summary>
+    public abstract void OnDefenseSuccess();
 
     /// <summary>
     /// 단위 유닛이 실제로 피해를 입었을 때(피격) 수행할 연출.

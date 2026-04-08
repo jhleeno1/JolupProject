@@ -40,6 +40,7 @@ public class BattleCameraController : MonoBehaviour
             BattleManager.Instance.OnTurnStarted += HandleTurnStarted;
             BattleManager.Instance.OnTargetSelected += HandleTargetSelected;
             BattleManager.Instance.OnTurnEnded += HandleTurnEnded;
+            BattleManager.Instance.OnDefenseSucceeded += HandleDefenseSucceeded;
             BattleManager.Instance.OnBattleEnded += HandleBattleEnded;
         }
     }
@@ -51,6 +52,7 @@ public class BattleCameraController : MonoBehaviour
             BattleManager.Instance.OnTurnStarted -= HandleTurnStarted;
             BattleManager.Instance.OnTargetSelected -= HandleTargetSelected;
             BattleManager.Instance.OnTurnEnded -= HandleTurnEnded;
+            BattleManager.Instance.OnDefenseSucceeded -= HandleDefenseSucceeded;
             BattleManager.Instance.OnBattleEnded -= HandleBattleEnded;
         }
     }
@@ -141,6 +143,17 @@ public class BattleCameraController : MonoBehaviour
         if (!_isSpecialMotionPlaying)
         {
             defaultProfile?.OnHit();
+        }
+    }
+
+    /// <summary>
+    /// 방어 성공 시 기본 카메라 프로필의 방어 성공 연출을 호출한다.
+    /// </summary>
+    private void HandleDefenseSucceeded(Unit attacker, Unit defender, int flowDamage)
+    {
+        if (!_isSpecialMotionPlaying)
+        {
+            defaultProfile?.OnDefenseSuccess();
         }
     }
 }

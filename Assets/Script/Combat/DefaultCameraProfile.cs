@@ -22,6 +22,11 @@ public class DefaultCameraProfile : CameraProfileBase
     public float hitShakeDuration = 0.3f;
     public float hitShakeMagnitude = 0.2f;
 
+    [Header("Defense Success Motion")]
+    public float defenseSuccessShakeDuration = 0.12f;
+    public float defenseSuccessShakeMagnitude = 0.08f;
+    public float defenseSuccessResetDuration = 0.2f;
+
     [Header("Impact Teleport")]
     public bool enableImpactTeleport = true;
     public float teleportPositionRange = 0.2f;
@@ -52,6 +57,21 @@ public class DefaultCameraProfile : CameraProfileBase
                 CameraManager.Instance.RandomTeleport(teleportPositionRange, teleportRotationRange);
             }
             CameraManager.Instance.ShakeCamera(attackShakeDuration, attackShakeMagnitude);
+        }
+    }
+
+    public override void OnDefenseSuccess()
+    {
+        if (CameraManager.Instance != null)
+        {
+            if (enableImpactTeleport)
+            {
+                // 피격보다 약하고 공격보다 살짝 선명한 정도로 방어 성공의 반발력을 표현한다.
+                CameraManager.Instance.RandomTeleport(teleportPositionRange * 0.75f, teleportRotationRange * 0.75f);
+            }
+
+            CameraManager.Instance.ShakeCamera(defenseSuccessShakeDuration, defenseSuccessShakeMagnitude);
+            CameraManager.Instance.ResetCamera(defenseSuccessResetDuration);
         }
     }
 
