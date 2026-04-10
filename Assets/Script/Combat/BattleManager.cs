@@ -5,6 +5,8 @@ using TMPro;
 
 public class BattleManager : Singleton<BattleManager>
 {
+    private const string FixedPlayerStatusUiRootName = "UnitStatusUIRoot";
+
     #region Singleton & Lifecycle
 
     protected override void Awake()
@@ -47,6 +49,7 @@ public class BattleManager : Singleton<BattleManager>
         ally.Init(data);
         ally.OnDied += HandleUnitDied;
         field.allies.Add(ally);
+        BindSpawnedPlayerToFixedStatusUI(ally);
 
         Debug.Log($"[BattleManager] 플레이어 유닛 [{data.unitName}] 소환 완료.");
     }
@@ -69,6 +72,33 @@ public class BattleManager : Singleton<BattleManager>
         enemy.Init(data);
         enemy.OnDied += HandleUnitDied;
         field.enemies.Add(enemy);
+    }
+
+    private void BindSpawnedPlayerToFixedStatusUI(Unit_Player ally)
+    {
+        if (ally == null)
+        {
+            return;
+        }
+
+        GameObject statusUiObject = GameObject.Find(FixedPlayerStatusUiRootName);
+        if (statusUiObject == null)
+        {
+            return;
+        }
+
+        UnitStatusUI statusUi = statusUiObject.GetComponent<UnitStatusUI>();
+        if (statusUi == null)
+        {
+            return;
+        }
+
+        if (statusUi.GetComponentInParent<Unit>() != null)
+        {
+            return;
+        }
+
+        statusUi.SetTargetUnit(ally);
     }
 
     // 새로운 적 유닛으로 변경하는 메서드

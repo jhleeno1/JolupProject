@@ -34,31 +34,13 @@ public class UnitStatusUI : MonoBehaviour
 
     private void Start()
     {
-        unit = targetUnit;
-
-        if (unit == null)
+        if (unit != null)
         {
-            Unit[] units = GetComponentsInParent<Unit>();
-            foreach (Unit candidate in units)
-            {
-                if (candidate.GetType() != typeof(Unit))
-                {
-                    unit = candidate;
-                    break;
-                }
-            }
-        }
-
-        if (unit == null)
-        {
-            Debug.LogWarning($"[UnitStatusUI] {gameObject.name} could not find a Unit. Assign Target Unit in the Inspector or place this UI under a Unit_Player/Unit_Enemy object.");
             return;
         }
 
-        lastKnownHp = unit.currentHp;
-        SetHpBarsImmediate(unit.currentHp, unit.maxHp);
-        unit.OnStatusChanged += UpdateUI;
-        UpdateUI();
+        Unit resolvedUnit = targetUnit != null ? targetUnit : FindUnitInParents();
+        BindUnit(resolvedUnit, true);
     }
 
     private void Update()
@@ -78,6 +60,11 @@ public class UnitStatusUI : MonoBehaviour
         {
             unit.OnStatusChanged -= UpdateUI;
         }
+    }
+
+    public void SetTargetUnit(Unit newTargetUnit)
+    {
+        BindUnit(newTargetUnit, false);
     }
 
     private void UpdateUI()
@@ -197,6 +184,54 @@ public class UnitStatusUI : MonoBehaviour
         }
 
         return Mathf.Clamp01((float)currentHp / maxHp);
+    }
+
+    private Unit FindUnitInParents()
+    {
+        Unit[] units = GetComponentsInParent<Unit>();
+        foreach (Unit candidate in units)
+        {
+            if (candidate.GetType() != typeof(Unit))
+            {
+                return candidate;
+            }
+        }
+
+        return null;
+    }
+
+    private void BindUnit(Unit newUnit, bool logWarningIfMissing)
+    {
+        if (unit == newUnit && unit != null)
+        {
+            UpdateUI();
+            return;
+        }
+
+        if (unit != null)
+        {
+            unit.OnStatusChanged -= UpdateUI;
+        }
+
+        unit = newUnit;
+        targetUnit = newUnit;
+        lastKnownHp = -1;
+        transientHpDelta = 0;
+        hpDeltaHideTime = 0f;
+
+        if (unit == null)
+        {
+            if (logWarningIfMissing)
+            {
+                Debug.LogWarning($"[UnitStatusUI] {gameObject.name} could not find a Unit. Assign Target Unit in the Inspector or place this UI under a Unit_Player/Unit_Enemy object.");
+            }
+
+            return;
+        }
+
+        SetHpBarsImmediate(unit.currentHp, unit.maxHp);
+        unit.OnStatusChanged += UpdateUI;
+        UpdateUI();
     }
 
     private void PlayPulse()
