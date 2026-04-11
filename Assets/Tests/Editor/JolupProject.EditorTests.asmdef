@@ -1,8 +1,6 @@
 {
     "name": "JolupProject.EditorTests",
-    "references": [
-        "Assembly-CSharp"
-    ],
+    "references": [],
     "includePlatforms": [
         "Editor"
     ],
