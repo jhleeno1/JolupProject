@@ -10,6 +10,7 @@ public class FatigueTokenDisplayTests
         Assert.That(FatigueDisplayFormatter.FormatTokenValue(3), Is.EqualTo("1.5"));
         Assert.That(FatigueDisplayFormatter.FormatTokenValue(2), Is.EqualTo("1"));
         Assert.That(FatigueDisplayFormatter.FormatTokenValue(1), Is.EqualTo("0.5"));
+        Assert.That(FatigueDisplayFormatter.FormatTokenValue(-1), Is.EqualTo("-0.5"));
     }
 
     [Test]
