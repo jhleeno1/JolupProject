@@ -14,6 +14,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Action
   type: 0
   value: 5
-  cost: 10
+  cost: 2
   effects:
   - {fileID: 11400000, guid: 36e035af0018d5d4d9c00e94fbf286b4, type: 2}

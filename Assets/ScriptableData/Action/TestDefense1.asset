@@ -14,4 +14,4 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Action
   type: 1
   value: 7
-  cost: 20
+  cost: 3
