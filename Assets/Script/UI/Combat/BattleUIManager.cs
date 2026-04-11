@@ -10,8 +10,35 @@ public class BattleUIManager : Singleton<BattleUIManager>
     public TMP_Text stageText;
     public Transform deckContentObject;
     public GameObject deckActionButtonPrefab;
-    public Button executeActionsButton;
-    public TMP_Text plannedActionsText;
+    public Button turnStartButton;
+
+    [Header("Deck Region Indicators")]
+    public GameObject onAttackIndicator;
+    public GameObject onDefenseIndicator;
+
+    [Header("VS Info UI")]
+    public Transform playerActionContent;
+    public Transform enemyActionContent;
+    public GameObject plannedActionPrefab;
+    public Transform dividerContent;
+    public GameObject dividerPrefab;
+
+    [Header("Upper Info - Ally")]
+    public Slider allyHpBar;
+    public TMP_Text allyHpText;
+    public Slider allyFatigueBar;
+    public TMP_Text allyFatigueText;
+    public Transform allyEffectRegion;
+
+    [Header("Upper Info - Enemy")]
+    public Slider enemyHpBar;
+    public TMP_Text enemyHpText;
+    public Slider enemyFatigueBar;
+    public TMP_Text enemyFatigueText;
+    public Transform enemyEffectRegion;
+
+    private Unit currentAlly;
+    private Unit currentEnemy;
 
     protected override void Awake()
     {
@@ -22,6 +49,7 @@ public class BattleUIManager : Singleton<BattleUIManager>
     {
         if (BattleManager.Instance != null)
         {
+            BattleManager.Instance.OnBattleStarted += TrackUnitsFromField;
             BattleManager.Instance.OnCombatLogUpdated += UpdateDebugText;
             BattleManager.Instance.OnPlayerActionRequest += HandlePlayerActionRequest;
             BattleManager.Instance.OnPlayerActionCompleted += HandlePlayerActionFinished;
@@ -32,9 +60,96 @@ public class BattleUIManager : Singleton<BattleUIManager>
     {
         if (BattleManager.Instance != null)
         {
+            BattleManager.Instance.OnBattleStarted -= TrackUnitsFromField;
             BattleManager.Instance.OnCombatLogUpdated -= UpdateDebugText;
             BattleManager.Instance.OnPlayerActionRequest -= HandlePlayerActionRequest;
             BattleManager.Instance.OnPlayerActionCompleted -= HandlePlayerActionFinished;
+        }
+
+        if (currentAlly != null) currentAlly.OnStatusChanged -= UpdateAllyUI;
+        if (currentEnemy != null) currentEnemy.OnStatusChanged -= UpdateEnemyUI;
+    }
+
+    private void TrackUnitsFromField()
+    {
+        if (BattleManager.Instance == null) return;
+        
+        Unit ally = BattleManager.Instance.field.allies.Count > 0 ? BattleManager.Instance.field.allies[0] : null;
+        Unit enemy = BattleManager.Instance.field.enemies.Count > 0 ? BattleManager.Instance.field.enemies[0] : null;
+
+        TrackUnits(ally, enemy);
+    }
+
+    private void TrackUnits(Unit ally, Unit enemy)
+    {
+        if (currentAlly != ally)
+        {
+            if (currentAlly != null) currentAlly.OnStatusChanged -= UpdateAllyUI;
+            currentAlly = ally;
+            if (currentAlly != null) 
+            {
+                currentAlly.OnStatusChanged += UpdateAllyUI;
+                UpdateAllyUI();
+            }
+        }
+
+        if (currentEnemy != enemy)
+        {
+            if (currentEnemy != null) currentEnemy.OnStatusChanged -= UpdateEnemyUI;
+            currentEnemy = enemy;
+            if (currentEnemy != null)
+            {
+                currentEnemy.OnStatusChanged += UpdateEnemyUI;
+                UpdateEnemyUI();
+            }
+        }
+    }
+
+    private void UpdateAllyUI()
+    {
+        if (currentAlly == null) return;
+        if (allyHpBar != null)
+        {
+            allyHpBar.maxValue = currentAlly.maxHp;
+            allyHpBar.value = currentAlly.currentHp;
+        }
+        if (allyHpText != null)
+        {
+            allyHpText.text = $"<size=150%>{currentAlly.currentHp}</size>/{currentAlly.maxHp}";
+        }
+
+        if (allyFatigueBar != null)
+        {
+            allyFatigueBar.maxValue = currentAlly.maxFatigue;
+            allyFatigueBar.value = currentAlly.currentFatigue;
+        }
+        if (allyFatigueText != null)
+        {
+            allyFatigueText.text = $"<size=150%>{currentAlly.currentFatigue}</size>/{currentAlly.maxFatigue}";
+        }
+    }
+
+    private void UpdateEnemyUI()
+    {
+        if (currentEnemy == null) return;
+        if (enemyHpBar != null)
+        {
+            enemyHpBar.maxValue = currentEnemy.maxHp;
+            enemyHpBar.value = currentEnemy.currentHp;
+        }
+        if (enemyHpText != null)
+        {
+            enemyHpText.text = $"<size=150%>{currentEnemy.currentHp}</size>/{currentEnemy.maxHp}";
+        }
+
+        if (enemyFatigueBar != null)
+        {
+            enemyFatigueBar.maxValue = currentEnemy.maxFatigue;
+            enemyFatigueBar.value = currentEnemy.currentFatigue;
+        }
+        if (enemyFatigueText != null)
+        {
+            enemyFatigueText.text = $"<size=150%>{currentEnemy.currentFatigue}</size>/{currentEnemy.maxFatigue}";
         }
     }
 
@@ -74,6 +189,9 @@ public class BattleUIManager : Singleton<BattleUIManager>
         if (deckContentObject == null || deckActionButtonPrefab == null) return;
         ClearDeckUI();
 
+        if (onAttackIndicator != null) onAttackIndicator.SetActive(isAttackTurn);
+        if (onDefenseIndicator != null) onDefenseIndicator.SetActive(!isAttackTurn);
+
         // 공격 턴이면 공격 행동 목록을, 수비 턴이면 수비 행동 목록을 가져옵니다.
         List<DeckAction> actionsToShow = isAttackTurn ? playerUnit.attackActions : playerUnit.defenseActions;
 
@@ -84,69 +202,100 @@ public class BattleUIManager : Singleton<BattleUIManager>
             if (deckBtn != null)
             {
                 deckBtn.Setup(action, playerUnit);
-                deckBtn.OnActionSelected += (a) => UpdatePlannedActionsText(playerUnit, enemyUnit, isAttackTurn);
+                deckBtn.OnActionSelected += (a) => UpdatePlannedActionsUI(playerUnit, enemyUnit, isAttackTurn);
             }
         }
 
-        UpdatePlannedActionsText(playerUnit, enemyUnit, isAttackTurn);
+        UpdatePlannedActionsUI(playerUnit, enemyUnit, isAttackTurn);
     }
 
-    public void UpdatePlannedActionsText(Unit playerUnit, Unit enemyUnit, bool isAttackTurn)
+    public void UpdatePlannedActionsUI(Unit playerUnit, Unit enemyUnit, bool isAttackTurn)
     {
-        if (plannedActionsText == null) return;
+        ClearVSInfoUI();
 
         List<ActionInstance> playerPlanned = isAttackTurn ? playerUnit.plannedAttackActions : playerUnit.plannedDefenseActions;
-        string text = isAttackTurn ? $"<color=#FF6347><b>[{playerUnit.unitName}의 예정된 공격]</b></color>\n" : $"<color=#4682B4><b>[{playerUnit.unitName}의 예정된 수비]</b></color>\n";
-
-        if (playerPlanned.Count == 0) text += "장착된 행동 없음\n";
-        else
-        {
-            foreach (var a in playerPlanned) text += $"[{a.baseAction.type}: {a.currentValue}]\n";
-        }
-
-        text += "\n";
-
         List<ActionInstance> enemyPlanned = isAttackTurn ? enemyUnit.plannedDefenseActions : enemyUnit.plannedAttackActions;
-        string enemyActionType = isAttackTurn ? "수비" : "공격";
-        string enemyColor = isAttackTurn ? "#4682B4" : "#FF6347";
-        text += $"<color={enemyColor}><b>[{enemyUnit.unitName}의 예정된 {enemyActionType}]</b></color>\n";
 
-        if (enemyPlanned.Count == 0) text += "장착된 행동 없음";
-        else
+        if (playerActionContent != null && plannedActionPrefab != null)
         {
-            foreach (var a in enemyPlanned) text += $"[{a.baseAction.type}: {a.currentValue}]\n";
+            foreach (var a in playerPlanned)
+            {
+                GameObject obj = Instantiate(plannedActionPrefab, playerActionContent);
+                PlannedActionButton btn = obj.GetComponent<PlannedActionButton>();
+                if (btn != null)
+                {
+                    btn.Setup(a, playerUnit, true, () => UpdatePlannedActionsUI(playerUnit, enemyUnit, isAttackTurn));
+                }
+            }
         }
 
-        plannedActionsText.text = text;
+        if (enemyActionContent != null && plannedActionPrefab != null)
+        {
+            foreach (var a in enemyPlanned)
+            {
+                GameObject obj = Instantiate(plannedActionPrefab, enemyActionContent);
+                PlannedActionButton btn = obj.GetComponent<PlannedActionButton>();
+                if (btn != null)
+                {
+                    btn.Setup(a, enemyUnit, false, null);
+                }
+            }
+        }
+
+        if (dividerContent != null && dividerPrefab != null)
+        {
+            int maxActions = Mathf.Max(playerPlanned.Count, enemyPlanned.Count);
+            int dividerCount = maxActions > 0 ? maxActions - 1 : 0;
+
+            for (int i = 0; i < dividerCount; i++)
+            {
+                Instantiate(dividerPrefab, dividerContent);
+            }
+        }
     }
 
     public void ClearDeckUI()
     {
-        if (deckContentObject == null) return;
-        foreach (Transform child in deckContentObject) Destroy(child.gameObject);
+        if (deckContentObject != null)
+        {
+            foreach (Transform child in deckContentObject) Destroy(child.gameObject);
+        }
 
-        if (plannedActionsText != null)
-            plannedActionsText.text = "";
+        if (onAttackIndicator != null) onAttackIndicator.SetActive(false);
+        if (onDefenseIndicator != null) onDefenseIndicator.SetActive(false);
+
+        ClearVSInfoUI();
+    }
+
+    private void ClearVSInfoUI()
+    {
+        if (playerActionContent != null)
+            foreach (Transform child in playerActionContent) Destroy(child.gameObject);
+        if (enemyActionContent != null)
+            foreach (Transform child in enemyActionContent) Destroy(child.gameObject);
+        if (dividerContent != null)
+            foreach (Transform child in dividerContent) Destroy(child.gameObject);
     }
 
     public void ShowExecuteButton(UnityEngine.Events.UnityAction onClickAction)
     {
-        if (executeActionsButton != null)
+        if (turnStartButton != null)
         {
-            executeActionsButton.gameObject.SetActive(true);
-            executeActionsButton.onClick.RemoveAllListeners();
-            executeActionsButton.onClick.AddListener(onClickAction);
+            turnStartButton.gameObject.SetActive(true);
+            turnStartButton.onClick.RemoveAllListeners();
+            turnStartButton.onClick.AddListener(onClickAction);
         }
     }
 
     public void HideExecuteButton()
     {
-        if (executeActionsButton != null)
-            executeActionsButton.gameObject.SetActive(false);
+        if (turnStartButton != null)
+            turnStartButton.gameObject.SetActive(false);
     }
 
     private void HandlePlayerActionRequest(Unit playerUnit, Unit enemyUnit, bool isAttackTurn)
     {
+        TrackUnits(playerUnit, enemyUnit);
         GenerateDeckUI(playerUnit, enemyUnit, isAttackTurn);
         ShowExecuteButton(() => BattleManager.Instance.ConfirmPlayerAction());
     }

@@ -241,14 +241,22 @@ public class Unit : MonoBehaviour
         }
     }
 
+    // 외부 참조용: 현재 장착된 행동들의 예상 피로도 총합
+    public int plannedFatigueCost
+    {
+        get
+        {
+            int totalPlannedCost = 0;
+            foreach (var a in plannedAttackActions) totalPlannedCost += a.currentCost;
+            foreach (var a in plannedDefenseActions) totalPlannedCost += a.currentCost;
+            return totalPlannedCost;
+        }
+    }
+
     // 선택된 행동을 검증하고 유닛에 장착
     public bool EquipAction(DeckAction action)
     {
-        int totalPlannedCost = 0;
-        foreach (var a in plannedAttackActions) totalPlannedCost += a.currentCost;
-        foreach (var a in plannedDefenseActions) totalPlannedCost += a.currentCost;
-
-        if (currentFatigue >= totalPlannedCost + action.currentCombatCost)
+        if (currentFatigue >= plannedFatigueCost + action.currentCombatCost)
         {
             ActionInstance instance = CreateActionInstance(action);
             
@@ -263,11 +271,26 @@ public class Unit : MonoBehaviour
                 instance.TriggerOnEquipped(this, plannedDefenseActions.Count - 1);
             }
             
-            Debug.Log($"{unitName}에 {action.Type} (값: {action.currentCombatValue}) 장착 완료. 예정 코스트 총합: {totalPlannedCost + instance.currentCost} / 보유 피로도: {currentFatigue}");
+            Debug.Log($"{unitName}에 {action.Type} (값: {action.currentCombatValue}) 장착 완료. 예정 코스트 총합: {plannedFatigueCost} / 보유 피로도: {currentFatigue}");
             return true;
         }
         
         Debug.LogWarning($"{unitName}의 피로도가 부족하여 장착할 수 없습니다!");
+        return false;
+    }
+
+    public bool UnequipAction(ActionInstance instance)
+    {
+        if (plannedAttackActions.Contains(instance))
+        {
+            plannedAttackActions.Remove(instance);
+            return true;
+        }
+        else if (plannedDefenseActions.Contains(instance))
+        {
+            plannedDefenseActions.Remove(instance);
+            return true;
+        }
         return false;
     }
 
