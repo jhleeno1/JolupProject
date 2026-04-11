@@ -27,8 +27,11 @@ public class UnitVisual : MonoBehaviour
     protected UnitVisualState currentState = UnitVisualState.Idle;
     protected Coroutine idleCoroutine;
 
-    // 초기 크기 (Update를 통한 스케일 핑퐁 연출 기준점)
+    // 초기 크기 및 위치 (애니메이션 기준점)
     protected Vector3 baseScale = Vector3.one;
+    protected Vector3 baseLocalPosition = Vector3.zero;
+
+    protected Coroutine posAnimCoroutine;
 
     /// <summary>
     /// 초기 데이터 주입 및 이벤트 구독 시작.
@@ -39,6 +42,7 @@ public class UnitVisual : MonoBehaviour
         spriteRenderer = GetComponent<SpriteRenderer>();
         visualData = data;
         baseScale = transform.localScale;
+        baseLocalPosition = transform.localPosition;
 
         if (attachedUnit != null) UnsubscribeEvents();
         
@@ -103,6 +107,11 @@ public class UnitVisual : MonoBehaviour
             StopCoroutine(idleCoroutine);
             idleCoroutine = null;
         }
+        if (posAnimCoroutine != null)
+        {
+            StopCoroutine(posAnimCoroutine);
+            posAnimCoroutine = null;
+        }
 
         currentState = state;
 
@@ -120,24 +129,31 @@ public class UnitVisual : MonoBehaviour
 
         Debug.Log($"[UnitVisual] {gameObject.name} ➡️ State Changed to: {state}");
 
+        // 크기 및 위치 복구
+        transform.localScale = baseScale;
+        transform.localPosition = baseLocalPosition;
+
         switch (currentState)
         {
             case UnitVisualState.Idle:
-                transform.localScale = baseScale; // 크기 복구
                 SetRandomSprite(visualData.idleSprites, "Idle");
+                SpawnRandomEffect(visualData.idleEffects, "Idle");
                 idleCoroutine = StartCoroutine(IdleAnimationCoroutine());
                 break;
             case UnitVisualState.Attack:
-                transform.localScale = baseScale;
                 SetRandomSprite(visualData.attackSprites, "Attack");
+                SpawnRandomEffect(visualData.attackEffects, "Attack");
+                if (visualData.useAttackPosAnim) posAnimCoroutine = StartCoroutine(PositionBumpCoroutine(visualData.attackPosOffset, visualData.attackPosDuration));
                 break;
             case UnitVisualState.Hit:
-                transform.localScale = baseScale;
                 SetRandomSprite(visualData.hitSprites, "Hit");
+                SpawnRandomEffect(visualData.hitEffects, "Hit");
+                if (visualData.useHitPosAnim) posAnimCoroutine = StartCoroutine(PositionBumpCoroutine(visualData.hitPosOffset, visualData.hitPosDuration));
                 break;
             case UnitVisualState.Defend:
-                transform.localScale = baseScale;
                 SetRandomSprite(visualData.defendSprites, "Defend");
+                SpawnRandomEffect(visualData.defendEffects, "Defend");
+                if (visualData.useDefendPosAnim) posAnimCoroutine = StartCoroutine(PositionBumpCoroutine(visualData.defendPosOffset, visualData.defendPosDuration));
                 break;
         }
     }
@@ -160,6 +176,30 @@ public class UnitVisual : MonoBehaviour
     }
 
     /// <summary>
+    /// 목록에서 무작위 1개 이펙트를 선택해 PoolManager를 통해 스폰합니다.
+    /// </summary>
+    protected virtual void SpawnRandomEffect(List<GameObject> effects, string stateName)
+    {
+        if (effects != null && effects.Count > 0)
+        {
+            if (PoolManager.Instance == null)
+            {
+                Debug.LogWarning("[UnitVisual] PoolManager instance is missing! Cannot spawn effects.");
+                return;
+            }
+
+            int index = Random.Range(0, effects.Count);
+            GameObject prefab = effects[index];
+            if (prefab == null) return;
+
+            Transform parent = visualData.effectParentToUnit ? this.transform : null;
+            PoolManager.Instance.Spawn(prefab, transform.position, parent, visualData.effectDuration);
+            
+            Debug.Log($"[UnitVisual] {gameObject.name} spawned {stateName} effect (Index: {index}, Name: {prefab.name})");
+        }
+    }
+
+    /// <summary>
     /// 하위 스크립트에서 커스텀 가능한 Idle 애니메이션 코루틴. 프레임 단위 처리.
     /// </summary>
     protected virtual IEnumerator IdleAnimationCoroutine()
@@ -174,5 +214,40 @@ public class UnitVisual : MonoBehaviour
             transform.localScale = new Vector3(baseScale.x, baseScale.y * scaleMultiplier, baseScale.z);
             yield return null;
         }
+    }
+
+    /// <summary>
+    /// 지정된 오프셋만큼 왕복하는 단순 위치 애니메이션 (전진/후퇴 등)
+    /// </summary>
+    protected virtual IEnumerator PositionBumpCoroutine(Vector3 offset, float totalDuration)
+    {
+        float halfDuration = totalDuration / 2f;
+        Vector3 targetPos = baseLocalPosition + offset;
+        
+        // 1. 오프셋 위치로 이동
+        float elapsed = 0f;
+        while (elapsed < halfDuration)
+        {
+            elapsed += Time.deltaTime;
+            float t = Mathf.Clamp01(elapsed / halfDuration);
+            // 간단하게 SmoothStep 느낌 처리 (옵션)
+            t = t * t * (3f - 2f * t);
+            transform.localPosition = Vector3.Lerp(baseLocalPosition, targetPos, t);
+            yield return null;
+        }
+        
+        // 2. 원래 위치로 복귀
+        elapsed = 0f;
+        while (elapsed < halfDuration)
+        {
+            elapsed += Time.deltaTime;
+            float t = Mathf.Clamp01(elapsed / halfDuration);
+            t = t * t * (3f - 2f * t);
+            transform.localPosition = Vector3.Lerp(targetPos, baseLocalPosition, t);
+            yield return null;
+        }
+        
+        transform.localPosition = baseLocalPosition;
+        posAnimCoroutine = null;
     }
 }

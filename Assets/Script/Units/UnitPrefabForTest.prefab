@@ -12,7 +12,7 @@ GameObject:
   - component: {fileID: 7793929677314343926}
   - component: {fileID: 683211525175108748}
   - component: {fileID: 596555713604762447}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Canvas
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -112,7 +112,7 @@ GameObject:
   m_Component:
   - component: {fileID: 490888102982562659}
   - component: {fileID: 5656698526514491994}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Renderer
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -204,7 +204,7 @@ GameObject:
   - component: {fileID: 1238969828285677052}
   - component: {fileID: 5392999739278771754}
   - component: {fileID: 1833669558943618416}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Text (TMP)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -341,7 +341,7 @@ GameObject:
   - component: {fileID: 2997764762659473484}
   - component: {fileID: 9206304953722662431}
   - component: {fileID: -5156950756190961902}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: UnitPrefabForTest
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -379,17 +379,19 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Unit
   unitData: {fileID: 11400000, guid: 04f004db7b1f9704d985ca6c2244d458, type: 2}
   unitName: "\uD14C\uC2A4\uD2B8\uC6A9\uC544\uAD70"
-  hp: 10
-  fatigue: 50
+  maxHp: 0
+  maxFatigue: 0
   speed: 10
-  currentFlow: 100
-  currentFatigue: 0
+  attackPowerBonus: 0
+  defensePowerBonus: 0
+  pendingBattleShield: 0
   attackActions: []
   defenseActions: []
   plannedAttackActions: []
   plannedDefenseActions: []
   isDead: 0
-  isDefending: 0
+  unitType: 0
+  unitVisual: {fileID: 0}
 --- !u!114 &-5156950756190961902
 MonoBehaviour:
   m_ObjectHideFlags: 0

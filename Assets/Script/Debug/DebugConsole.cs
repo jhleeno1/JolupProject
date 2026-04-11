@@ -81,7 +81,39 @@ public class DebugConsole : MonoBehaviour
 
         GUILayout.Space(10);
         
-        // --- Save System Debug ---
+        // --- Story / Conversation Debug ---
+        if (GUILayout.Button("스토리 이벤트 직행 테스트 (키 추가)", GUILayout.Height(40)))
+        {
+            if (Global.Story.StoryManager.Instance != null)
+            {
+                // 에디터에서 'Debug_Test_Key'를 Required로 가지는 이벤트를 만들면 됩니다.
+                Global.Story.StoryManager.Instance.AddStoryKey(new Global.Story.StoryKey("Debug_Test_Key"));
+                Debug.Log("[DebugConsole] 'Debug_Test_Key' 획득! 의존성이 맵핑된 스토리 이벤트가 발동합니다.");
+            }
+            else
+            {
+                Debug.LogWarning("[DebugConsole] StoryManager.Instance가 현재 씬에 존재하지 않습니다.");
+            }
+        }
+        
+        if (GUILayout.Button("대화(Conversation) 테스트 (Talk_TEST_01)", GUILayout.Height(40)))
+        {
+            if (Global.Story.ConversationManager.Instance != null)
+            {
+                // ConversationManager.cs 주석에 작성된 예제 파일 양식(Talk_TEST_01)을 테스트합니다.
+                Global.Story.ConversationManager.Instance.StartConversation("Talk_TEST_01", () =>
+                {
+                    Debug.Log("<color=green>[DebugConsole]</color> 대화 테스트가 정상적으로 완료되었습니다!");
+                });
+            }
+            else
+            {
+                Debug.LogWarning("[DebugConsole] 현재 씬에 ConversationManager가 존재하지 않습니다.");
+            }
+        }
+        
+        GUILayout.Space(10);
+        
         if (GUILayout.Button("현재 진행상황 저장 (ES3)", GUILayout.Height(40)))
         {
             if (SaveManager.Instance != null)

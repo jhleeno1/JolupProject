@@ -22,6 +22,11 @@ public class GameInitializer : MonoBehaviour
     {
         Debug.Log("[GameInitializer] 시스템 의존성 초기화를 시작합니다...");
 
+        if (CameraManager.Instance != null)
+        {
+            CameraManager.Instance.Initialize();
+        }
+
         // 0. 전투/플레이어 기본 세팅 (새 게임이든 로드든 플레이어 캐릭터는 씬에 존재해야 함)
         if (BattleManager.Instance != null && BattleManager.Instance.allyUnit != null)
         {

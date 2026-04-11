@@ -9,6 +9,7 @@ public class ActionInstance
     // 런타임 변동 값들 (효과에 의해 변경될 수 있음)
     public int currentValue;
     public int currentCost;
+    public bool isExecuted = false;
 
     public ActionInstance(DeckAction deckAction)
     {

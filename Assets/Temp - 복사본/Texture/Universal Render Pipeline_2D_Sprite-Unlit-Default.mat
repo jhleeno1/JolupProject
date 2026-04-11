@@ -8,7 +8,7 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: Universal Render Pipeline_2D_Sprite-Unlit-Default
-  m_Shader: {fileID: 4800000, guid: 7fb433f3d353d4a4cb26745946433bf7, type: 3}
+  m_Shader: {fileID: 4800000, guid: dd238df0f25edfa44bc81bfa3d0fd031, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []
@@ -35,6 +35,7 @@ Material:
     m_Ints: []
     m_Floats:
     - PixelSnap: 0
+    - _Cutoff: 0.5
     - _EnableExternalAlpha: 0
     - _ZWrite: 1
     m_Colors:

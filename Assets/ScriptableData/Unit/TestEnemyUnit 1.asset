@@ -13,7 +13,8 @@ MonoBehaviour:
   m_Name: TestEnemyUnit 1
   m_EditorClassIdentifier: Assembly-CSharp::UnitData
   unitName: "\uD14C\uC2A4\uD2B8\uC6A9\uC801\uAD702"
-  maxHp: 1
+  visualData: {fileID: 0}
+  maxHp: 9999
   fatigue: 50
   speed: 10
   attackActions:

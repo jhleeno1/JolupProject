@@ -1,8 +1,9 @@
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.EventSystems;
 using TMPro;
 
-public class DeckActionButton : MonoBehaviour
+public class DeckActionButton : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
 {
     [Header("UI 컴포넌트")]
     public TMP_Text actionTypeText;
@@ -14,16 +15,14 @@ public class DeckActionButton : MonoBehaviour
     private Unit ownerUnit; // 이 행동을 장착할 유닛 스크립트 참조
 
     // UI와 내부 로직을 분리하기 위한 이벤트
-    // 버튼이 눌리면 이 이벤트를 통해 외부(Controller)로 선택된 행동 데이터를 전달합니다.
     public event System.Action<DeckAction> OnActionSelected;
 
     private void Awake()
     {
         if (actionButton == null) actionButton = GetComponent<Button>();
-        actionButton.onClick.AddListener(HandleClick);
     }
 
-    // 외부에서 행동 데이터를 주입받아 UI를 업데이트하는 함수
+    // 외부에서 행동 데이터를 주입받아 UI를 업데이트하는 함수 (덱 표시용)
     public void Setup(DeckAction action, Unit owner = null)
     {
         currentAction = action;
@@ -37,11 +36,17 @@ public class DeckActionButton : MonoBehaviour
 
         if (valueText != null)
             valueText.text = $"값: {currentAction.currentCombatValue}";
+
+        if (actionButton != null)
+        {
+            actionButton.interactable = true;
+            actionButton.onClick.RemoveAllListeners();
+            actionButton.onClick.AddListener(HandleClick);
+        }
     }
 
     private void HandleClick()
     {
-        // 버튼 클릭 시 유닛 스크립트에게 행동 장착(EquipAction)을 직접 실행시킵니다.
         if (currentAction != null && ownerUnit != null)
         {
             ownerUnit.EquipAction(currentAction);
@@ -49,5 +54,18 @@ public class DeckActionButton : MonoBehaviour
 
         if (currentAction != null)
             OnActionSelected?.Invoke(currentAction);
+    }
+
+    public void OnPointerEnter(PointerEventData eventData)
+    {
+        if (currentAction != null)
+        {
+            Debug.Log($"[덱 행동 정보] 타입: {currentAction.Type}, 요구 피로도: {currentAction.currentCombatCost}, 값: {currentAction.currentCombatValue}");
+        }
+    }
+
+    public void OnPointerExit(PointerEventData eventData)
+    {
+        // 필요시 추가 동작 구현
     }
 }

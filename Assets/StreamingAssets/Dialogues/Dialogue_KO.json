@@ -1,0 +1,52 @@
+{
+  "conversations": [
+    {
+      "conversationID": "Talk_TEST_01",
+      "lines": [
+        {
+          "speaker": "시스템",
+          "text": "다중 캐릭터 및 위치 지정 연출 테스트를 시작합니다.",
+          "spriteName": "",
+          "commands": []
+        },
+        {
+          "speaker": "울한",
+          "text": "이곳은 공기부터 매우 더럽군.",
+          "spriteName": "Ulhan_Standing",
+          "commands": [
+            {
+              "eventName": "ShowCharacter",
+              "eventParam": "Ulhan_Standing,Left"
+            }
+          ]
+        },
+        {
+          "speaker": "우울한",
+          "text": "이런곳에 사람이 살고 있다는게 참 신기해요.",
+          "spriteName": "Ulhan_Annoyed",
+          "commands": [
+            {
+              "eventName": "ShowCharacter",
+              "eventParam": "Ulhan_Annoyed,OffscreenRight"
+            },
+            {
+              "eventName": "MoveCharacter",
+              "eventParam": "Ulhan_Annoyed,Right"
+            }
+          ]
+        },
+        {
+          "speaker": "울한",
+          "text": "그러나 좆같은 놈들이 살기엔 적당한 곳이다.",
+          "spriteName": "Ulhan_Smirk",
+          "commands": [
+            {
+              "eventName": "ShowCharacter",
+              "eventParam": "Ulhan_Smirk,Left"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

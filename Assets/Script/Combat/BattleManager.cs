@@ -110,19 +110,36 @@ public class BattleManager : Singleton<BattleManager>
     #endregion
 
     #region Events & Logging
+    /// <summary>턴이 시작되었을 때 발생. 매개변수: 턴을 시작한 유닛(activeUnit)</summary>
     public event System.Action<Unit> OnTurnStarted;
+
+    /// <summary>턴이 종료되었을 때 발생. 매개변수: 턴을 종료한 유닛(activeUnit)</summary>
     public event System.Action<Unit> OnTurnEnded;
+
+    /// <summary>타겟이 지정되었을 때 발생. 매개변수: 지정된 타겟 유닛(targetUnit)</summary>
     public event System.Action<Unit> OnTargetSelected;
+
+    /// <summary>유닛이 사망했을 때 발생. 매개변수: 사망한 유닛(deadUnit)</summary>
     public event System.Action<Unit> OnUnitDied;
+
+    /// <summary>전투가 종료되었을 때 발생. 매개변수: (bool 승리 여부, bool 패배 여부)</summary>
     public event System.Action<bool, bool> OnBattleEnded;
 
     // 유물 및 각종 시스템 트리거를 위한 이벤트 추가
+    /// <summary>전투가 최초 시작될 때 발생.</summary>
     public event System.Action OnBattleStarted; 
+    
+    /// <summary>하나의 공격 행동이 공방 처리를 완료했을 때 발생. 매개변수: 턴의 주체 유닛(activeUnit), 타겟 유닛(targetUnit), 실행된 공격 행동 데이터(ActionInstance)</summary>
     public event System.Action<Unit, Unit, ActionInstance> OnActionExecuted;
 
     // 외부(UI 등)와의 연동을 위한 이벤트
+    /// <summary>전투 로그 메세지가 갱신될 때 발생. 매개변수: 출력할 메세지 내용(message)</summary>
     public event System.Action<string> OnCombatLogUpdated;
+
+    /// <summary>플레이어의 행동 장착 입력을 대기할 때 발생. 매개변수: 플레이어 유닛(playerUnit), 적 유닛(enemyUnit), 플레이어가 공격하는 턴인지 여부(isAttackTurn)</summary>
     public event System.Action<Unit, Unit, bool> OnPlayerActionRequest;
+
+    /// <summary>플레이어의 행동 장착 완료처리가 되었을 때 발생</summary>
     public event System.Action OnPlayerActionCompleted;
 
     public void UpdateDebugText(string message)
@@ -260,6 +277,7 @@ public class BattleManager : Singleton<BattleManager>
                         break;
                     }
 
+                    atkInstance.isExecuted = true; // UI 갱신이 일어나기 전에 먼저 실행 표시 (Setter 호출 전)
                     activeUnit.currentFatigue -= atkInstance.currentCost;
                     Debug.Log($"{activeUnit.unitName}의 공격 시도! (공격 값: {atkInstance.currentValue}, 소모 피로도: {atkInstance.currentCost}) {activeUnit.Status}");
                     UpdateDebugText($"[{activeUnit.unitName}] Attacks! (Value: {atkInstance.currentValue})");
@@ -274,6 +292,7 @@ public class BattleManager : Singleton<BattleManager>
                         plannedDef.TriggerOnExecuted(target, actionIndex); // 수비 행동 실행 시 효과 발동
                         if (target.currentFatigue >= plannedDef.currentCost)
                         {
+                            plannedDef.isExecuted = true; // 프로퍼티 Setter 변경 전 미리 bool을 true로 표기
                             target.currentFatigue -= plannedDef.currentCost;
                             defInstance = plannedDef;
                         }
