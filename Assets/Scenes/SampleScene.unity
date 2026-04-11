@@ -8667,30 +8667,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ced5cfaf4ef8c9f4284e78dfbaf6b0b2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Global.Story.ConversationUIController
-  screenRect: {fileID: 2049946895}
-  positionMappings:
-  - position: 0
-    targetTransform: {fileID: 498643824}
-  - position: 1
-    targetTransform: {fileID: 1633187463}
-  - position: 2
-    targetTransform: {fileID: 1161001486}
-  - position: 3
-    targetTransform: {fileID: 138726439}
-  - position: 4
-    targetTransform: {fileID: 1601465624}
-  - position: 5
-    targetTransform: {fileID: 127171431}
-  - position: 6
-    targetTransform: {fileID: 1389620543}
-  characterContainer: {fileID: 1732243700}
-  spriteMappings:
-  - spriteName: Ulhan_Standing
-    sprite: {fileID: 21300000, guid: 5f41e20b0aee6c14ca41eecc2c3ded76, type: 3}
-  - spriteName: Ulhan_Annoyed
-    sprite: {fileID: 21300000, guid: 105e3b9843057f345ad9e507bcf3b931, type: 3}
-  - spriteName: Ulhan_Smirk
-    sprite: {fileID: 21300000, guid: 99adabeb63e86af4d8457cf2c7ed402c, type: 3}
+  screenRect: {fileID: 0}
+  positionMappings: []
+  characterContainer: {fileID: 0}
+  spriteMappings: []
 --- !u!1 &1099011257
 GameObject:
   m_ObjectHideFlags: 0
