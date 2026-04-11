@@ -277,6 +277,7 @@ public class BattleManager : Singleton<BattleManager>
                         break;
                     }
 
+                    atkInstance.isExecuted = true; // UI 갱신이 일어나기 전에 먼저 실행 표시 (Setter 호출 전)
                     activeUnit.currentFatigue -= atkInstance.currentCost;
                     Debug.Log($"{activeUnit.unitName}의 공격 시도! (공격 값: {atkInstance.currentValue}, 소모 피로도: {atkInstance.currentCost}) {activeUnit.Status}");
                     UpdateDebugText($"[{activeUnit.unitName}] Attacks! (Value: {atkInstance.currentValue})");
@@ -291,6 +292,7 @@ public class BattleManager : Singleton<BattleManager>
                         plannedDef.TriggerOnExecuted(target, actionIndex); // 수비 행동 실행 시 효과 발동
                         if (target.currentFatigue >= plannedDef.currentCost)
                         {
+                            plannedDef.isExecuted = true; // 프로퍼티 Setter 변경 전 미리 bool을 true로 표기
                             target.currentFatigue -= plannedDef.currentCost;
                             defInstance = plannedDef;
                         }

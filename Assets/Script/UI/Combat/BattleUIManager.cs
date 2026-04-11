@@ -27,6 +27,7 @@ public class BattleUIManager : Singleton<BattleUIManager>
     public Slider allyHpBar;
     public TMP_Text allyHpText;
     public Slider allyFatigueBar;
+    public Slider allyPlannedFatigueBar; // 추가된 예정 피로도 바
     public TMP_Text allyFatigueText;
     public Transform allyEffectRegion;
 
@@ -118,10 +119,17 @@ public class BattleUIManager : Singleton<BattleUIManager>
             allyHpText.text = $"<size=150%>{currentAlly.currentHp}</size>/{currentAlly.maxHp}";
         }
 
+        if (allyPlannedFatigueBar != null)
+        {
+            allyPlannedFatigueBar.maxValue = currentAlly.maxFatigue;
+            allyPlannedFatigueBar.value = currentAlly.currentFatigue;
+        }
         if (allyFatigueBar != null)
         {
             allyFatigueBar.maxValue = currentAlly.maxFatigue;
-            allyFatigueBar.value = currentAlly.currentFatigue;
+            int remainingFatigue = Mathf.Max(0, currentAlly.currentFatigue - currentAlly.plannedFatigueCost);
+            allyFatigueBar.value = remainingFatigue;
+            Debug.Log($"[UI 피로도 연산] 전체 피로도: {currentAlly.maxFatigue} | 현재 피로도 (주황색 바 value): {currentAlly.currentFatigue} | 소모 예정 코스트: {currentAlly.plannedFatigueCost} | 실제 남을 피로도 (하얀색 바 value): {remainingFatigue}");
         }
         if (allyFatigueText != null)
         {
@@ -145,7 +153,7 @@ public class BattleUIManager : Singleton<BattleUIManager>
         if (enemyFatigueBar != null)
         {
             enemyFatigueBar.maxValue = currentEnemy.maxFatigue;
-            enemyFatigueBar.value = currentEnemy.currentFatigue;
+            enemyFatigueBar.value = Mathf.Max(0, currentEnemy.currentFatigue - currentEnemy.plannedFatigueCost);
         }
         if (enemyFatigueText != null)
         {
