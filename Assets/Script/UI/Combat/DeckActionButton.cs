@@ -33,7 +33,7 @@ public class DeckActionButton : MonoBehaviour
             actionTypeText.text = currentAction.Type == ActionType.Attack ? "공격" : "수비";
 
         if (costText != null)
-            costText.text = $"코스트: {currentAction.currentCombatCost}";
+            costText.text = $"코스트: {FatigueDisplayFormatter.FormatTokenValue(currentAction.currentCombatCost)}";
 
         if (valueText != null)
             valueText.text = $"값: {currentAction.currentCombatValue}";

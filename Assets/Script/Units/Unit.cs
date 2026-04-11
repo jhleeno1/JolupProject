@@ -85,7 +85,7 @@ public class Unit : MonoBehaviour
     {
         get 
         {
-            string baseStatus = $"[체력: {currentHp}/{maxHp} | 피로도: {currentFatigue}/{maxFatigue} | 흐름: {Mathf.Max(0, currentFlow)}]";
+            string baseStatus = $"[체력: {currentHp}/{maxHp} | 피로도: {FatigueDisplayFormatter.FormatTokenValue(currentFatigue)}/{FatigueDisplayFormatter.FormatTokenValue(maxFatigue)} | 흐름: {Mathf.Max(0, currentFlow)}]";
             if (statusEffects != null && statusEffects.activeEffects.Count > 0)
             {
                 string effectsStr = "";

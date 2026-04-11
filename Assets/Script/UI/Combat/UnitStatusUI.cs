@@ -145,7 +145,7 @@ public class UnitStatusUI : MonoBehaviour
 
         statusText.text =
             $"<color=#{hpColorHex}>HP: {unit.currentHp} / {unit.maxHp}{BuildHpDeltaText()}</color>\n" +
-            $"Fatigue: {unit.currentFatigue} / {unit.maxFatigue}\n" +
+            $"Fatigue: {FatigueDisplayFormatter.FormatTokenValue(unit.currentFatigue)} / {FatigueDisplayFormatter.FormatTokenValue(unit.maxFatigue)}\n" +
             $"Flow: {Mathf.Max(0, unit.currentFlow)}{defendingText}";
     }
 

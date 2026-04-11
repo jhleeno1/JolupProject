@@ -15,7 +15,7 @@ MonoBehaviour:
   unitName: "\uD14C\uC2A4\uD2B8\uC6A9\uC544\uAD70"
   visualData: {fileID: 11400000, guid: 9879bcc1dd95563498d7431fee51683c, type: 2}
   maxHp: 100
-  fatigue: 50
+  fatigue: 10
   speed: 10
   attackActions:
   - {fileID: 11400000, guid: f825664d345990840a000758e6a87320, type: 2}
