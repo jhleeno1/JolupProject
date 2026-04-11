@@ -2,8 +2,14 @@ public static class FatigueDisplayFormatter
 {
     public static string FormatTokenValue(int tokenValue)
     {
-        return tokenValue % 2 == 0
-            ? (tokenValue / 2).ToString()
-            : $"{tokenValue / 2}.5";
+        if (tokenValue % 2 == 0)
+        {
+            return (tokenValue / 2).ToString();
+        }
+
+        int wholePart = tokenValue / 2;
+        return tokenValue < 0 && wholePart == 0
+            ? "-0.5"
+            : $"{wholePart}.5";
     }
 }
