@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b19ea2931d524f638f2ef246b0f3d5c5, type: 3}
+  m_Name: ShopPoolData
+  m_EditorClassIdentifier: Assembly-CSharp::ShopPoolData
+  poolName: ShopPool_Basic
+  drawCount: 3
+  offers:
+  - {fileID: 11400000, guid: 9bb8c14857e46394695358c1e7da3e52, type: 2}
+  - {fileID: 11400000, guid: e92e75f2200842d428f6dd08c12b4dc7, type: 2}
+  - {fileID: 11400000, guid: 37e8fd53cbbe0ad4992fe21fdd057ec9, type: 2}
+  - {fileID: 11400000, guid: 52d82079cd8d4204e9c11c017b208581, type: 2}
+  - {fileID: 11400000, guid: d61baabb14ddaca4493ea1d30bde1b36, type: 2}

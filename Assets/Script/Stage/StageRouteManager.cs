@@ -21,12 +21,13 @@ public class StageRouteManager : Singleton<StageRouteManager>
 
     private AutoAdvanceStageNodeBehaviour runtimeAutoAdvanceBehaviour;
     private BattleStageNodeBehaviour runtimeBattleBehaviour;
+    private ShopStageNodeBehaviour runtimeShopBehaviour;
     private RewardSelectionStageNodeBehaviour runtimeRewardBehaviour;
     
     private SimpleStageNodeDefinition runtimeStartNodeDefinition;
     private BattleStageNodeDefinition runtimeBattleNodeDefinition;
     private BattleStageNodeDefinition runtimeEliteBattleNodeDefinition;
-    private RewardSelectionStageNodeDefinition runtimeShopNodeDefinition;
+    private ShopStageNodeDefinition runtimeShopNodeDefinition;
     private RewardSelectionStageNodeDefinition runtimeUpgradeNodeDefinition;
     private RewardSelectionStageNodeDefinition runtimeRewardNodeDefinition;
     private SimpleStageNodeDefinition runtimeRestNodeDefinition;
@@ -47,6 +48,7 @@ public class StageRouteManager : Singleton<StageRouteManager>
     {
         Debug.Log("[StageRouteManager] 새 게임: 맵 뼈대를 처음부터 생성합니다.");
         currentStage = StartStageNumber;
+        RunEconomyManager.Instance.ResetRun();
         BuildStageRun();
         EnterCurrentStageNode();
     }
@@ -55,6 +57,7 @@ public class StageRouteManager : Singleton<StageRouteManager>
     {
         Debug.Log($"[StageRouteManager] 세이브 파일 로드: Stage {loadStageNumber} 루트 복구중...");
         currentStage = loadStageNumber;
+        RunEconomyManager.Instance.ResetRun();
         
         fixedSeed = seed;
         bool prevRandom = useRandomSeed;
@@ -222,6 +225,12 @@ public class StageRouteManager : Singleton<StageRouteManager>
         return runtimeRewardBehaviour;
     }
 
+    private ShopStageNodeBehaviour GetRuntimeShopBehaviour()
+    {
+        if (runtimeShopBehaviour == null) runtimeShopBehaviour = ScriptableObject.CreateInstance<ShopStageNodeBehaviour>();
+        return runtimeShopBehaviour;
+    }
+
     private SimpleStageNodeDefinition GetRuntimeStartNodeDefinition()
     {
         if (runtimeStartNodeDefinition == null)
@@ -255,15 +264,14 @@ public class StageRouteManager : Singleton<StageRouteManager>
         return runtimeEliteBattleNodeDefinition;
     }
 
-    private RewardSelectionStageNodeDefinition GetRuntimeShopNodeDefinition()
+    private ShopStageNodeDefinition GetRuntimeShopNodeDefinition()
     {
         if (runtimeShopNodeDefinition == null)
         {
-            runtimeShopNodeDefinition = ScriptableObject.CreateInstance<RewardSelectionStageNodeDefinition>();
-            ApplyNodeDefinitionFields(runtimeShopNodeDefinition, "shop", "Shop", StageNodeType.Shop, GetRuntimeRewardBehaviour(), false);
+            runtimeShopNodeDefinition = ScriptableObject.CreateInstance<ShopStageNodeDefinition>();
+            ApplyNodeDefinitionFields(runtimeShopNodeDefinition, "shop", "Shop", StageNodeType.Shop, GetRuntimeShopBehaviour(), false);
             ApplySerializedField(runtimeShopNodeDefinition, "popupTitle", "Shop");
-            ApplySerializedField(runtimeShopNodeDefinition, "popupMessage", "Choose one shop reward.");
-            ApplySerializedField(runtimeShopNodeDefinition, "fullHealAlliesBeforeReward", false);
+            ApplySerializedField(runtimeShopNodeDefinition, "popupMessage", "Spend gold on one or more upgrades.");
         }
         return runtimeShopNodeDefinition;
     }

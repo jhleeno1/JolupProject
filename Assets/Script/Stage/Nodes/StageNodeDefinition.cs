@@ -39,6 +39,11 @@ public abstract class StageNodeDefinition : ScriptableObject
         return stageManager.ResolveRewardPool(stageNumber);
     }
 
+    public virtual ShopPoolData ResolveShopPool(StageManager stageManager, int stageNumber)
+    {
+        return stageManager.ResolveShopPool(stageNumber);
+    }
+
     public virtual string ResolvePopupTitle()
     {
         return DisplayName;

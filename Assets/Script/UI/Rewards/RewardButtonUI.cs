@@ -13,6 +13,9 @@ public class RewardButtonUI : MonoBehaviour
 
     private RewardData currentRewardData;
     private Action<RewardData> onClickReward;
+    private ShopOfferData currentShopOffer;
+    private Action<ShopOfferData> onClickShopOffer;
+    private bool isShopMode;
 
     private void Awake()
     {
@@ -28,8 +31,11 @@ public class RewardButtonUI : MonoBehaviour
 
     public void Setup(RewardData rewardData, Action<RewardData> onClick)
     {
+        isShopMode = false;
         currentRewardData = rewardData;
         onClickReward = onClick;
+        currentShopOffer = null;
+        onClickShopOffer = null;
 
         if (titleText != null)
             titleText.text = rewardData != null ? rewardData.DisplayTitle : "보상 없음";
@@ -47,8 +53,53 @@ public class RewardButtonUI : MonoBehaviour
             selectButton.interactable = rewardData != null;
     }
 
+    public void SetupShop(ShopOfferData shopOffer, bool canPurchase, Action<ShopOfferData> onClick)
+    {
+        isShopMode = true;
+        currentRewardData = null;
+        onClickReward = null;
+        currentShopOffer = shopOffer;
+        onClickShopOffer = onClick;
+
+        if (titleText != null)
+            titleText.text = shopOffer != null ? shopOffer.DisplayTitle : "Shop Offer";
+
+        if (descriptionText != null)
+        {
+            string description = shopOffer != null ? shopOffer.GetDisplayDescription() : string.Empty;
+            if (!string.IsNullOrWhiteSpace(description))
+                description += "\n";
+
+            if (shopOffer != null)
+                description += $"Cost: {shopOffer.goldCost} Gold";
+
+            if (shopOffer != null && !canPurchase)
+                description += "\nNot enough gold.";
+
+            descriptionText.text = description;
+        }
+
+        if (iconImage != null)
+        {
+            iconImage.sprite = shopOffer != null ? shopOffer.Icon : null;
+            iconImage.enabled = shopOffer != null && shopOffer.Icon != null;
+        }
+
+        if (selectButton != null)
+            selectButton.interactable = shopOffer != null && canPurchase;
+    }
+
     private void HandleClick()
     {
+        if (isShopMode)
+        {
+            if (currentShopOffer == null)
+                return;
+
+            onClickShopOffer?.Invoke(currentShopOffer);
+            return;
+        }
+
         if (currentRewardData == null)
             return;
 

@@ -16,6 +16,9 @@ public class StageManager : Singleton<StageManager>
     [SerializeField] private RewardStageTable rewardStageTable;
     [SerializeField] private RewardPoolData fallbackRewardPool;
 
+    [Header("Shop Data")]
+    [SerializeField] private ShopPoolData fallbackShopPool;
+
     private bool rewardSelectionCompleted;
     private bool nodeCompletionScheduled;
     private RewardData selectedRewardData;
@@ -78,6 +81,7 @@ public class StageManager : Singleton<StageManager>
     public void StageClear()
     {
         Debug.Log($"[StageManager] Stage {currentNodeData.StageNumber} battle cleared.");
+        Debug.Log($"[StageManager] Gold after clearing stage {currentNodeData.StageNumber}: {GetCurrentGold()}");
         UpdateDebugText($"Stage {currentNodeData.StageNumber} Cleared!");
 
         if (currentNodeData != null && currentNodeData.Definition != null && currentNodeData.Definition.CompletesOnBattleClear)
@@ -171,6 +175,66 @@ public class StageManager : Singleton<StageManager>
         CompleteCurrentNode();
     }
 
+    public IEnumerator ExecuteShopNode(StageNodeDefinition nodeDefinition, StageNodeRuntimeData nodeData)
+    {
+        List<ShopOfferData> shopOptions = GenerateRandomShopOptions(nodeDefinition, nodeData.StageNumber);
+        RewardUIManager popupManager = rewardUIManager != null ? rewardUIManager : FindFirstObjectByType<RewardUIManager>();
+        string popupTitle = nodeDefinition.ResolvePopupTitle();
+        string popupMessage = nodeDefinition.ResolvePopupMessage();
+        bool shopClosed = false;
+
+        Debug.Log($"[StageManager] Entering shop on stage {nodeData.StageNumber} with {GetCurrentGold()} gold.");
+        UpdateDebugText($"Stage {nodeData.StageNumber} - {nodeDefinition.DisplayName}");
+
+        if (popupManager != null && popupManager.IsReady && shopOptions.Count > 0)
+        {
+            popupManager.ShowShopPopup(
+                shopOptions,
+                GetCurrentGold(),
+                CanPurchaseShopOffer,
+                shopOffer =>
+                {
+                    if (!TryPurchaseShopOffer(shopOffer))
+                        return;
+
+                    shopOptions.Remove(shopOffer);
+
+                    if (shopOptions.Count == 0)
+                    {
+                        popupManager.HideRewardPopup();
+                        shopClosed = true;
+                        return;
+                    }
+
+                    popupManager.RefreshShopPopup(
+                        shopOptions,
+                        GetCurrentGold(),
+                        CanPurchaseShopOffer,
+                        popupTitle,
+                        popupMessage);
+                },
+                () => shopClosed = true,
+                popupTitle,
+                popupMessage);
+
+            yield return new WaitUntil(() => shopClosed);
+        }
+        else
+        {
+            if (shopOptions.Count == 0)
+            {
+                Debug.LogWarning($"[StageManager] No shop offers are configured for stage {nodeData.StageNumber}.");
+            }
+            else
+            {
+                Debug.LogWarning("[StageManager] Shop UI is not ready, so the shop node will be skipped.");
+            }
+        }
+
+        yield return new WaitForSeconds(0.75f);
+        CompleteCurrentNode();
+    }
+
     #endregion
 
     #region Rewards Logic
@@ -184,6 +248,14 @@ public class StageManager : Singleton<StageManager>
             Debug.LogWarning($"[StageManager] No RewardPoolData is assigned for stage {stage}.");
 
         return resolvedPool;
+    }
+
+    public ShopPoolData ResolveShopPool(int stage)
+    {
+        if (fallbackShopPool == null)
+            Debug.LogWarning($"[StageManager] No ShopPoolData is assigned for stage {stage}.");
+
+        return fallbackShopPool;
     }
 
     private List<RewardData> GenerateRandomRewardOptions(StageNodeDefinition nodeDefinition, int stage)
@@ -212,6 +284,37 @@ public class StageManager : Singleton<StageManager>
             int randomIndex = Random.Range(0, candidateRewards.Count);
             selectedOptions.Add(candidateRewards[randomIndex]);
             candidateRewards.RemoveAt(randomIndex);
+        }
+
+        return selectedOptions;
+    }
+
+    private List<ShopOfferData> GenerateRandomShopOptions(StageNodeDefinition nodeDefinition, int stage)
+    {
+        ShopPoolData shopPool = nodeDefinition.ResolveShopPool(this, stage);
+        List<ShopOfferData> selectedOptions = new List<ShopOfferData>();
+
+        if (shopPool == null)
+            return selectedOptions;
+
+        List<ShopOfferData> candidateOffers = new List<ShopOfferData>();
+        if (shopPool.offers != null)
+        {
+            foreach (ShopOfferData shopOffer in shopPool.offers)
+            {
+                if (shopOffer != null && shopOffer.rewardData != null)
+                    candidateOffers.Add(shopOffer);
+            }
+        }
+
+        int drawCount = shopPool.drawCount > 0 ? shopPool.drawCount : 3;
+        int selectCount = Mathf.Min(drawCount, candidateOffers.Count);
+
+        for (int i = 0; i < selectCount; i++)
+        {
+            int randomIndex = Random.Range(0, candidateOffers.Count);
+            selectedOptions.Add(candidateOffers[randomIndex]);
+            candidateOffers.RemoveAt(randomIndex);
         }
 
         return selectedOptions;
@@ -268,6 +371,32 @@ public class StageManager : Singleton<StageManager>
 
         Debug.Log($"[StageManager] Reward applied: {rewardData.DisplayTitle}");
         UpdateDebugText($"{rewardData.DisplayTitle} applied!");
+    }
+
+    private bool CanPurchaseShopOffer(ShopOfferData shopOffer)
+    {
+        return shopOffer != null
+            && shopOffer.rewardData != null
+            && RunEconomyManager.Instance != null
+            && RunEconomyManager.Instance.CanAfford(shopOffer.goldCost);
+    }
+
+    private bool TryPurchaseShopOffer(ShopOfferData shopOffer)
+    {
+        if (!CanPurchaseShopOffer(shopOffer))
+            return false;
+
+        if (!RunEconomyManager.Instance.TrySpendGold(shopOffer.goldCost))
+            return false;
+
+        ApplyReward(shopOffer.rewardData);
+        UpdateDebugText($"Purchased {shopOffer.DisplayTitle} for {shopOffer.goldCost} gold. Gold left: {GetCurrentGold()}");
+        return true;
+    }
+
+    private int GetCurrentGold()
+    {
+        return RunEconomyManager.Instance != null ? RunEconomyManager.Instance.CurrentGold : 0;
     }
 
     #endregion
