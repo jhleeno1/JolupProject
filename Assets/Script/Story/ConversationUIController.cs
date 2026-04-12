@@ -52,8 +52,11 @@ namespace Global.Story
     public class ConversationUIController : MonoBehaviour
     {
         [Header("UI References")]
-        [Tooltip("화면 전체 흔들림 연출을 적용할 대상 (주로 Canvas 하위의 최상단 Panel)")]
+        [Tooltip("화면 전체를 감싸는 최상위 부모 UI 패널 (화면 흔들림, 전체 이동 등 다목적 화면 연출의 기준점)")]
         public RectTransform screenRect;
+        
+        [Tooltip("화면 전체의 투명도를 조절하는 캔버스 그룹 (암전, 페이드 인/아웃, 전체 투명화 등 화면 알파값 연출 대상)")]
+        public CanvasGroup screenCanvasGroup;
         
         [Header("Positioning")]
         [Tooltip("미리 정의된 위치 이름과 실제 RectTransform을 연결합니다.")]
@@ -85,6 +88,16 @@ namespace Global.Story
         private void Awake()
         {
             if (screenRect != null) screenDefaultPos = screenRect.anchoredPosition;
+
+            // GetComponent 호출을 피하기 위해 Awake 시점에 미리 변수로 캐싱/생성합니다.
+            if (screenCanvasGroup == null && screenRect != null)
+            {
+                screenCanvasGroup = screenRect.GetComponent<CanvasGroup>();
+                if (screenCanvasGroup == null)
+                {
+                    screenCanvasGroup = screenRect.gameObject.AddComponent<CanvasGroup>();
+                }
+            }
 
             // 인스펙터에서 설정된 위치 매핑 정보를 캐시합니다.
             foreach (var mapping in positionMappings)
@@ -266,6 +279,7 @@ namespace Global.Story
         {
             CompleteAllEvents();
             if (screenRect != null) screenRect.anchoredPosition = screenDefaultPos;
+            if (screenCanvasGroup != null) screenCanvasGroup.alpha = 1f;
             
             foreach (var img in characterImages.Values)
             {
