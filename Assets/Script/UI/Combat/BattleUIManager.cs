@@ -38,6 +38,12 @@ public class BattleUIManager : Singleton<BattleUIManager>
     public TMP_Text enemyFatigueText;
     public Transform enemyEffectRegion;
 
+    [Header("Action Info")]
+    public GameObject actionInfoPanel;
+    public TMP_Text actionInfoNameText;
+    public TMP_Text actionInfoDescText;
+    public Image actionInfoImage;
+
     private Unit currentAlly;
     private Unit currentEnemy;
 
@@ -312,5 +318,43 @@ public class BattleUIManager : Singleton<BattleUIManager>
     {
         ClearDeckUI();
         HideExecuteButton();
+    }
+
+    public void ShowActionInfo(string name, string desc, Sprite icon)
+    {
+        if (actionInfoNameText != null) actionInfoNameText.text = name;
+        if (actionInfoDescText != null) actionInfoDescText.text = desc;
+
+        if (actionInfoImage != null)
+        {
+            if (icon != null)
+            {
+                actionInfoImage.sprite = icon;
+                actionInfoImage.gameObject.SetActive(true);
+            }
+            else
+            {
+                actionInfoImage.gameObject.SetActive(false);
+            }
+        }
+
+        if (actionInfoPanel != null) actionInfoPanel.SetActive(true);
+        else 
+        {
+            // 패널이 없다면 텍스트라도 개별적으로 켭니다.
+            if (actionInfoNameText != null) actionInfoNameText.gameObject.SetActive(true);
+            if (actionInfoDescText != null) actionInfoDescText.gameObject.SetActive(true);
+        }
+    }
+
+    public void HideActionInfo()
+    {
+        if (actionInfoPanel != null) actionInfoPanel.SetActive(false);
+        else 
+        {
+            if (actionInfoNameText != null) actionInfoNameText.gameObject.SetActive(false);
+            if (actionInfoDescText != null) actionInfoDescText.gameObject.SetActive(false);
+            if (actionInfoImage != null) actionInfoImage.gameObject.SetActive(false);
+        }
     }
 }

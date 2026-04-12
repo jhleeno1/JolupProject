@@ -60,12 +60,26 @@ public class DeckActionButton : MonoBehaviour, IPointerEnterHandler, IPointerExi
     {
         if (currentAction != null)
         {
-            Debug.Log($"[덱 행동 정보] 타입: {currentAction.Type}, 요구 피로도: {currentAction.currentCombatCost}, 값: {currentAction.currentCombatValue}");
+            Action baseAct = currentAction.baseAction;
+            string desc = baseAct.GetParsedDescription(currentAction.currentCombatCost, currentAction.currentCombatValue);
+            
+            // 설명이 없는 경우 기본 정보 표시 (폴백)
+            if (string.IsNullOrEmpty(desc))
+            {
+                string typeStr = baseAct.type == ActionType.Attack ? "공격" : "수비";
+                desc = $"타입: {typeStr}\n코스트: {currentAction.currentCombatCost}\n값: {currentAction.currentCombatValue}";
+            }
+
+            string actName = string.IsNullOrEmpty(baseAct.actionName) ? "이름 없는 행동" : baseAct.actionName;
+
+            if (BattleUIManager.Instance != null)
+                BattleUIManager.Instance.ShowActionInfo(actName, desc, baseAct.icon);
         }
     }
 
     public void OnPointerExit(PointerEventData eventData)
     {
-        // 필요시 추가 동작 구현
+        if (BattleUIManager.Instance != null)
+            BattleUIManager.Instance.HideActionInfo();
     }
 }
