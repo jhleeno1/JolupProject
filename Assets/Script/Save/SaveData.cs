@@ -13,6 +13,8 @@ namespace Game.Save
         public StageSaveData StageData = new StageSaveData();
         public InventorySaveData InventoryData = new InventorySaveData();
         public MapSaveData MapData = new MapSaveData();
+        public EconomySaveData EconomyData = new EconomySaveData();
+        public ShopSaveData ShopData = new ShopSaveData();
     }
 
     [Serializable]
@@ -41,5 +43,17 @@ namespace Game.Save
     {
         // 향후 추가될 월드 상태 등 (현재는 StageNumber로 맵 인덱싱 중이나 일단 확장성을 위해 분리)
         public int currentMapStageIndex;
+    }
+
+    [Serializable]
+    public class EconomySaveData
+    {
+        public int currentGold;
+    }
+
+    [Serializable]
+    public class ShopSaveData
+    {
+        public List<ShopNodeState> shopStates = new List<ShopNodeState>();
     }
 }

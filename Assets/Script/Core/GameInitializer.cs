@@ -49,6 +49,19 @@ public class GameInitializer : MonoBehaviour
                     InventoryManager.Instance.InitializeFromLoad(save.InventoryData.inventoryActions);
                 }
 
+                if (RunEconomyManager.Instance != null)
+                {
+                    RunEconomyManager.Instance.ResetRun();
+                    int savedGold = save.EconomyData != null ? save.EconomyData.currentGold : 0;
+                    RunEconomyManager.Instance.InitializeFromLoad(savedGold);
+                }
+
+                if (RunShopStateRepository.Instance != null)
+                {
+                    RunShopStateRepository.Instance.ResetRun();
+                    RunShopStateRepository.Instance.ImportStates(save.ShopData != null ? save.ShopData.shopStates : null);
+                }
+
                 // 2. 스테이지/루트 상태 복구 (맵 생성 및 첫 노드 진입 트리거)
                 if (StageRouteManager.Instance != null)
                 {

@@ -177,7 +177,9 @@ public class StageManager : Singleton<StageManager>
 
     public IEnumerator ExecuteShopNode(StageNodeDefinition nodeDefinition, StageNodeRuntimeData nodeData)
     {
-        List<ShopOfferData> shopOptions = GenerateRandomShopOptions(nodeDefinition, nodeData.StageNumber);
+        ShopPoolData shopPool = nodeDefinition.ResolveShopPool(this, nodeData.StageNumber);
+        ShopNodeState shopState = GetOrInitializeShopState(nodeDefinition, nodeData, shopPool);
+        List<ShopOfferData> shopOptions = BuildShopOptionsFromState(shopState, shopPool);
         RewardUIManager popupManager = rewardUIManager != null ? rewardUIManager : FindFirstObjectByType<RewardUIManager>();
         string popupTitle = nodeDefinition.ResolvePopupTitle();
         string popupMessage = nodeDefinition.ResolvePopupMessage();
@@ -191,13 +193,13 @@ public class StageManager : Singleton<StageManager>
             popupManager.ShowShopPopup(
                 shopOptions,
                 GetCurrentGold(),
-                CanPurchaseShopOffer,
+                shopOffer => CanPurchaseShopOffer(shopState, shopOffer),
                 shopOffer =>
                 {
-                    if (!TryPurchaseShopOffer(shopOffer))
+                    if (!TryPurchaseShopOffer(shopState, shopOffer))
                         return;
 
-                    shopOptions.Remove(shopOffer);
+                    shopOptions = BuildShopOptionsFromState(shopState, shopPool);
 
                     if (shopOptions.Count == 0)
                     {
@@ -209,7 +211,7 @@ public class StageManager : Singleton<StageManager>
                     popupManager.RefreshShopPopup(
                         shopOptions,
                         GetCurrentGold(),
-                        CanPurchaseShopOffer,
+                        nextOffer => CanPurchaseShopOffer(shopState, nextOffer),
                         popupTitle,
                         popupMessage);
                 },
@@ -302,7 +304,7 @@ public class StageManager : Singleton<StageManager>
         {
             foreach (ShopOfferData shopOffer in shopPool.offers)
             {
-                if (shopOffer != null && shopOffer.rewardData != null)
+                if (shopOffer != null && shopOffer.Reward != null)
                     candidateOffers.Add(shopOffer);
             }
         }
@@ -326,7 +328,12 @@ public class StageManager : Singleton<StageManager>
             return;
 
         selectedRewardData = rewardData;
-        ApplyReward(rewardData);
+        RewardApplicationResult result = ApplyReward(rewardData);
+        if (!result.CanApply)
+        {
+            Debug.LogWarning($"[StageManager] Reward could not be applied: {result.failureReason}");
+            return;
+        }
 
         RewardUIManager popupManager = rewardUIManager != null ? rewardUIManager : FindFirstObjectByType<RewardUIManager>();
         if (popupManager != null)
@@ -335,13 +342,28 @@ public class StageManager : Singleton<StageManager>
         rewardSelectionCompleted = true;
     }
 
-    private void ApplyReward(RewardData rewardData)
+    private RewardApplicationResult CanApplyReward(RewardData rewardData)
     {
         if (rewardData == null)
-            return;
+            return RewardApplicationResult.Failure("Reward data is missing.");
+
+        if (rewardData.rewardType == RewardType.ResourcePlaceholder)
+            return RewardApplicationResult.Success();
 
         List<Unit> allies = GetAliveAllies();
-        if (allies.Count == 0) return;
+        if (allies.Count == 0)
+            return RewardApplicationResult.Failure("No living allies available.");
+
+        return RewardApplicationResult.Success();
+    }
+
+    private RewardApplicationResult ApplyReward(RewardData rewardData)
+    {
+        RewardApplicationResult validation = CanApplyReward(rewardData);
+        if (!validation.CanApply)
+            return validation;
+
+        List<Unit> allies = GetAliveAllies();
 
         switch (rewardData.rewardType)
         {
@@ -371,27 +393,132 @@ public class StageManager : Singleton<StageManager>
 
         Debug.Log($"[StageManager] Reward applied: {rewardData.DisplayTitle}");
         UpdateDebugText($"{rewardData.DisplayTitle} applied!");
+        return RewardApplicationResult.Success($"{rewardData.DisplayTitle} applied.");
     }
 
-    private bool CanPurchaseShopOffer(ShopOfferData shopOffer)
+    private ShopNodeState GetOrInitializeShopState(StageNodeDefinition nodeDefinition, StageNodeRuntimeData nodeData, ShopPoolData shopPool)
     {
-        return shopOffer != null
-            && shopOffer.rewardData != null
-            && RunEconomyManager.Instance != null
-            && RunEconomyManager.Instance.CanAfford(shopOffer.goldCost);
+        if (nodeData == null || shopPool == null || RunShopStateRepository.Instance == null)
+            return null;
+
+        ShopNodeState shopState = RunShopStateRepository.Instance.GetOrCreateState(nodeData.StageNumber, nodeData.NodeId, shopPool);
+        if (shopState.isVisited && shopState.rolledOfferIds.Count > 0)
+            return shopState;
+
+        shopState.isVisited = true;
+        shopState.rolledOfferIds.Clear();
+        shopState.purchasedOfferIds.Clear();
+        shopState.remainingStocks.Clear();
+
+        List<ShopOfferData> rolledOffers = GenerateRandomShopOptions(nodeDefinition, nodeData.StageNumber);
+        for (int i = 0; i < rolledOffers.Count; i++)
+        {
+            ShopOfferData shopOffer = rolledOffers[i];
+            if (shopOffer == null)
+                continue;
+
+            string offerId = shopOffer.OfferId;
+            if (string.IsNullOrWhiteSpace(offerId))
+                continue;
+
+            shopState.rolledOfferIds.Add(offerId);
+            shopState.SetRemainingStock(offerId, shopOffer.Stock);
+        }
+
+        return shopState;
     }
 
-    private bool TryPurchaseShopOffer(ShopOfferData shopOffer)
+    private List<ShopOfferData> BuildShopOptionsFromState(ShopNodeState shopState, ShopPoolData shopPool)
     {
-        if (!CanPurchaseShopOffer(shopOffer))
+        List<ShopOfferData> resolvedOffers = new List<ShopOfferData>();
+        if (shopState == null || shopPool == null)
+            return resolvedOffers;
+
+        for (int i = 0; i < shopState.rolledOfferIds.Count; i++)
+        {
+            ShopOfferData shopOffer = FindOfferById(shopPool, shopState.rolledOfferIds[i]);
+            if (shopOffer == null)
+                continue;
+
+            if (shopState.GetRemainingStock(shopOffer.OfferId) <= 0)
+                continue;
+
+            resolvedOffers.Add(shopOffer);
+        }
+
+        return resolvedOffers;
+    }
+
+    private ShopOfferData FindOfferById(ShopPoolData shopPool, string offerId)
+    {
+        if (shopPool == null || string.IsNullOrWhiteSpace(offerId) || shopPool.offers == null)
+            return null;
+
+        for (int i = 0; i < shopPool.offers.Count; i++)
+        {
+            ShopOfferData shopOffer = shopPool.offers[i];
+            if (shopOffer != null && string.Equals(shopOffer.OfferId, offerId, System.StringComparison.Ordinal))
+                return shopOffer;
+        }
+
+        Debug.LogWarning($"[StageManager] Shop offer [{offerId}] could not be restored from pool [{shopPool.DisplayName}].");
+        return null;
+    }
+
+    private bool CanPurchaseShopOffer(ShopNodeState shopState, ShopOfferData shopOffer)
+    {
+        if (shopState == null || shopOffer == null || shopOffer.Reward == null || RunEconomyManager.Instance == null)
             return false;
 
-        if (!RunEconomyManager.Instance.TrySpendGold(shopOffer.goldCost))
+        if (!RunEconomyManager.Instance.CanAfford(shopOffer.BaseCost))
             return false;
 
-        ApplyReward(shopOffer.rewardData);
-        UpdateDebugText($"Purchased {shopOffer.DisplayTitle} for {shopOffer.goldCost} gold. Gold left: {GetCurrentGold()}");
+        if (shopState.GetRemainingStock(shopOffer.OfferId) <= 0)
+            return false;
+
+        if (shopOffer.IsUnique && shopState.HasPurchased(shopOffer.OfferId))
+            return false;
+
+        return CanApplyReward(shopOffer.Reward).CanApply;
+    }
+
+    private bool TryPurchaseShopOffer(ShopNodeState shopState, ShopOfferData shopOffer)
+    {
+        if (!CanPurchaseShopOffer(shopState, shopOffer))
+            return false;
+
+        RewardApplicationResult validation = CanApplyReward(shopOffer.Reward);
+        if (!validation.CanApply)
+        {
+            Debug.LogWarning($"[StageManager] Purchase blocked for [{shopOffer.DisplayTitle}]: {validation.failureReason}");
+            return false;
+        }
+
+        if (!RunEconomyManager.Instance.TrySpendGold(shopOffer.BaseCost))
+            return false;
+
+        RewardApplicationResult applyResult = ApplyReward(shopOffer.Reward);
+        if (!applyResult.CanApply)
+        {
+            RunEconomyManager.Instance.AddGold(shopOffer.BaseCost);
+            Debug.LogWarning($"[StageManager] Purchase rolled back for [{shopOffer.DisplayTitle}]: {applyResult.failureReason}");
+            return false;
+        }
+
+        UpdateShopStateAfterPurchase(shopState, shopOffer);
+        UpdateDebugText($"Purchased {shopOffer.DisplayTitle} for {shopOffer.BaseCost} gold. Gold left: {GetCurrentGold()}");
         return true;
+    }
+
+    private void UpdateShopStateAfterPurchase(ShopNodeState shopState, ShopOfferData shopOffer)
+    {
+        if (shopState == null || shopOffer == null)
+            return;
+
+        string offerId = shopOffer.OfferId;
+        int nextStock = Mathf.Max(0, shopState.GetRemainingStock(offerId) - 1);
+        shopState.SetRemainingStock(offerId, nextStock);
+        shopState.MarkPurchased(offerId);
     }
 
     private int GetCurrentGold()

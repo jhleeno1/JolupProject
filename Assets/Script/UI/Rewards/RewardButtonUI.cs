@@ -71,10 +71,10 @@ public class RewardButtonUI : MonoBehaviour
                 description += "\n";
 
             if (shopOffer != null)
-                description += $"Cost: {shopOffer.goldCost} Gold";
+                description += $"Cost: {shopOffer.BaseCost} Gold";
 
             if (shopOffer != null && !canPurchase)
-                description += "\nNot enough gold.";
+                description += "\nUnavailable.";
 
             descriptionText.text = description;
         }

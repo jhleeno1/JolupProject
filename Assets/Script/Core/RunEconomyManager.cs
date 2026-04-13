@@ -13,6 +13,11 @@ public class RunEconomyManager : Singleton<RunEconomyManager>
         SetGold(0);
     }
 
+    public void InitializeFromLoad(int gold)
+    {
+        SetGold(gold);
+    }
+
     public bool CanAfford(int amount)
     {
         return amount <= currentGold;
@@ -40,9 +45,6 @@ public class RunEconomyManager : Singleton<RunEconomyManager>
     private void SetGold(int value)
     {
         int nextGold = Mathf.Max(0, value);
-        if (currentGold == nextGold)
-            return;
-
         currentGold = nextGold;
         OnGoldChanged?.Invoke(currentGold);
     }

@@ -48,7 +48,7 @@ public class StageRouteManager : Singleton<StageRouteManager>
     {
         Debug.Log("[StageRouteManager] 새 게임: 맵 뼈대를 처음부터 생성합니다.");
         currentStage = StartStageNumber;
-        RunEconomyManager.Instance.ResetRun();
+        ResetRunState();
         BuildStageRun();
         EnterCurrentStageNode();
     }
@@ -57,7 +57,6 @@ public class StageRouteManager : Singleton<StageRouteManager>
     {
         Debug.Log($"[StageRouteManager] 세이브 파일 로드: Stage {loadStageNumber} 루트 복구중...");
         currentStage = loadStageNumber;
-        RunEconomyManager.Instance.ResetRun();
         
         fixedSeed = seed;
         bool prevRandom = useRandomSeed;
@@ -67,6 +66,15 @@ public class StageRouteManager : Singleton<StageRouteManager>
 
         useRandomSeed = prevRandom; 
         EnterCurrentStageNode();
+    }
+
+    private void ResetRunState()
+    {
+        if (RunEconomyManager.Instance != null)
+            RunEconomyManager.Instance.ResetRun();
+
+        if (RunShopStateRepository.Instance != null)
+            RunShopStateRepository.Instance.ResetRun();
     }
 
     private void BuildStageRun()
