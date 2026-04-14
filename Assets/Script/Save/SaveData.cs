@@ -10,6 +10,22 @@ namespace Game.Save
     [Serializable]
     public class SaveData
     {
+        public StorySaveData StoryData = new StorySaveData();// 스토리 세이브 정보
+        public StageProgressSaveData StageProgressData = new StageProgressSaveData();// 현재 진행중인 스테이지의 진행 정보
+    }
+
+    [Serializable]
+    public class StorySaveData
+    {
+        public List<Global.Story.StoryKey> activeStoryKeys = new List<Global.Story.StoryKey>();
+    }
+
+    /// <summary>
+    /// 현재 진행 중인 스테이지(런)에 대한 진행 상황을 담는 클래스
+    /// </summary>
+    [Serializable]
+    public class StageProgressSaveData
+    {
         public StageSaveData StageData = new StageSaveData();
         public InventorySaveData InventoryData = new InventorySaveData();
         public MapSaveData MapData = new MapSaveData();
