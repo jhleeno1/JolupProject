@@ -9194,7 +9194,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Global.Story.ConversationUIController
   screenRect: {fileID: 2049946895}
-  screenCanvasGroup: {fileID: 2049946899}
+  screenCanvasGroup: {fileID: 0}
   positionMappings:
   - position: 0
     targetTransform: {fileID: 498643824}
@@ -12970,6 +12970,7 @@ MonoBehaviour:
     allies: []
     enemies: []
   currentTurnState: 0
+  currentPhase: 0
 --- !u!114 &1601144245
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -16603,7 +16604,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &2049946895
 RectTransform:
   m_ObjectHideFlags: 0
