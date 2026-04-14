@@ -113,7 +113,7 @@ public class RewardUIManager : Singleton<RewardUIManager>
         if (messageText != null)
         {
             string baseMessage = string.IsNullOrWhiteSpace(popupMessage) ? "Spend gold on upgrades." : popupMessage;
-            messageText.text = $"{baseMessage}\nGold: {currentGold}\nPress Enter or Esc to leave.";
+            messageText.text = $"{baseMessage}\nPress Enter or Esc to leave.";
         }
 
         for (int i = 0; i < rewardButtons.Count; i++)
