@@ -149,8 +149,42 @@ public class BattleManager : Singleton<BattleManager>
 
     private void HandleUnitDied(Unit deadUnit)
     {
+        if (deadUnit == null)
+        {
+            Debug.LogWarning("[BattleManager] HandleUnitDied was called with a null unit.");
+            return;
+        }
         UpdateDebugText($"상황 발생: [{deadUnit.unitName}] 사망!");
+        if (deadUnit.unitType == Unit.UnitType.Enemy)
+        {
+            Debug.Log($"[BattleManager] Enemy [{deadUnit.unitName}] died. Evaluating gold reward.");
+            AwardGold(deadUnit);
+        }
         OnUnitDied?.Invoke(deadUnit);
+    }
+
+    private void AwardGold(Unit deadUnit)
+    {
+        if (deadUnit.unitData == null)
+        {
+            Debug.LogWarning($"[BattleManager] Skipping gold award for [{deadUnit.unitName}] because UnitData is missing.");
+            return;
+        }
+
+        if (deadUnit.unitData.goldReward <= 0)
+        {
+            Debug.Log($"[BattleManager] Skipping gold award for [{deadUnit.unitName}] because goldReward is {deadUnit.unitData.goldReward}.");
+            return;
+        }
+
+        int unitId = deadUnit.GetInstanceID();
+        if (awardedGoldUnitIds.Contains(unitId))
+            return;
+
+        RunEconomyManager.Instance.AddGold(deadUnit.unitData.goldReward);
+        awardedGoldUnitIds.Add(unitId);
+        Debug.Log($"[BattleManager] Awarded {deadUnit.unitData.goldReward} gold from [{deadUnit.unitName}].");
+        UpdateDebugText($"Gained {deadUnit.unitData.goldReward} gold. Current gold: {RunEconomyManager.Instance.CurrentGold}");
     }
     #endregion
 
@@ -163,6 +197,7 @@ public class BattleManager : Singleton<BattleManager>
     }
 
     public BattleField field = new BattleField();
+    private readonly HashSet<int> awardedGoldUnitIds = new HashSet<int>();
     
     // 현재 누구의 턴인지 관리하는 전역 변수
     public TurnState currentTurnState = TurnState.None;
@@ -195,6 +230,7 @@ public class BattleManager : Singleton<BattleManager>
                 if (allyAlive && !enemyAlive)
                 {
                     Debug.Log("적 전멸! 전투 승리!");
+                    AwardPendingEnemyGold();
                     OnBattleEnded?.Invoke(true, false);
                     if (StageManager.Instance != null) StageManager.Instance.StageClear();
                     break; // 승리했으므로 기존 루프 탈출 (StageManager가 나중에 새 루프를 시작해줌)
@@ -386,6 +422,22 @@ public class BattleManager : Singleton<BattleManager>
             if (!u.isDead) return u;
         }
         return null;
+    }
+
+    private void AwardPendingEnemyGold()
+    {
+        foreach (Unit enemy in field.enemies)
+        {
+            if (enemy == null || !enemy.isDead)
+                continue;
+
+            int goldBefore = RunEconomyManager.Instance != null ? RunEconomyManager.Instance.CurrentGold : 0;
+            AwardGold(enemy);
+            int goldAfter = RunEconomyManager.Instance != null ? RunEconomyManager.Instance.CurrentGold : goldBefore;
+
+            if (goldAfter > goldBefore)
+                Debug.Log($"[BattleManager] Victory fallback awarded pending gold for [{enemy.unitName}].");
+        }
     }
 
     // 외부(UI 등)에서 플레이어 행동 장착이 끝났음을 알릴 때 호출하는 함수

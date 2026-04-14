@@ -61,6 +61,16 @@ public class SaveManager : Singleton<SaveManager>
             data.MapData.currentMapStageIndex = data.StageData.currentStage;
         }
 
+        if (RunEconomyManager.Instance != null)
+        {
+            data.EconomyData.currentGold = RunEconomyManager.Instance.CurrentGold;
+        }
+
+        if (RunShopStateRepository.Instance != null)
+        {
+            data.ShopData.shopStates.AddRange(RunShopStateRepository.Instance.ExportStates());
+        }
+
         // Easy Save 3 저장
         ES3.Save<SaveData>(SAVE_KEY, data, SAVE_FILE_NAME);
         

@@ -7,6 +7,9 @@ public class UnitData : ScriptableObject
     public string unitName;
     [Header("Visuals")]
     public UnitVisualData visualData;
+
+    [Header("Rewards")]
+    [Min(0)] public int goldReward;
     
     public int maxHp;
     public int fatigue;
