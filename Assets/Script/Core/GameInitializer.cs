@@ -86,6 +86,16 @@ public class GameInitializer : MonoBehaviour
                 InventoryManager.Instance.InitializeNewInventory();
             }
 
+            if (RunEconomyManager.Instance != null)
+            {
+                RunEconomyManager.Instance.ResetRun();
+            }
+
+            if (RunShopStateRepository.Instance != null)
+            {
+                RunShopStateRepository.Instance.ResetRun();
+            }
+
             // 2. 루트 초기화 (트리 빌드, 첫 노드 진입 진행)
             if (StageRouteManager.Instance != null)
             {
