@@ -57,12 +57,26 @@ public class PlannedActionButton : MonoBehaviour, IPointerEnterHandler, IPointer
     {
         if (currentActionInstance != null)
         {
-            Debug.Log($"[예정된 행동 정보] 타입: {currentActionInstance.baseAction.type}, 소모 피로도: {currentActionInstance.currentCost}, 값: {currentActionInstance.currentValue}");
+            Action baseAct = currentActionInstance.baseAction;
+            string desc = baseAct.GetParsedDescription(currentActionInstance.currentCost, currentActionInstance.currentValue);
+
+            // 설명이 없는 경우 기본 정보 표시 (폴백)
+            if (string.IsNullOrEmpty(desc))
+            {
+                string typeStr = baseAct.type == ActionType.Attack ? "공격" : "수비";
+                desc = $"타입: {typeStr}\n코스트: {currentActionInstance.currentCost}\n값: {currentActionInstance.currentValue}";
+            }
+
+            string actName = string.IsNullOrEmpty(baseAct.actionName) ? "이름 없는 행동" : baseAct.actionName;
+
+            if (BattleUIManager.Instance != null)
+                BattleUIManager.Instance.ShowActionInfo(actName, desc, baseAct.icon);
         }
     }
 
     public void OnPointerExit(PointerEventData eventData)
     {
-        // 필요시 마우스가 빠져나갔을 때의 동작
+        if (BattleUIManager.Instance != null)
+            BattleUIManager.Instance.HideActionInfo();
     }
 }

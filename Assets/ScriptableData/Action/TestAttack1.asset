@@ -12,6 +12,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4734fce6e5d7d1341ab084f71a3aad27, type: 3}
   m_Name: TestAttack1
   m_EditorClassIdentifier: Assembly-CSharp::Action
+  actionName: "\uB514\uBC84\uAE45 \uACF5\uACA9"
+  icon: {fileID: 21300000, guid: 37c6bd667cb89ad4ba7ff72e9b5ad291, type: 3}
   type: 0
   value: 5
   cost: 10
+  description: "\uACF5\uACA9."
+  effects: []
