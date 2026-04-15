@@ -46,7 +46,7 @@ public class GameInitializer : MonoBehaviour
                 // 1. 인벤토리 상태 복구
                 if (InventoryManager.Instance != null)
                 {
-                    InventoryManager.Instance.InitializeFromLoad(save.InventoryData.inventoryActions);
+                    InventoryManager.Instance.InitializeFromLoad(save.StageProgressData.InventoryData.inventoryActions);
                 }
 
                 if (RunEconomyManager.Instance != null)
@@ -65,7 +65,12 @@ public class GameInitializer : MonoBehaviour
                 // 2. 스테이지/루트 상태 복구 (맵 생성 및 첫 노드 진입 트리거)
                 if (StageRouteManager.Instance != null)
                 {
-                    StageRouteManager.Instance.InitializeFromLoad(save.StageData.currentStageNumber, save.StageData.generatedSeed);
+                    StageRouteManager.Instance.InitializeFromLoad(save.StageProgressData.StageData.currentStageNumber, save.StageProgressData.StageData.generatedSeed);
+                }
+                // 3. 스토리 상태 복구
+                if (Global.Story.StoryManager.Instance != null)
+                {
+                    Global.Story.StoryManager.Instance.InitializeFromLoad(save.StoryData.activeStoryKeys);
                 }
             }
         }
@@ -100,6 +105,11 @@ public class GameInitializer : MonoBehaviour
             if (StageRouteManager.Instance != null)
             {
                 StageRouteManager.Instance.InitializeNewRun();
+            }
+            // 3. 스토리 초기화 (빈 상태)
+            if (Global.Story.StoryManager.Instance != null)
+            {
+                Global.Story.StoryManager.Instance.InitializeNewRun();
             }
         }
     }

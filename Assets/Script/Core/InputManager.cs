@@ -49,6 +49,47 @@ namespace Global.Core
     /// </summary>
     public static class InputManager
     {
+        #region 이벤트 기반 액션 시스템 (New Input System)
+
+        // 1. 구체적인 키가 아닌 '행동(Action)' 자체를 선언합니다.
+        public static InputAction StartGameAction { get; private set; }
+
+        // 외부에서 구독할 수 있는 이벤트
+        public static event System.Action OnStartGame;
+
+        // 씬 로드 전(게임 시작 시점)에 최초 1회 초기화됩니다.
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        private static void InitializeActions()
+        {
+            // 동적으로 액션 생성 (타입: 한 번 누르는 버튼 형태)
+            StartGameAction = new InputAction(name: "StartGame", type: InputActionType.Button);
+
+            // 다중 환경 바인딩 (PC, 게임패드, 터치 등)
+            StartGameAction.AddBinding("<Keyboard>/space");                   // PC 키보드 스페이스
+            StartGameAction.AddBinding("<Gamepad>/start");                    // 콘솔/PC 게임패드 Start 버튼
+            // 필요 시 모바일 화면 탭 등으로 확장 가능 (여기서는 주석 처리)
+            // StartGameAction.AddBinding("<Touchscreen>/primaryTouch/tap");     
+
+            // 이벤트 구독 연결 (Update 감시 대신 액션 수행 시 콜백 호출)
+            StartGameAction.performed += HandleStartGame;
+
+            // 액션 활성화
+            StartGameAction.Enable();
+        }
+
+        private static void HandleStartGame(InputAction.CallbackContext context)
+        {
+            // 터치나 마우스 장비에서 발생한 입력일 경우, UI 클릭 시엔 이벤트를 발동시키지 않습니다.
+            if (context.control.device is Pointer && IsPointerOverUIObject())
+            {
+                return;
+            }
+
+            OnStartGame?.Invoke();
+        }
+
+        #endregion
+
         #region 클릭/터치 입력 관련
         
         /// <summary>

@@ -101,7 +101,7 @@ public class DebugConsole : MonoBehaviour
             if (Global.Story.ConversationManager.Instance != null)
             {
                 // ConversationManager.cs 주석에 작성된 예제 파일 양식(Talk_TEST_01)을 테스트합니다.
-                Global.Story.ConversationManager.Instance.StartConversation("Talk_TEST_01", () =>
+                Global.Story.ConversationManager.Instance.StartConversation("Talk_Tutorial_01", () =>
                 {
                     Debug.Log("<color=green>[DebugConsole]</color> 대화 테스트가 정상적으로 완료되었습니다!");
                 });

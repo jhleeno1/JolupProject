@@ -8,7 +8,8 @@ public class Unit : MonoBehaviour
     public event System.Action OnStatusChanged;
     public event System.Action<Unit> OnDied;
 
-    // 비주얼 연출용 이벤트 (옵저버 패턴)
+    // 내부 로직용 이벤트: 공격/방어/피격 시 발동되는 게임 효과 (예: 방어 시 체력 회복 등)를 위한 옵저버 패턴.
+    // 비주얼 연출(스프라이트, 카메라 등)은 BattleManager.PlayTurnVisuals에서 직접 제어됩니다.
     public event System.Action OnIdle;
     public event System.Action OnAttack;
     public event System.Action OnHit;

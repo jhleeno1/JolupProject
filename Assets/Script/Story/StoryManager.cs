@@ -55,6 +55,32 @@ namespace Global.Story
             InitializeDependencies();
         }
 
+        #region Save / Load
+        
+        public IEnumerable<StoryKey> GetActiveKeys()
+        {
+            return activeKeys.Values;
+        }
+
+        public void InitializeFromLoad(List<StoryKey> loadedKeys)
+        {
+            activeKeys.Clear();
+            if (loadedKeys != null)
+            {
+                foreach (var key in loadedKeys)
+                {
+                    activeKeys[key.Key] = key;
+                }
+            }
+        }
+
+        public void InitializeNewRun()
+        {
+            activeKeys.Clear();
+        }
+
+        #endregion
+
         private void InitializeDependencies()
         {
             foreach (var sEvent in allStoryEvents)

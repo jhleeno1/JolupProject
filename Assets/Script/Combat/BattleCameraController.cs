@@ -57,7 +57,6 @@ public class BattleCameraController : MonoBehaviour
 
     /// <summary>
     /// 턴이 시작될 때 액티브 유닛 쪽으로 카메라를 살짝 줌인함.
-    /// 해당 유닛의 공격(OnAttack) 이벤트를 일회성 구독함.
     /// </summary>
     private void HandleTurnStarted(Unit activeUnit)
     {
@@ -65,31 +64,16 @@ public class BattleCameraController : MonoBehaviour
         {
             defaultProfile?.OnTurnStarted(activeUnit);
         }
-
-        if (activeUnit != null)
-        {
-            // 이전 턴 등에 구독되었을 수 있으므로 안전하게 구독 해제 후 재구독
-            activeUnit.OnAttack -= HandleUnitAttack;
-            activeUnit.OnAttack += HandleUnitAttack;
-        }
     }
 
     /// <summary>
     /// 타겟이 지정되면 양측의 공방을 볼 수 있도록 카메라를 원상 복귀함.
-    /// 타겟 유닛의 피격(OnHit) 이벤트를 일회성 구독함.
     /// </summary>
     private void HandleTargetSelected(Unit targetUnit)
     {
         if (!_isSpecialMotionPlaying)
         {
             defaultProfile?.OnTargetSelected(targetUnit);
-        }
-
-        if (targetUnit != null)
-        {
-            // 실제 데미지를 입는 피격 이벤트를 수신하여 화면을 흔들기 위해 구독
-            targetUnit.OnHit -= HandleUnitHit;
-            targetUnit.OnHit += HandleUnitHit;
         }
     }
 
@@ -98,11 +82,6 @@ public class BattleCameraController : MonoBehaviour
     /// </summary>
     private void HandleTurnEnded(Unit activeUnit)
     {
-        if (activeUnit != null)
-        {
-            activeUnit.OnAttack -= HandleUnitAttack;
-        }
-
         if (!_isSpecialMotionPlaying)
         {
             defaultProfile?.OnTurnEnded(activeUnit);
@@ -122,10 +101,12 @@ public class BattleCameraController : MonoBehaviour
         }
     }
 
+    #region Visual Trigger Methods (BattleManager.PlayTurnVisuals에서 호출)
+
     /// <summary>
-    /// 유닛이 공격 모션을 취할 때 호출됨. (가벼운 반동 연출)
+    /// 비주얼 재생 단계에서 공격 모션에 맞춰 카메라 연출을 실행합니다.
     /// </summary>
-    private void HandleUnitAttack()
+    public void PlayVisualAttack()
     {
         if (!_isSpecialMotionPlaying)
         {
@@ -134,13 +115,15 @@ public class BattleCameraController : MonoBehaviour
     }
 
     /// <summary>
-    /// 유닛의 방어가 뚫려 실제 데미지를 입었을 때 호출됨. (강한 피격 연출)
+    /// 비주얼 재생 단계에서 피격 모션에 맞춰 카메라 연출을 실행합니다.
     /// </summary>
-    private void HandleUnitHit()
+    public void PlayVisualHit()
     {
         if (!_isSpecialMotionPlaying)
         {
             defaultProfile?.OnHit();
         }
     }
+
+    #endregion
 }

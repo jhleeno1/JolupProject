@@ -47,6 +47,46 @@ public class BattleUIManager : Singleton<BattleUIManager>
     private Unit currentAlly;
     private Unit currentEnemy;
 
+    // 비주얼 재생 중 OnStatusChanged를 무시하기 위한 플래그
+    private bool isInVisualPlayback = false;
+
+    private UnityEngine.Events.UnityAction currentExecuteAction;
+
+    private void OnEnable()
+    {
+        Global.Core.InputManager.OnStartGame += OnStartGameInput;
+    }
+
+    private void OnDisable()
+    {
+        Global.Core.InputManager.OnStartGame -= OnStartGameInput;
+    }
+
+    private void ExecuteActionOnce()
+    {
+        // 이미 실행되었거나 실행할 액션이 없다면 무시합니다. (동시 입력 오류 방지)
+        if (currentExecuteAction == null) return;
+
+        var action = currentExecuteAction;
+        currentExecuteAction = null; // 즉시 null로 만들어 2번째 호출부터는 차단
+
+        if (turnStartButton != null) 
+        {
+            turnStartButton.interactable = false; // 버튼 상호작용도 차단
+        }
+
+        action.Invoke();
+    }
+
+    private void OnStartGameInput()
+    {
+        // 턴 시작 버튼이 활성화되어 있고 누를 수 있는 상태일 때만 실행
+        if (turnStartButton != null && turnStartButton.gameObject.activeInHierarchy && turnStartButton.interactable)
+        {
+            ExecuteActionOnce();
+        }
+    }
+
     protected override void Awake()
     {
         base.Awake();
@@ -60,6 +100,15 @@ public class BattleUIManager : Singleton<BattleUIManager>
             BattleManager.Instance.OnCombatLogUpdated += UpdateDebugText;
             BattleManager.Instance.OnPlayerActionRequest += HandlePlayerActionRequest;
             BattleManager.Instance.OnPlayerActionCompleted += HandlePlayerActionFinished;
+
+            // BattleVisualManager 이벤트 구독
+            if (BattleManager.Instance.VisualManager != null)
+            {
+                var vm = BattleManager.Instance.VisualManager;
+                vm.OnVisualsStarted += HandleVisualsStarted;
+                vm.OnVisualsEnded += HandleVisualsEnded;
+                vm.OnVisualStatusUpdate += HandleVisualStatusUpdate;
+            }
         }
     }
 
@@ -71,10 +120,18 @@ public class BattleUIManager : Singleton<BattleUIManager>
             BattleManager.Instance.OnCombatLogUpdated -= UpdateDebugText;
             BattleManager.Instance.OnPlayerActionRequest -= HandlePlayerActionRequest;
             BattleManager.Instance.OnPlayerActionCompleted -= HandlePlayerActionFinished;
+
+            if (BattleManager.Instance.VisualManager != null)
+            {
+                var vm = BattleManager.Instance.VisualManager;
+                vm.OnVisualsStarted -= HandleVisualsStarted;
+                vm.OnVisualsEnded -= HandleVisualsEnded;
+                vm.OnVisualStatusUpdate -= HandleVisualStatusUpdate;
+            }
         }
 
-        if (currentAlly != null) currentAlly.OnStatusChanged -= UpdateAllyUI;
-        if (currentEnemy != null) currentEnemy.OnStatusChanged -= UpdateEnemyUI;
+        if (currentAlly != null) currentAlly.OnStatusChanged -= HandleAllyStatusChanged;
+        if (currentEnemy != null) currentEnemy.OnStatusChanged -= HandleEnemyStatusChanged;
     }
 
     private void TrackUnitsFromField()
@@ -91,25 +148,79 @@ public class BattleUIManager : Singleton<BattleUIManager>
     {
         if (currentAlly != ally)
         {
-            if (currentAlly != null) currentAlly.OnStatusChanged -= UpdateAllyUI;
+            if (currentAlly != null) currentAlly.OnStatusChanged -= HandleAllyStatusChanged;
             currentAlly = ally;
             if (currentAlly != null) 
             {
-                currentAlly.OnStatusChanged += UpdateAllyUI;
+                currentAlly.OnStatusChanged += HandleAllyStatusChanged;
                 UpdateAllyUI();
             }
         }
 
         if (currentEnemy != enemy)
         {
-            if (currentEnemy != null) currentEnemy.OnStatusChanged -= UpdateEnemyUI;
+            if (currentEnemy != null) currentEnemy.OnStatusChanged -= HandleEnemyStatusChanged;
             currentEnemy = enemy;
             if (currentEnemy != null)
             {
-                currentEnemy.OnStatusChanged += UpdateEnemyUI;
+                currentEnemy.OnStatusChanged += HandleEnemyStatusChanged;
                 UpdateEnemyUI();
             }
         }
+    }
+
+    // ── 비주얼 모드 핸들러 ──
+
+    private void HandleVisualsStarted()
+    {
+        isInVisualPlayback = true;
+    }
+
+    private void HandleVisualsEnded()
+    {
+        isInVisualPlayback = false;
+        // 실제 Unit 값으로 강제 동기화
+        UpdateAllyUI();
+        UpdateEnemyUI();
+    }
+
+    private void HandleVisualStatusUpdate(VisualEvent evt)
+    {
+        // 스냅샷 데이터로 해당 유닛의 UI를 갱신
+        if (currentAlly != null && (evt.sourceUnit == currentAlly || evt.targetUnit == currentAlly))
+        {
+            bool isSource = evt.sourceUnit == currentAlly;
+            int hp = isSource ? evt.sourceHp : evt.targetHp;
+            int fatigue = isSource ? evt.sourceFatigue : evt.targetFatigue;
+            int flow = isSource ? evt.sourceFlow : evt.targetFlow;
+            int shield = isSource ? evt.sourceShield : evt.targetShield;
+            UpdateAllyUIFromSnapshot(hp, fatigue, flow, shield);
+        }
+
+        if (currentEnemy != null && (evt.sourceUnit == currentEnemy || evt.targetUnit == currentEnemy))
+        {
+            bool isSource = evt.sourceUnit == currentEnemy;
+            int hp = isSource ? evt.sourceHp : evt.targetHp;
+            int fatigue = isSource ? evt.sourceFatigue : evt.targetFatigue;
+            int flow = isSource ? evt.sourceFlow : evt.targetFlow;
+            int shield = isSource ? evt.sourceShield : evt.targetShield;
+            UpdateEnemyUIFromSnapshot(hp, fatigue, flow, shield);
+        }
+    }
+
+    /// <summary>
+    /// OnStatusChanged 핸들러: 비주얼 재생 중이면 무시합니다.
+    /// </summary>
+    private void HandleAllyStatusChanged()
+    {
+        if (isInVisualPlayback) return;
+        UpdateAllyUI();
+    }
+
+    private void HandleEnemyStatusChanged()
+    {
+        if (isInVisualPlayback) return;
+        UpdateEnemyUI();
     }
 
     private void UpdateAllyUI()
@@ -164,6 +275,61 @@ public class BattleUIManager : Singleton<BattleUIManager>
         if (enemyFatigueText != null)
         {
             enemyFatigueText.text = $"<size=150%>{currentEnemy.currentFatigue}</size>/{currentEnemy.maxFatigue}";
+        }
+    }
+
+    // ── 스냅샷 기반 UI 갱신 (비주얼 재생 중) ──
+
+    private void UpdateAllyUIFromSnapshot(int hp, int fatigue, int flow, int shield)
+    {
+        if (currentAlly == null) return;
+        if (allyHpBar != null)
+        {
+            allyHpBar.maxValue = currentAlly.maxHp;
+            allyHpBar.value = hp;
+        }
+        if (allyHpText != null)
+        {
+            allyHpText.text = $"<size=150%>{hp}</size>/{currentAlly.maxHp}";
+        }
+
+        if (allyPlannedFatigueBar != null)
+        {
+            allyPlannedFatigueBar.maxValue = currentAlly.maxFatigue;
+            allyPlannedFatigueBar.value = fatigue;
+        }
+        if (allyFatigueBar != null)
+        {
+            allyFatigueBar.maxValue = currentAlly.maxFatigue;
+            allyFatigueBar.value = fatigue; // 비주얼 중에는 스냅샷 피로도 값 그대로 표시
+        }
+        if (allyFatigueText != null)
+        {
+            allyFatigueText.text = $"<size=150%>{fatigue}</size>/{currentAlly.maxFatigue}";
+        }
+    }
+
+    private void UpdateEnemyUIFromSnapshot(int hp, int fatigue, int flow, int shield)
+    {
+        if (currentEnemy == null) return;
+        if (enemyHpBar != null)
+        {
+            enemyHpBar.maxValue = currentEnemy.maxHp;
+            enemyHpBar.value = hp;
+        }
+        if (enemyHpText != null)
+        {
+            enemyHpText.text = $"<size=150%>{hp}</size>/{currentEnemy.maxHp}";
+        }
+
+        if (enemyFatigueBar != null)
+        {
+            enemyFatigueBar.maxValue = currentEnemy.maxFatigue;
+            enemyFatigueBar.value = fatigue; // 비주얼 중에는 스냅샷 피로도 값 그대로 표시
+        }
+        if (enemyFatigueText != null)
+        {
+            enemyFatigueText.text = $"<size=150%>{fatigue}</size>/{currentEnemy.maxFatigue}";
         }
     }
 
@@ -295,16 +461,22 @@ public class BattleUIManager : Singleton<BattleUIManager>
     {
         if (turnStartButton != null)
         {
+            currentExecuteAction = onClickAction;
+
             turnStartButton.gameObject.SetActive(true);
+            turnStartButton.interactable = true; // 다시 누를 수 있도록 복구
             turnStartButton.onClick.RemoveAllListeners();
-            turnStartButton.onClick.AddListener(onClickAction);
+            turnStartButton.onClick.AddListener(ExecuteActionOnce);
         }
     }
 
     public void HideExecuteButton()
     {
         if (turnStartButton != null)
+        {
             turnStartButton.gameObject.SetActive(false);
+            currentExecuteAction = null; // 초기화
+        }
     }
 
     private void HandlePlayerActionRequest(Unit playerUnit, Unit enemyUnit, bool isAttackTurn)
