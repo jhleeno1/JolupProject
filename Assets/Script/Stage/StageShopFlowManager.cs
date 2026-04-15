@@ -160,7 +160,7 @@ public class StageShopFlowManager
         {
             foreach (ShopOfferData shopOffer in shopPool.offers)
             {
-                if (shopOffer != null && shopOffer.Reward != null)
+                if (CanRollShopOffer(shopOffer))
                     candidateOffers.Add(shopOffer);
             }
         }
@@ -170,12 +170,56 @@ public class StageShopFlowManager
 
         for (int i = 0; i < selectCount; i++)
         {
-            int randomIndex = UnityEngine.Random.Range(0, candidateOffers.Count);
+            int randomIndex = DrawWeightedOfferIndex(candidateOffers);
+            if (randomIndex < 0)
+                break;
+
             selectedOptions.Add(candidateOffers[randomIndex]);
             candidateOffers.RemoveAt(randomIndex);
         }
 
         return selectedOptions;
+    }
+
+    private bool CanRollShopOffer(ShopOfferData shopOffer)
+    {
+        if (shopOffer == null || shopOffer.Reward == null || shopOffer.Weight <= 0)
+            return false;
+
+        if (!shopOffer.CanAppearOncePerRun)
+            return true;
+
+        return RunShopStateRepository.Instance == null || !RunShopStateRepository.Instance.HasOfferAppearedThisRun(shopOffer.OfferId);
+    }
+
+    private int DrawWeightedOfferIndex(List<ShopOfferData> candidateOffers)
+    {
+        int totalWeight = 0;
+        for (int i = 0; i < candidateOffers.Count; i++)
+        {
+            ShopOfferData shopOffer = candidateOffers[i];
+            if (shopOffer != null)
+                totalWeight += shopOffer.Weight;
+        }
+
+        if (totalWeight <= 0)
+            return -1;
+
+        int randomValue = UnityEngine.Random.Range(0, totalWeight);
+        int cumulativeWeight = 0;
+
+        for (int i = 0; i < candidateOffers.Count; i++)
+        {
+            ShopOfferData shopOffer = candidateOffers[i];
+            if (shopOffer == null || shopOffer.Weight <= 0)
+                continue;
+
+            cumulativeWeight += shopOffer.Weight;
+            if (randomValue < cumulativeWeight)
+                return i;
+        }
+
+        return -1;
     }
 
     private List<ShopOfferData> BuildShopOptionsFromState(ShopNodeState shopState, ShopPoolData shopPool)

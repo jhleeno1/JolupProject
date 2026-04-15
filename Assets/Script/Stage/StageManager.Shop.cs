@@ -8,8 +8,8 @@ public partial class StageManager
     private StageShopFlowManager ShopFlowManager => shopFlowManager ??= new StageShopFlowManager(
         this,
         ResolveRewardUIManager,
-        CanApplyReward,
-        ApplyReward,
+        RewardFlowManager.CanApplyReward,
+        RewardFlowManager.ApplyReward,
         UpdateDebugText);
 
     public IEnumerator ExecuteShopNode(StageNodeDefinition nodeDefinition, StageNodeRuntimeData nodeData)

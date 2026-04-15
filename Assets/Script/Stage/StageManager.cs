@@ -1,5 +1,4 @@
 using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 
 public partial class StageManager : Singleton<StageManager>
@@ -26,7 +25,6 @@ public partial class StageManager : Singleton<StageManager>
     public UnitData DefaultBossEnemyData => bossEnemyData != null ? bossEnemyData : DefaultBattleEnemyData;
     public StageNodeRuntimeData CurrentNodeData => currentNodeData;
 
-    // 옵저버용 이벤트
     public event System.Action OnStageFinished;
     public event System.Action<StageNodeRuntimeData> OnStageNodeEntered;
 
@@ -35,9 +33,6 @@ public partial class StageManager : Singleton<StageManager>
         base.Awake();
     }
 
-    /// <summary>
-    /// StageRouteManager에서 호출되어 특정 노드의 실행을 시작합니다.
-    /// </summary>
     public void ExecuteNode(StageNodeRuntimeData nodeData)
     {
         if (nodeData == null || nodeData.Definition == null)
@@ -66,14 +61,11 @@ public partial class StageManager : Singleton<StageManager>
 
         nodeCompletionScheduled = true;
         currentNodeData.MarkCompleted();
-        
+
         OnStageFinished?.Invoke();
 
-        // 현재 스테이지 노드의 작업(전투/보상/이벤트)가 끝났으므로, RouteManager를 호출해 다음 노드로 넘깁니다.
         if (StageRouteManager.Instance != null)
-        {
             StageRouteManager.Instance.MoveToNextNode();
-        }
     }
 
     public void StageClear()
@@ -89,199 +81,17 @@ public partial class StageManager : Singleton<StageManager>
     public void GameOver()
     {
         UpdateDebugText("Player Dead. Game Over!");
-        // 패배 처리 등
     }
-
-    #region Node Behaviours (Execution)
 
     public IEnumerator ExecuteAutoAdvanceNode(StageNodeDefinition nodeDefinition, StageNodeRuntimeData nodeData)
     {
         if (nodeDefinition.ShouldFullHealAlliesOnEnter())
-            FullHealLivingAllies();
+            BattleFlowManager.FullHealLivingAllies();
 
         UpdateDebugText(nodeDefinition.ResolveEnterMessage(nodeData));
         yield return new WaitForSeconds(Mathf.Max(0f, nodeDefinition.ResolveAutoAdvanceDelay()));
-        
+
         CompleteCurrentNode();
-    }
-
-    public IEnumerator ExecuteBattleNode(StageNodeDefinition nodeDefinition, StageNodeRuntimeData nodeData)
-    {
-        BattleManager testLogic = BattleManager.Instance;
-        if (testLogic == null)
-        {
-            Debug.LogWarning("[StageManager] BattleManager instance was not found.");
-            CompleteCurrentNode();
-            yield break;
-        }
-
-        UnitData enemyData = nodeDefinition.ResolveEnemyData(this);
-        if (enemyData == null)
-        {
-            Debug.LogWarning($"[StageManager] Enemy data is missing for node [{nodeDefinition.DisplayName}].");
-            CompleteCurrentNode();
-            yield break;
-        }
-
-        ResetAlliesForNextBattle();
-        PrepareAlliesForBattleStart();
-        
-        UpdateDebugText($"Stage {nodeData.StageNumber} - {nodeDefinition.DisplayName}");
-        
-        // 전투 진입
-        testLogic.ChangeEnemy(enemyData, restartBattle: true);
-    }
-
-    #endregion
-
-    #region Rewards Logic
-
-    public RewardPoolData ResolveRewardPool(int stage)
-    {
-        RewardPoolData tablePool = rewardStageTable != null ? rewardStageTable.GetPoolForStage(stage) : null;
-        RewardPoolData resolvedPool = tablePool != null ? tablePool : fallbackRewardPool;
-
-        if (resolvedPool == null)
-            Debug.LogWarning($"[StageManager] No RewardPoolData is assigned for stage {stage}.");
-
-        return resolvedPool;
-    }
-
-    private List<RewardData> GenerateRandomRewardOptions(StageNodeDefinition nodeDefinition, int stage)
-    {
-        RewardPoolData rewardPool = nodeDefinition.ResolveRewardPool(this, stage);
-        List<RewardData> selectedOptions = new List<RewardData>();
-
-        if (rewardPool == null)
-            return selectedOptions;
-
-        List<RewardData> candidateRewards = new List<RewardData>();
-        if (rewardPool.rewards != null)
-        {
-            foreach (RewardData rewardData in rewardPool.rewards)
-            {
-                if (rewardData != null)
-                    candidateRewards.Add(rewardData);
-            }
-        }
-
-        int drawCount = rewardPool.drawCount > 0 ? rewardPool.drawCount : 3;
-        int selectCount = Mathf.Min(drawCount, candidateRewards.Count);
-
-        for (int i = 0; i < selectCount; i++)
-        {
-            int randomIndex = Random.Range(0, candidateRewards.Count);
-            selectedOptions.Add(candidateRewards[randomIndex]);
-            candidateRewards.RemoveAt(randomIndex);
-        }
-
-        return selectedOptions;
-    }
-
-    private RewardApplicationResult CanApplyReward(RewardData rewardData)
-    {
-        if (rewardData == null)
-            return RewardApplicationResult.Failure("Reward data is missing.");
-
-        if (rewardData.rewardType == RewardType.ResourcePlaceholder)
-            return RewardApplicationResult.Success();
-
-        List<Unit> allies = GetAliveAllies();
-        if (allies.Count == 0)
-            return RewardApplicationResult.Failure("No living allies available.");
-
-        return RewardApplicationResult.Success();
-    }
-
-    private RewardApplicationResult ApplyReward(RewardData rewardData)
-    {
-        RewardApplicationResult validation = CanApplyReward(rewardData);
-        if (!validation.CanApply)
-            return validation;
-
-        List<Unit> allies = GetAliveAllies();
-
-        switch (rewardData.rewardType)
-        {
-            case RewardType.IncreaseMaxHpAll:
-                foreach (Unit ally in allies) ally.IncreaseMaxHp(rewardData.amount);
-                break;
-            case RewardType.IncreaseAttackAll:
-                foreach (Unit ally in allies) ally.IncreaseAttackPower(rewardData.amount);
-                break;
-            case RewardType.IncreaseDefenseAll:
-                foreach (Unit ally in allies) ally.IncreaseDefensePower(rewardData.amount);
-                break;
-            case RewardType.IncreaseSpeedAll:
-                foreach (Unit ally in allies) ally.IncreaseSpeed(rewardData.amount);
-                break;
-            case RewardType.RandomAllyBonus:
-                Unit randomAlly = allies[Random.Range(0, allies.Count)];
-                randomAlly.IncreaseAttackPower(rewardData.amount);
-                randomAlly.Heal(rewardData.secondaryAmount);
-                break;
-            case RewardType.NextBattleShieldAll:
-                foreach (Unit ally in allies) ally.AddPendingBattleShield(rewardData.amount);
-                break;
-            case RewardType.ResourcePlaceholder:
-                break;
-        }
-
-        Debug.Log($"[StageManager] Reward applied: {rewardData.DisplayTitle}");
-        UpdateDebugText($"{rewardData.DisplayTitle} applied!");
-        return RewardApplicationResult.Success($"{rewardData.DisplayTitle} applied.");
-    }
-
-    #endregion
-
-    #region Battle/Ally Helpers
-
-    public void FullHealLivingAllies()
-    {
-        foreach (Unit ally in GetAliveAllies())
-            ally.FullHeal();
-    }
-
-    public void ResetAlliesForNextBattle()
-    {
-        BattleManager testLogic = BattleManager.Instance;
-        if (testLogic == null || testLogic.field == null || testLogic.field.allies == null)
-            return;
-
-        foreach (Unit ally in testLogic.field.allies)
-        {
-            if (ally != null && !ally.isDead)
-                ally.ResetCombatStateForNewBattle();
-        }
-    }
-
-    public void PrepareAlliesForBattleStart()
-    {
-        BattleManager testLogic = BattleManager.Instance;
-        if (testLogic == null || testLogic.field == null || testLogic.field.allies == null)
-            return;
-
-        foreach (Unit ally in testLogic.field.allies) // ally를 순회
-        {
-            if (ally != null && !ally.isDead)
-                ally.ApplyPendingBattleStartEffects();
-        }
-    }
-
-    private List<Unit> GetAliveAllies()
-    {
-        List<Unit> allies = new List<Unit>();
-        BattleManager testLogic = BattleManager.Instance;
-        if (testLogic == null || testLogic.field == null || testLogic.field.allies == null)
-            return allies;
-
-        foreach (Unit ally in testLogic.field.allies)
-        {
-            if (ally != null && !ally.isDead)
-                allies.Add(ally);
-        }
-
-        return allies;
     }
 
     public void UpdateDebugText(string message)
@@ -289,6 +99,4 @@ public partial class StageManager : Singleton<StageManager>
         if (BattleManager.Instance != null)
             BattleManager.Instance.UpdateDebugText(message);
     }
-
-    #endregion
 }

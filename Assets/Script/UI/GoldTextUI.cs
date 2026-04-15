@@ -2,6 +2,7 @@ using TMPro;
 using UnityEngine;
 
 [DisallowMultipleComponent]
+[ExecuteAlways]
 public class GoldTextUI : MonoBehaviour
 {
     [SerializeField] private TMP_Text targetText;
@@ -11,8 +12,7 @@ public class GoldTextUI : MonoBehaviour
 
     private void Awake()
     {
-        if (targetText == null)
-            targetText = GetComponent<TMP_Text>();
+        ResolveTargetText();
     }
 
     private void OnEnable()
@@ -71,9 +71,17 @@ public class GoldTextUI : MonoBehaviour
 
     private void UpdateText(int gold)
     {
+        ResolveTargetText();
+
         if (targetText == null)
             return;
 
         targetText.text = string.Format(format, gold);
+    }
+
+    private void ResolveTargetText()
+    {
+        if (targetText == null)
+            targetText = GetComponent<TMP_Text>();
     }
 }
