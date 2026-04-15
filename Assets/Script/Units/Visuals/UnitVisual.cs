@@ -53,34 +53,18 @@ public class UnitVisual : MonoBehaviour
     }
 
     /// <summary>
-    /// 유닛 및 배틀 매니저 이벤트 구독. 내부 상태 독립 판단.
+    /// 비주얼 상태 변경은 BattleManager.PlayTurnVisuals에서 직접 SetState()를 호출하여 제어합니다.
+    /// Unit의 On~ 이벤트(OnAttack, OnHit, OnDefend 등)는 내부 로직용이므로 구독하지 않습니다.
     /// </summary>
     protected virtual void SubscribeEvents()
     {
-        if (attachedUnit == null) return;
-        attachedUnit.OnAttack += HandleAttack;
-        attachedUnit.OnHit += HandleHit;
-        attachedUnit.OnDefend += HandleDefend;
-
-        if (BattleManager.Instance != null)
-        {
-            BattleManager.Instance.OnTurnStarted += HandleTurnStateChange;
-            BattleManager.Instance.OnTurnEnded += HandleTurnStateChange;
-        }
+        // 비주얼 구동은 외부(BattleManager.PlayTurnVisuals)에서 SetState() 직접 호출로 처리됩니다.
+        // 이벤트 구독이 필요한 하위 비주얼 클래스에서 override하여 사용합니다.
     }
 
     protected virtual void UnsubscribeEvents()
     {
-        if (attachedUnit == null) return;
-        attachedUnit.OnAttack -= HandleAttack;
-        attachedUnit.OnHit -= HandleHit;
-        attachedUnit.OnDefend -= HandleDefend;
-
-        if (BattleManager.Instance != null)
-        {
-            BattleManager.Instance.OnTurnStarted -= HandleTurnStateChange;
-            BattleManager.Instance.OnTurnEnded -= HandleTurnStateChange;
-        }
+        // SubscribeEvents에서 구독한 것이 없으므로 해제할 것이 없습니다.
     }
 
     // --- 각 관측 시점마다의 상태 변경 핸들러 ---
@@ -100,7 +84,7 @@ public class UnitVisual : MonoBehaviour
     /// 상태 전파 및 알맞은 스프라이트 적용 허브.
     /// 기존 Idle 코루틴 중지, 크기(스케일) 초기화 후 데이터 내 스프라이트 랜덤 출력.
     /// </summary>
-    protected virtual void SetState(UnitVisualState state)
+    public virtual void SetState(UnitVisualState state)
     {
         if (idleCoroutine != null)
         {

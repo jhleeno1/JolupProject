@@ -103,7 +103,8 @@ public class BattleManager : Singleton<BattleManager>
         // 전투 재시작 옵션이 활성화된 경우
         if (restartBattle)
         {
-            StartBattle();
+            StopAllCoroutines(); // 진행 중이던 기존 전투 코루틴 정지
+            StartCoroutine(BattleLoop());
         }
     }
     #endregion
@@ -161,56 +162,38 @@ public class BattleManager : Singleton<BattleManager>
         EnemyTurn
     }
 
-    public enum StepType
-    {
-        NormalClash,
-        Exhausted,
-        DefenderDead,
-        FlowDepleted,
-        Wait
-    }
-
-    public class CombatStep
-    {
-        public StepType type;
-        public ActionInstance atkInstance;
-        public ActionInstance defInstance;
-        
-        public int finalDamage;
-        public int flowDamage;
-        public int atkFatigueConsumed;
-        public int defFatigueConsumed;
-        
-        public bool attackSucceeds;
-        public bool defenseSucceeds;
-        public bool isDraw;
-
-        public float delayAfter = 0.5f;
-        public string mainLogText;
-        public List<string> debugLogs = new List<string>();
-    }
-
     public BattleField field = new BattleField();
+    
+    // 현재 누구의 턴인지 관리하는 전역 변수
     public TurnState currentTurnState = TurnState.None;
-
-    private Unit activeUnit;
-    private Unit targetUnit;
     private bool isPlayerActionConfirmed = false;
 
-    private Queue<CombatStep> playbackQueue = new Queue<CombatStep>();
+    // 비주얼 재생 전담 매니저 (인스펙터에서 할당)
+    [SerializeField] private BattleVisualManager battleVisualManager;
 
-    public void StartBattle()
+    /// <summary>
+    /// 외부(UI 등)에서 BattleVisualManager의 이벤트에 접근할 때 사용합니다.
+    /// </summary>
+    public BattleVisualManager VisualManager => battleVisualManager;
+
+    // 전투 진행이 가능한 상태인지(아군과 적군이 모두 존재하는지) 확인하는 함수
+    private bool CanProceedBattle()
     {
-        Debug.Log("===== 전투 시작 =====");
-        OnBattleStarted?.Invoke();
-        StopAllCoroutines();
-        StartCoroutine(BattleLoop());
+        List<Unit> aliveUnits = field.GetAllAliveUnits();
+        bool hasAlly = aliveUnits.Exists(u => field.allies.Contains(u));
+        bool hasEnemy = aliveUnits.Exists(u => field.enemies.Contains(u));
+        return hasAlly && hasEnemy;
     }
 
-    private IEnumerator BattleLoop()
+    IEnumerator BattleLoop()
     {
+        Debug.Log("===== 전투 시작 =====");
+        // 전투 시작 이벤트 발생
+        OnBattleStarted?.Invoke();
+
         while (true)
         {
+            // 진행 가능한 상태가 아니라면 외부에서 개입(적 스폰 등)이 있을 때까지 대기
             if (!CanProceedBattle())
             {
                 List<Unit> currentAlive = field.GetAllAliveUnits();
@@ -222,27 +205,30 @@ public class BattleManager : Singleton<BattleManager>
                     Debug.Log("적 전멸! 전투 승리!");
                     OnBattleEnded?.Invoke(true, false);
                     if (StageManager.Instance != null) StageManager.Instance.StageClear();
-                    yield break;
+                    break; // 승리했으므로 기존 루프 탈출 (StageManager가 나중에 새 루프를 시작해줌)
                 }
                 else if (!allyAlive && enemyAlive)
                 {
                     Debug.Log("아군 전멸! 전투 패배!");
                     OnBattleEnded?.Invoke(false, true);
                     if (StageManager.Instance != null) StageManager.Instance.GameOver();
-                    yield break;
+                    break; // 패배로 루프 탈출
                 }
                 
+                // 승패가 결정되지 않은 예외 상황에서만 대기
                 yield break;
             }
 
             List<Unit> aliveUnits = field.GetAllAliveUnits();
+
+            // 1. 속도에 따라 먼저 행동할 유닛 정렬 (내림차순)
             aliveUnits.Sort((a, b) => b.speed.CompareTo(a.speed));
 
             foreach (Unit activeUnit in aliveUnits)
             {
                 if (activeUnit.isDead) continue;
-                this.activeUnit = activeUnit;
 
+                // 현재 턴 상태 갱신
                 currentTurnState = activeUnit.unitType == Unit.UnitType.Ally ? TurnState.PlayerTurn : TurnState.EnemyTurn;
 
                 Debug.Log($"\n--- [{activeUnit.unitName}]의 턴 ---");
@@ -250,222 +236,294 @@ public class BattleManager : Singleton<BattleManager>
                 Debug.Log($"턴 시작 상태: {activeUnit.Status}");
                 UpdateDebugText($"[{activeUnit.unitName}] Turn Started");
 
+                // 비주얼: 액티브 유닛 Idle 상태로 설정
+                if (battleVisualManager != null)
+                    battleVisualManager.SetUnitIdle(activeUnit);
+
+                // 턴 시작 이벤트 발생 -> 유닛들이 구독하여 자신의 공격 행동 리스트를 채움
                 OnTurnStarted?.Invoke(activeUnit);
 
-                targetUnit = GetTarget();
-                if (targetUnit == null)
+                // 2. 타겟 설정 (간단히 살아있는 반대 진영 첫 번째 유닛)
+                Unit target = GetTarget();
+                if (target == null) 
                 {
                     OnTurnEnded?.Invoke(activeUnit);
                     continue;
                 }
 
-                Debug.Log($"타겟 설정: {targetUnit.unitName} {targetUnit.Status}");
-                UpdateDebugText($"[{activeUnit.unitName}] targets [{targetUnit.unitName}]");
-                targetUnit.isDefending = true; 
-                OnTargetSelected?.Invoke(targetUnit);
+                Debug.Log($"타겟 설정: {target.unitName} {target.Status}");
+                UpdateDebugText($"[{activeUnit.unitName}] targets [{target.unitName}]");
+                target.isDefending = true;
 
-                yield return WaitForPlayerAction();
+                // 타겟 지정 이벤트 발생 -> 타겟 유닛이 방어 행동 리스트를 채움
+                OnTargetSelected?.Invoke(target);
 
-                ProcessTurnLogic();
-                
-                yield return PlayVisualsCoroutine();
+                // UI 생성, 버튼 이벤트 등록 및 사용자 입력을 대기하는 로직을 분리된 코루틴으로 위임
+                yield return WaitForPlayerAction(activeUnit, target);
 
-                if (targetUnit != null) targetUnit.isDefending = false;
+                // ======================================
+                // [핵심] 비주얼 모드 진입 → 로직 실행 → 비주얼 재생
+                // ======================================
+                // 로직 실행 전에 UI에 비주얼 모드 진입을 알림
+                // (OnStatusChanged로 UI가 최종값으로 점프하는 것을 방지)
+                if (battleVisualManager != null)
+                    battleVisualManager.NotifyVisualsStarting();
+
+                TurnResult result = ExecuteTurnLogic(activeUnit, target);
+
+                // 비주얼 순차 재생 (코루틴) — 끝에서 OnVisualsEnded 자동 발행
+                if (battleVisualManager != null)
+                    yield return battleVisualManager.PlayTurnVisuals(result);
+
+                // 턴 종료 처리
+                if (target != null) target.isDefending = false;
+
+                // 비주얼: 턴 종료 후 Idle 복귀
+                if (battleVisualManager != null)
+                {
+                    battleVisualManager.SetUnitIdle(activeUnit);
+                    battleVisualManager.SetUnitIdle(target);
+                }
+
                 Debug.Log($"--- [{activeUnit.unitName}] 턴 종료 --- {activeUnit.Status}\n");
                 UpdateDebugText($"[{activeUnit.unitName}] Turn Ended");
                 OnTurnEnded?.Invoke(activeUnit);
+                yield return null;
             }
         }
     }
 
-    private IEnumerator PlayVisualsCoroutine()
+    #region Turn Logic (void — 즉시 실행, yield 없음)
+
+    /// <summary>
+    /// 턴의 모든 공방 로직을 즉시(void) 실행하여 TurnResult에 기록합니다.
+    /// yield가 없으므로 턴 중간에 외부 간섭이 발생하지 않습니다.
+    /// On~ 이벤트(TriggerAttack, TriggerDefend 등)는 내부 로직 효과 발동을 위해 이 단계에서 호출됩니다.
+    /// </summary>
+    TurnResult ExecuteTurnLogic(Unit activeUnit, Unit target)
     {
-        while (playbackQueue.Count > 0)
+        TurnResult result = new TurnResult();
+        result.activeUnit = activeUnit;
+        result.targetUnit = target;
+
+        // 각 VisualEvent 생성 직후 호출하여 해당 시점의 유닛 상태를 스냅샷으로 기록
+        void SnapshotUnits(VisualEvent evt)
         {
-            CombatStep step = playbackQueue.Dequeue();
-            
-            // 로그 출력
-            foreach (string log in step.debugLogs) Debug.Log(log);
-            if (!string.IsNullOrEmpty(step.mainLogText)) UpdateDebugText(step.mainLogText);
-
-            // 단계 분기 처리
-            if (step.type == StepType.DefenderDead || step.type == StepType.Exhausted || step.type == StepType.FlowDepleted)
+            if (activeUnit != null)
             {
-                yield return new WaitForSeconds(step.delayAfter);
-                continue;
+                evt.sourceHp = activeUnit.currentHp;
+                evt.sourceFatigue = activeUnit.currentFatigue;
+                evt.sourceFlow = activeUnit.currentFlow;
+                evt.sourceShield = activeUnit.currentShield;
             }
-
-            // 정상 교전(NormalClash)의 경우 데이터 적용 및 시각화 즉시 실행
-            if (step.atkInstance != null)
+            if (target != null)
             {
-                step.atkInstance.isExecuted = true;
-                activeUnit.currentFatigue -= step.atkFatigueConsumed;
-                activeUnit.TriggerAttack();
+                evt.targetHp = target.currentHp;
+                evt.targetFatigue = target.currentFatigue;
+                evt.targetFlow = target.currentFlow;
+                evt.targetShield = target.currentShield;
             }
-
-            if (step.defInstance != null)
-            {
-                step.defInstance.isExecuted = true;
-                targetUnit.currentFatigue -= step.defFatigueConsumed;
-            }
-
-            if (step.attackSucceeds)
-            {
-                targetUnit.TriggerDefend(); // 우선 방어 모션 취한 뒤 피격될 수도 있음(또는 즉시 피격)
-                targetUnit.TakeDamage(step.finalDamage);
-            }
-            else if (step.defenseSucceeds)
-            {
-                targetUnit.TriggerDefend();
-                activeUnit.currentFlow -= step.flowDamage;
-            }
-            else
-            {
-                targetUnit.TriggerDefend();
-            }
-
-            // 액션 처리가 끝난 직후 이벤트 전파
-            if (step.atkInstance != null)
-            {
-                OnActionExecuted?.Invoke(activeUnit, targetUnit, step.atkInstance);
-            }
-
-            yield return new WaitForSeconds(step.delayAfter); // 다음 스텝까지의 딜레이
         }
-    }
-
-    private void ProcessTurnLogic()
-    {
-        playbackQueue.Clear();
-
-        // 현재 상태 복사 (연산용)
-        int simAttackerFatigue = activeUnit.currentFatigue;
-        int simAttackerFlow = activeUnit.currentFlow;
-        int simDefenderFatigue = targetUnit.currentFatigue;
-        int simTargetHp = targetUnit.currentHp;
-        int simTargetShield = targetUnit.currentShield;
 
         int actionIndex = 0;
 
+        // 예정된 공격 행동 목록 순차적 실행
         while (actionIndex < activeUnit.plannedAttackActions.Count)
         {
-            CombatStep step = new CombatStep { type = StepType.NormalClash };
-
-            if (simTargetHp <= 0)
+            if (target.isDead)
             {
-                step.type = StepType.DefenderDead;
-                step.debugLogs.Add($"타겟이 사망하여 턴을 종료합니다.");
-                step.mainLogText = $"[{targetUnit.unitName}] is Dead! Turn Ends.";
-                playbackQueue.Enqueue(step);
+                Debug.Log($"타겟이 사망하여 턴을 종료합니다. {activeUnit.Status}");
+                var evtDead = new VisualEvent(VisualEventType.TargetDead,
+                    $"[{target.unitName}] is Dead! Turn Ends.")
+                {
+                    sourceUnit = activeUnit,
+                    targetUnit = target
+                };
+                SnapshotUnits(evtDead);
+                result.events.Add(evtDead);
                 break;
             }
 
             ActionInstance atkInstance = activeUnit.plannedAttackActions[actionIndex];
-            
-            // 주의: TriggerOnExecuted는 현재 연산 페이즈에서 직접 호출해버리면 버프/상태 업데이트가 즉시 반영됨.
+            // 실행 시점 효과 발동
             atkInstance.TriggerOnExecuted(activeUnit, actionIndex);
-
-            if (simAttackerFatigue < atkInstance.currentCost)
+            
+            // 피로도 체크
+            if (activeUnit.currentFatigue < atkInstance.currentCost)
             {
-                step.type = StepType.Exhausted;
-                step.debugLogs.Add($"피로도가 부족하여 더 이상 행동할 수 없습니다.");
-                step.mainLogText = $"[{activeUnit.unitName}] is exhausted! Turn Ends.";
-                playbackQueue.Enqueue(step);
+                Debug.Log($"피로도가 부족하여 더 이상 행동할 수 없습니다. {activeUnit.Status}");
+                var evtExhausted = new VisualEvent(VisualEventType.FatigueExhausted,
+                    $"[{activeUnit.unitName}] is exhausted! Turn Ends.")
+                {
+                    sourceUnit = activeUnit
+                };
+                SnapshotUnits(evtExhausted);
+                result.events.Add(evtExhausted);
                 break;
             }
 
-            simAttackerFatigue -= atkInstance.currentCost;
-            step.atkInstance = atkInstance;
-            step.atkFatigueConsumed = atkInstance.currentCost;
-            
-            step.debugLogs.Add($"{activeUnit.unitName}의 공격 시도! (공격 값: {atkInstance.currentValue}, 소모 피로도: {atkInstance.currentCost})");
-            step.mainLogText = $"[{activeUnit.unitName}] Attacks! (Value: {atkInstance.currentValue})";
+            atkInstance.isExecuted = true;
+            activeUnit.currentFatigue -= atkInstance.currentCost;
+            Debug.Log($"{activeUnit.unitName}의 공격 시도! (공격 값: {atkInstance.currentValue}, 소모 피로도: {atkInstance.currentCost}) {activeUnit.Status}");
+            // 내부 로직 이벤트 발생 (공격 시 발동되는 효과용)
+            activeUnit.TriggerAttack();
 
-            ActionInstance defInstance = null;
-            if (actionIndex < targetUnit.plannedDefenseActions.Count)
+            var evtAttack = new VisualEvent(VisualEventType.Attack,
+                $"[{activeUnit.unitName}] Attacks! (Value: {atkInstance.currentValue})")
             {
-                ActionInstance plannedDef = targetUnit.plannedDefenseActions[actionIndex];
-                plannedDef.TriggerOnExecuted(targetUnit, actionIndex);
+                sourceUnit = activeUnit,
+                targetUnit = target,
+                actionInstance = atkInstance,
+                value = atkInstance.currentValue
+            };
+            SnapshotUnits(evtAttack);
+            result.events.Add(evtAttack);
 
-                if (simDefenderFatigue >= plannedDef.currentCost)
+            // 타겟의 수비 행동 가져오기
+            ActionInstance defInstance = null;
+            if (actionIndex < target.plannedDefenseActions.Count)
+            {
+                ActionInstance plannedDef = target.plannedDefenseActions[actionIndex];
+                plannedDef.TriggerOnExecuted(target, actionIndex); // 수비 행동 실행 시 효과 발동
+                if (target.currentFatigue >= plannedDef.currentCost)
                 {
-                    simDefenderFatigue -= plannedDef.currentCost;
+                    plannedDef.isExecuted = true;
+                    target.currentFatigue -= plannedDef.currentCost;
                     defInstance = plannedDef;
-                    step.defInstance = defInstance;
-                    step.defFatigueConsumed = plannedDef.currentCost;
                 }
                 else
                 {
-                    step.debugLogs.Add($"{targetUnit.unitName}은(는) 피로도가 부족하여 수비 행동을 할 수 없습니다!");
+                    Debug.Log($"{target.unitName}은(는) 피로도가 부족하여 수비 행동을 할 수 없습니다! {target.Status}");
                 }
             }
 
+            // 공방 처리
             int defValue = 0;
             if (defInstance != null && defInstance.baseAction.type == ActionType.Defend)
             {
                 defValue = defInstance.currentValue;
-                step.debugLogs.Add($"{targetUnit.unitName}의 수비! (수비 값: {defValue}, 소모 피로도: {defInstance.currentCost})");
+                Debug.Log($"{target.unitName}의 수비! (수비 값: {defValue}, 소모 피로도: {defInstance.currentCost}) {target.Status}");
+                // 내부 로직 이벤트 발생 (방어 시 발동되는 효과용)
+                target.TriggerDefend();
+
+                var evtDefend = new VisualEvent(VisualEventType.Defend,
+                    $"[{target.unitName}] Defends! (Value: {defValue})")
+                {
+                    sourceUnit = target,
+                    targetUnit = activeUnit,
+                    actionInstance = defInstance,
+                    value = defValue
+                };
+                SnapshotUnits(evtDefend);
+                result.events.Add(evtDefend);
             }
-            else if (defInstance == null && actionIndex >= targetUnit.plannedDefenseActions.Count)
+            else if (defInstance == null && actionIndex >= target.plannedDefenseActions.Count)
             {
-                step.debugLogs.Add($"{targetUnit.unitName}은(는) 수비 행동이 없습니다!");
+                Debug.Log($"{target.unitName}은(는) 수비 행동이 없습니다!");
+                var evtNoDef = new VisualEvent(VisualEventType.NoDefense,
+                    $"[{target.unitName}] has no defense left!")
+                {
+                    sourceUnit = target
+                };
+                SnapshotUnits(evtNoDef);
+                result.events.Add(evtNoDef);
             }
 
-            // 데미지 판정
             if (atkInstance.currentValue > defValue)
             {
-                step.attackSucceeds = true;
+                // 공격 성공: 수비 값을 뺀 만큼 데미지 적용
                 int finalDamage = atkInstance.currentValue - defValue;
-                step.finalDamage = finalDamage;
-                step.debugLogs.Add($"공격이 수비를 뚫었습니다! ({atkInstance.currentValue} > {defValue}) 예상 피해: {finalDamage}");
-                
-                // 임시 체력 깎기
-                int damageAfterShield = Mathf.Max(0, finalDamage - simTargetShield);
-                simTargetShield = Mathf.Max(0, simTargetShield - finalDamage);
-                simTargetHp -= damageAfterShield;
+                Debug.Log($"공격이 수비를 뚫었습니다! ({atkInstance.currentValue} > {defValue}) 예상 피해: {finalDamage}");
+                target.TakeDamage(finalDamage);
+
+                var evtDmg = new VisualEvent(VisualEventType.DamageDealt,
+                    $"Attack succeeds! [{target.unitName}] takes {finalDamage} damage.")
+                {
+                    sourceUnit = activeUnit,
+                    targetUnit = target,
+                    value = finalDamage,
+                    atkValue = atkInstance.currentValue,
+                    defValue = defValue
+                };
+                SnapshotUnits(evtDmg);
+                result.events.Add(evtDmg);
             }
             else if (defValue > atkInstance.currentValue)
             {
-                step.defenseSucceeds = true;
+                // 수비 성공: 공식에 따라 공격자의 흐름 차감
                 int sum = defValue + atkInstance.currentValue;
                 if (sum > 0)
                 {
                     int flowDamage = (defValue - atkInstance.currentValue) * 100 / sum;
-                    simAttackerFlow -= flowDamage;
-                    step.flowDamage = flowDamage;
-                    step.debugLogs.Add($"수비 성공! 수비 값이 공격 값보다 높아 {activeUnit.unitName}의 흐름이 {flowDamage}만큼 차감되었습니다!");
+                    activeUnit.currentFlow -= flowDamage;
+                    Debug.Log($"수비 성공! 수비 값이 공격 값보다 높아 {activeUnit.unitName}의 흐름이 {flowDamage}만큼 차감되었습니다! {activeUnit.Status}");
+
+                    var evtFlow = new VisualEvent(VisualEventType.FlowLost,
+                        $"Defense succeeds! [{activeUnit.unitName}] loses {flowDamage} Flow.")
+                    {
+                        sourceUnit = activeUnit,
+                        targetUnit = target,
+                        value = flowDamage
+                    };
+                    SnapshotUnits(evtFlow);
+                    result.events.Add(evtFlow);
                 }
             }
             else
             {
-                step.isDraw = true;
-                step.debugLogs.Add($"공격과 수비가 팽팽하게 맞섰습니다! ({atkInstance.currentValue} == {defValue}) 데미지 및 흐름 차감 없음.");
+                // 무승부 (공격자는 이전에 실행된 공격 모션을 유지 중)
+                // 내부 로직 이벤트 (무승부 시 방어 로직 효과)
+                target.TriggerDefend();
+                Debug.Log($"공격과 수비가 팽팽하게 맞섰습니다! ({atkInstance.currentValue} == {defValue}) 데미지 및 흐름 차감 없음.");
+
+                var evtDraw = new VisualEvent(VisualEventType.Draw,
+                    $"Draw! No damage or Flow lost.")
+                {
+                    sourceUnit = activeUnit,
+                    targetUnit = target,
+                    atkValue = atkInstance.currentValue,
+                    defValue = defValue
+                };
+                SnapshotUnits(evtDraw);
+                result.events.Add(evtDraw);
             }
 
-            playbackQueue.Enqueue(step);
+            // 액션 처리가 끝난 직후 이벤트 발생 (공격 후 발동되는 유물 등을 위함)
+            OnActionExecuted?.Invoke(activeUnit, target, atkInstance);
 
-            if (simAttackerFlow <= 0)
+            Debug.Log($"[공방 후 상태] {activeUnit.unitName}: {activeUnit.Status} / {target.unitName}: {target.Status}");
+
+            // 흐름이 0 이하로 떨어지면 남은 피로도와 상관없이 턴 종료
+            if (activeUnit.currentFlow <= 0)
             {
-                CombatStep exhaustStep = new CombatStep { type = StepType.FlowDepleted };
-                exhaustStep.debugLogs.Add($"흐름이 0 이하로 떨어져 공격 턴이 강제 종료됩니다!");
-                exhaustStep.mainLogText = $"[{activeUnit.unitName}] Flow depleted! Turn Ends.";
-                playbackQueue.Enqueue(exhaustStep);
+                Debug.Log($"흐름이 0 이하로 떨어져 공격 턴이 강제 종료됩니다! {activeUnit.Status}");
+                var evtFlowDep = new VisualEvent(VisualEventType.FlowDepleted,
+                    $"[{activeUnit.unitName}] Flow depleted! Turn Ends.")
+                {
+                    sourceUnit = activeUnit
+                };
+                SnapshotUnits(evtFlowDep);
+                result.events.Add(evtFlowDep);
                 break;
             }
 
+            // 공방 사이클 종료 마커 (비주얼 딜레이용)
+            var evtCycle = new VisualEvent(VisualEventType.ActionCycleEnd);
+            SnapshotUnits(evtCycle);
+            result.events.Add(evtCycle);
+
             actionIndex++;
         }
+
+        return result;
     }
 
-    private bool CanProceedBattle()
-    {
-        List<Unit> aliveUnits = field.GetAllAliveUnits();
-        bool hasAlly = aliveUnits.Exists(u => field.allies.Contains(u));
-        bool hasEnemy = aliveUnits.Exists(u => field.enemies.Contains(u));
-        return hasAlly && hasEnemy;
-    }
+    #endregion
 
-    private Unit GetTarget()
+
+
+    // 타겟을 찾는 헬퍼 함수
+    Unit GetTarget()
     {
         List<Unit> targetList = currentTurnState == TurnState.PlayerTurn ? field.enemies : field.allies;
         foreach (Unit u in targetList)
@@ -475,29 +533,39 @@ public class BattleManager : Singleton<BattleManager>
         return null;
     }
 
+    // 외부(UI 등)에서 플레이어 행동 장착이 끝났음을 알릴 때 호출하는 함수
     public void ConfirmPlayerAction()
     {
         isPlayerActionConfirmed = true;
     }
 
-    private IEnumerator WaitForPlayerAction()
+    // 플레이어의 행동 장착(입력 대기) 및 UI 처리를 담당하는 캡슐화된 코루틴
+    IEnumerator WaitForPlayerAction(Unit activeUnit, Unit target)
     {
-        if (currentTurnState != TurnState.PlayerTurn && targetUnit.unitType != Unit.UnitType.Ally)
+        // 아군(플레이어)이 관여하지 않는 턴이면 입력 대기 없이 바로 종료
+        if (currentTurnState != TurnState.PlayerTurn && target.unitType != Unit.UnitType.Ally)
             yield break;
 
-        Unit playerUnit = currentTurnState == TurnState.PlayerTurn ? activeUnit : targetUnit;
-        Unit enemyUnit = currentTurnState == TurnState.PlayerTurn ? targetUnit : activeUnit;
+        Unit playerUnit = currentTurnState == TurnState.PlayerTurn ? activeUnit : target;
+        Unit enemyUnit = currentTurnState == TurnState.PlayerTurn ? target : activeUnit;
         bool isAttackTurn = currentTurnState == TurnState.PlayerTurn;
-
+        
         string actionType = isAttackTurn ? "공격" : "수비";
         Debug.Log($"플레이어 {actionType} 행동 선택 대기 중... (실행 버튼 입력)");
         UpdateDebugText($"Select {actionType} actions, then press Execute");
 
+        // UI 이벤트 구독자가 있다면 대기 (UI가 아예 없으면 자동 스킵)
         if (OnPlayerActionRequest != null)
         {
             isPlayerActionConfirmed = false;
+            
+            // UI 등에 입력 처리를 요청 (Broadcast)
             OnPlayerActionRequest.Invoke(playerUnit, enemyUnit, isAttackTurn);
+            
+            // ConfirmPlayerAction()이 호출될 때까지 대기
             yield return new WaitUntil(() => isPlayerActionConfirmed);
+            
+            // 처리 완료 방송
             OnPlayerActionCompleted?.Invoke();
         }
         else
