@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 
 public class RunShopStateRepository : Singleton<RunShopStateRepository>
@@ -41,6 +42,27 @@ public class RunShopStateRepository : Singleton<RunShopStateRepository>
         }
 
         state = null;
+        return false;
+    }
+
+    public bool HasOfferAppearedThisRun(string offerId)
+    {
+        if (string.IsNullOrWhiteSpace(offerId))
+            return false;
+
+        for (int i = 0; i < shopStates.Count; i++)
+        {
+            ShopNodeState current = shopStates[i];
+            if (current == null)
+                continue;
+
+            for (int j = 0; j < current.rolledOfferIds.Count; j++)
+            {
+                if (string.Equals(current.rolledOfferIds[j], offerId, StringComparison.Ordinal))
+                    return true;
+            }
+        }
+
         return false;
     }
 

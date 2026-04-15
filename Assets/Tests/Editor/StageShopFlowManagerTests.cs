@@ -118,6 +118,45 @@ public class StageShopFlowManagerTests
         Assert.That(shopState.HasPurchased(offer.OfferId), Is.False);
     }
 
+    [Test]
+    public void GetOrInitializeShopState_SkipsOfferMarkedOncePerRunWhenItAlreadyAppeared()
+    {
+        ShopOfferData oncePerRunOffer = CreateOffer("offer-once", 3, 1);
+        oncePerRunOffer.canAppearOncePerRun = true;
+
+        TestShopNodeDefinition previousNodeDefinition = CreateShopNodeDefinition(oncePerRunOffer);
+        StageNodeRuntimeData previousNodeData = new StageNodeRuntimeData(2, previousNodeDefinition);
+        ShopNodeState previousState = shopRepository.GetOrCreateState(previousNodeData.StageNumber, previousNodeData.NodeId, previousNodeDefinition.shopPool);
+        previousState.isVisited = true;
+        previousState.rolledOfferIds.Add(oncePerRunOffer.OfferId);
+        previousState.SetRemainingStock(oncePerRunOffer.OfferId, oncePerRunOffer.Stock);
+
+        TestShopNodeDefinition nextNodeDefinition = CreateShopNodeDefinition(oncePerRunOffer);
+        StageNodeRuntimeData nextNodeData = new StageNodeRuntimeData(3, nextNodeDefinition);
+
+        StageShopFlowManager flowManager = CreateFlowManager();
+
+        ShopNodeState nextState = flowManager.GetOrInitializeShopState(nextNodeDefinition, nextNodeData, nextNodeDefinition.shopPool);
+
+        Assert.That(nextState.rolledOfferIds, Is.Empty);
+    }
+
+    [Test]
+    public void GetOrInitializeShopState_DoesNotRollZeroWeightOffers()
+    {
+        ShopOfferData zeroWeightOffer = CreateOffer("offer-zero-weight", 3, 1);
+        zeroWeightOffer.weight = 0;
+
+        TestShopNodeDefinition nodeDefinition = CreateShopNodeDefinition(zeroWeightOffer);
+        StageNodeRuntimeData nodeData = new StageNodeRuntimeData(4, nodeDefinition);
+
+        StageShopFlowManager flowManager = CreateFlowManager();
+
+        ShopNodeState shopState = flowManager.GetOrInitializeShopState(nodeDefinition, nodeData, nodeDefinition.shopPool);
+
+        Assert.That(shopState.rolledOfferIds, Is.Empty);
+    }
+
     private StageShopFlowManager CreateFlowManager(
         Func<RewardData, RewardApplicationResult> canApplyReward = null,
         Func<RewardData, RewardApplicationResult> applyReward = null)

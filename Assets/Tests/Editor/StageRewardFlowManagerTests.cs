@@ -1,4 +1,3 @@
-using System;
 using System.Collections;
 using System.Collections.Generic;
 using NUnit.Framework;
@@ -6,7 +5,7 @@ using UnityEngine;
 
 public class StageRewardFlowManagerTests
 {
-    private readonly List<UnityEngine.Object> disposableObjects = new List<UnityEngine.Object>();
+    private readonly List<Object> disposableObjects = new List<Object>();
 
     [TearDown]
     public void TearDown()
@@ -14,7 +13,7 @@ public class StageRewardFlowManagerTests
         for (int i = 0; i < disposableObjects.Count; i++)
         {
             if (disposableObjects[i] != null)
-                UnityEngine.Object.DestroyImmediate(disposableObjects[i]);
+                Object.DestroyImmediate(disposableObjects[i]);
         }
 
         disposableObjects.Clear();
@@ -24,19 +23,12 @@ public class StageRewardFlowManagerTests
     public void TrySelectReward_CompletesSelectionWhenRewardApplies()
     {
         RewardData reward = CreateReward("reward-success", RewardType.ResourcePlaceholder);
-        int applyCallCount = 0;
 
-        StageRewardFlowManager flowManager = CreateFlowManager(
-            applyReward: _ =>
-            {
-                applyCallCount++;
-                return RewardApplicationResult.Success();
-            });
+        StageRewardFlowManager flowManager = CreateFlowManager();
 
         bool selected = flowManager.TrySelectReward(reward);
 
         Assert.That(selected, Is.True);
-        Assert.That(applyCallCount, Is.EqualTo(1));
         Assert.That(flowManager.IsRewardSelectionCompleted, Is.True);
     }
 
@@ -44,19 +36,13 @@ public class StageRewardFlowManagerTests
     public void TrySelectReward_DoesNotCompleteSelectionWhenRewardApplicationFails()
     {
         RewardData reward = CreateReward("reward-blocked", RewardType.IncreaseAttackAll);
-        int applyCallCount = 0;
 
         StageRewardFlowManager flowManager = CreateFlowManager(
-            applyReward: _ =>
-            {
-                applyCallCount++;
-                return RewardApplicationResult.Failure("No living allies available.");
-            });
+            getAliveAllies: () => new List<Unit>());
 
         bool selected = flowManager.TrySelectReward(reward);
 
         Assert.That(selected, Is.False);
-        Assert.That(applyCallCount, Is.EqualTo(1));
         Assert.That(flowManager.IsRewardSelectionCompleted, Is.False);
     }
 
@@ -65,42 +51,102 @@ public class StageRewardFlowManagerTests
     {
         RewardData reward = CreateReward("reward-auto", RewardType.ResourcePlaceholder);
         TestRewardNodeDefinition nodeDefinition = CreateNodeDefinition(fullHealBeforeReward: true);
+        nodeDefinition.rewardPool = CreateRewardPool("reward-auto-pool", reward);
         StageNodeRuntimeData nodeData = new StageNodeRuntimeData(5, nodeDefinition);
 
         bool fullHealCalled = false;
         bool nodeCompleted = false;
-        int applyCallCount = 0;
 
         StageRewardFlowManager flowManager = CreateFlowManager(
-            generateRewardOptions: (_, _) => new List<RewardData> { reward },
             fullHealLivingAllies: () => fullHealCalled = true,
-            applyReward: _ =>
-            {
-                applyCallCount++;
-                return RewardApplicationResult.Success();
-            },
             completeCurrentNode: () => nodeCompleted = true);
 
         DrainCoroutine(flowManager.ExecuteRewardSelectionNode(nodeDefinition, nodeData));
 
         Assert.That(fullHealCalled, Is.True);
-        Assert.That(applyCallCount, Is.EqualTo(1));
         Assert.That(flowManager.IsRewardSelectionCompleted, Is.True);
         Assert.That(nodeCompleted, Is.True);
     }
 
+    [Test]
+    public void ExecuteRewardSelectionNode_AutoAppliesFirstApplicableRewardWhenUiIsUnavailable()
+    {
+        RewardData blockedReward = CreateReward("reward-blocked", RewardType.IncreaseAttackAll);
+        RewardData fallbackReward = CreateReward("reward-fallback", RewardType.ResourcePlaceholder);
+        TestRewardNodeDefinition nodeDefinition = CreateNodeDefinition(fullHealBeforeReward: false);
+        nodeDefinition.rewardPool = CreateRewardPool("reward-fallback-pool", blockedReward, fallbackReward);
+        StageNodeRuntimeData nodeData = new StageNodeRuntimeData(6, nodeDefinition);
+
+        StageRewardFlowManager flowManager = CreateFlowManager(
+            getAliveAllies: () => new List<Unit>());
+
+        DrainCoroutine(flowManager.ExecuteRewardSelectionNode(nodeDefinition, nodeData));
+
+        Assert.That(flowManager.IsRewardSelectionCompleted, Is.True);
+    }
+
+    [Test]
+    public void ResolveRewardPool_UsesFallbackWhenStageTableDoesNotMatch()
+    {
+        RewardPoolData fallbackPool = CreateRewardPool("fallback", CreateReward("fallback-reward", RewardType.ResourcePlaceholder));
+        StageRewardFlowManager flowManager = CreateFlowManager(
+            rewardStageTable: null,
+            fallbackRewardPool: fallbackPool);
+
+        RewardPoolData resolved = flowManager.ResolveRewardPool(99);
+
+        Assert.That(resolved, Is.SameAs(fallbackPool));
+    }
+
+    [Test]
+    public void ApplyReward_IncreaseAttackAllUpdatesOnlyLivingAllies()
+    {
+        Unit aliveAlly = CreateUnit("alive", isDead: false);
+        Unit deadAlly = CreateUnit("dead", isDead: true);
+        RewardData reward = CreateReward("attack-up", RewardType.IncreaseAttackAll);
+        reward.amount = 2;
+
+        StageRewardFlowManager flowManager = CreateFlowManager(
+            getAliveAllies: () => new List<Unit> { aliveAlly });
+
+        RewardApplicationResult result = flowManager.ApplyReward(reward);
+
+        Assert.That(result.CanApply, Is.True);
+        Assert.That(aliveAlly.attackPowerBonus, Is.EqualTo(2));
+        Assert.That(deadAlly.attackPowerBonus, Is.EqualTo(0));
+    }
+
+    [Test]
+    public void CanApplyReward_FailsWhenNoLivingAlliesExist()
+    {
+        RewardData reward = CreateReward("blocked", RewardType.IncreaseDefenseAll);
+        StageRewardFlowManager flowManager = CreateFlowManager(
+            getAliveAllies: () => new List<Unit>());
+
+        RewardApplicationResult result = flowManager.CanApplyReward(reward);
+
+        Assert.That(result.CanApply, Is.False);
+        Assert.That(result.failureReason, Is.EqualTo("No living allies available."));
+    }
+
     private StageRewardFlowManager CreateFlowManager(
-        Func<RewardData, RewardApplicationResult> applyReward = null,
-        Func<StageNodeDefinition, int, List<RewardData>> generateRewardOptions = null,
+        StageManager stageManager = null,
+        RewardStageTable rewardStageTable = null,
+        RewardPoolData fallbackRewardPool = null,
+        System.Func<List<Unit>> getAliveAllies = null,
         System.Action fullHealLivingAllies = null,
+        System.Func<RewardUIManager> resolveRewardUIManager = null,
+        System.Action<string> updateDebugText = null,
         System.Action completeCurrentNode = null)
     {
         return new StageRewardFlowManager(
-            () => null,
-            applyReward ?? (_ => RewardApplicationResult.Success()),
-            generateRewardOptions ?? ((_, _) => new List<RewardData>()),
+            stageManager,
+            rewardStageTable,
+            fallbackRewardPool,
+            getAliveAllies ?? (() => new List<Unit>()),
             fullHealLivingAllies ?? (() => { }),
-            _ => { },
+            resolveRewardUIManager ?? (() => null),
+            updateDebugText ?? (_ => { }),
             completeCurrentNode ?? (() => { }));
     }
 
@@ -111,6 +157,28 @@ public class StageRewardFlowManagerTests
         reward.title = assetName;
         reward.amount = 3;
         return reward;
+    }
+
+    private RewardPoolData CreateRewardPool(string assetName, params RewardData[] rewards)
+    {
+        RewardPoolData rewardPool = CreateScriptable<RewardPoolData>(assetName);
+        rewardPool.rewards.AddRange(rewards);
+        return rewardPool;
+    }
+
+    private Unit CreateUnit(string objectName, bool isDead)
+    {
+        GameObject unitObject = new GameObject(objectName);
+        disposableObjects.Add(unitObject);
+
+        Unit_Player unit = unitObject.AddComponent<Unit_Player>();
+        unit.unitName = objectName;
+        unit.maxHp = 10;
+        unit.currentHp = isDead ? 0 : 10;
+        unit.maxFatigue = 5;
+        unit.currentFatigue = 5;
+        unit.isDead = isDead;
+        return unit;
     }
 
     private TestRewardNodeDefinition CreateNodeDefinition(bool fullHealBeforeReward)
@@ -145,6 +213,12 @@ public class StageRewardFlowManagerTests
         public string popupTitle;
         public string popupMessage;
         public bool fullHealBeforeReward;
+        public RewardPoolData rewardPool;
+
+        public override RewardPoolData ResolveRewardPool(StageManager currentStageManager, int stageNumber)
+        {
+            return rewardPool;
+        }
 
         public override string ResolvePopupTitle()
         {
