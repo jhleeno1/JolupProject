@@ -69,12 +69,12 @@ public class SaveManager : Singleton<SaveManager>
 
         if (RunEconomyManager.Instance != null)
         {
-            data.EconomyData.currentGold = RunEconomyManager.Instance.CurrentGold;
+            data.StageProgressData.EconomyData.currentGold = RunEconomyManager.Instance.CurrentGold;
         }
 
         if (RunShopStateRepository.Instance != null)
         {
-            data.ShopData.shopStates.AddRange(RunShopStateRepository.Instance.ExportStates());
+            data.StageProgressData.ShopData.shopStates.AddRange(RunShopStateRepository.Instance.ExportStates());
         }
 
         // Easy Save 3 저장
