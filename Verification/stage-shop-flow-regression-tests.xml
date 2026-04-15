@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="3" result="Passed" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-04-15 07:49:22Z" end-time="2026-04-15 07:49:23Z" duration="0.1511851">
+  <test-suite type="TestSuite" id="1000" name="My project (1)" fullname="My project (1)" runstate="Runnable" testcasecount="11" result="Passed" start-time="2026-04-15 07:49:22Z" end-time="2026-04-15 07:49:23Z" duration="0.151185" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="EditMode" />
+    </properties>
+    <test-suite type="Assembly" id="1017" name="Assembly-CSharp-Editor.dll" fullname="C:/Users/seong/Capstone/JolupProject/Library/ScriptAssemblies/Assembly-CSharp-Editor.dll" runstate="Runnable" testcasecount="11" result="Passed" start-time="2026-04-15 07:49:22Z" end-time="2026-04-15 07:49:23Z" duration="0.137835" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="1580" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+        <property name="EditorOnly" value="True" />
+      </properties>
+      <test-suite type="TestFixture" id="1013" name="StageShopFlowManagerTests" fullname="StageShopFlowManagerTests" classname="StageShopFlowManagerTests" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-04-15 07:49:22Z" end-time="2026-04-15 07:49:23Z" duration="0.127924" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-case id="1014" name="GetOrInitializeShopState_ReturnsExistingVisitedStateWithoutReroll" fullname="StageShopFlowManagerTests.GetOrInitializeShopState_ReturnsExistingVisitedStateWithoutReroll" methodname="GetOrInitializeShopState_ReturnsExistingVisitedStateWithoutReroll" classname="StageShopFlowManagerTests" runstate="Runnable" seed="517253392" result="Passed" start-time="2026-04-15 07:49:22Z" end-time="2026-04-15 07:49:23Z" duration="0.050379" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1016" name="TryPurchaseShopOffer_RestoresGoldWhenRewardApplicationFailsAfterSpend" fullname="StageShopFlowManagerTests.TryPurchaseShopOffer_RestoresGoldWhenRewardApplicationFailsAfterSpend" methodname="TryPurchaseShopOffer_RestoresGoldWhenRewardApplicationFailsAfterSpend" classname="StageShopFlowManagerTests" runstate="Runnable" seed="1074402703" result="Passed" start-time="2026-04-15 07:49:23Z" end-time="2026-04-15 07:49:23Z" duration="0.013473" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[RunEconomyManager] Spent 4 gold. Current gold: 6
+[RunEconomyManager] Gained 4 gold. Current gold: 10
+[StageManager] Purchase rolled back for [offer-rollback]: apply failed
+]]></output>
+        </test-case>
+        <test-case id="1015" name="TryPurchaseShopOffer_SpendsGoldAndMarksPurchaseWhenRewardApplies" fullname="StageShopFlowManagerTests.TryPurchaseShopOffer_SpendsGoldAndMarksPurchaseWhenRewardApplies" methodname="TryPurchaseShopOffer_SpendsGoldAndMarksPurchaseWhenRewardApplies" classname="StageShopFlowManagerTests" runstate="Runnable" seed="452761066" result="Passed" start-time="2026-04-15 07:49:23Z" end-time="2026-04-15 07:49:23Z" duration="0.007164" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[RunEconomyManager] Spent 4 gold. Current gold: 6
+Saving results to: C:/Users/seong/AppData/LocalLow/DefaultCompany/My project (1)\TestResults.xml
+]]></output>
+        </test-case>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

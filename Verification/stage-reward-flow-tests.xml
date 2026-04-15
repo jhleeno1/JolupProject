@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="3" result="Passed" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-04-15 07:48:48Z" end-time="2026-04-15 07:48:48Z" duration="0.0348447">
+  <test-suite type="TestSuite" id="1000" name="My project (1)" fullname="My project (1)" runstate="Runnable" testcasecount="11" result="Passed" start-time="2026-04-15 07:48:48Z" end-time="2026-04-15 07:48:48Z" duration="0.034845" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="EditMode" />
+    </properties>
+    <test-suite type="Assembly" id="1017" name="Assembly-CSharp-Editor.dll" fullname="C:/Users/seong/Capstone/JolupProject/Library/ScriptAssemblies/Assembly-CSharp-Editor.dll" runstate="Runnable" testcasecount="11" result="Passed" start-time="2026-04-15 07:48:48Z" end-time="2026-04-15 07:48:48Z" duration="0.028868" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="25424" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+        <property name="EditorOnly" value="True" />
+      </properties>
+      <test-suite type="TestFixture" id="1009" name="StageRewardFlowManagerTests" fullname="StageRewardFlowManagerTests" classname="StageRewardFlowManagerTests" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-04-15 07:48:48Z" end-time="2026-04-15 07:48:48Z" duration="0.027849" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-case id="1012" name="ExecuteRewardSelectionNode_AutoAppliesFirstRewardAndCompletesNodeWhenUiIsUnavailable" fullname="StageRewardFlowManagerTests.ExecuteRewardSelectionNode_AutoAppliesFirstRewardAndCompletesNodeWhenUiIsUnavailable" methodname="ExecuteRewardSelectionNode_AutoAppliesFirstRewardAndCompletesNodeWhenUiIsUnavailable" classname="StageRewardFlowManagerTests" runstate="Runnable" seed="215238395" result="Passed" start-time="2026-04-15 07:48:48Z" end-time="2026-04-15 07:48:48Z" duration="0.015316" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[StageManager] Reward UI is not ready, so the first reward will be applied automatically.
+]]></output>
+        </test-case>
+        <test-case id="1010" name="TrySelectReward_CompletesSelectionWhenRewardApplies" fullname="StageRewardFlowManagerTests.TrySelectReward_CompletesSelectionWhenRewardApplies" methodname="TrySelectReward_CompletesSelectionWhenRewardApplies" classname="StageRewardFlowManagerTests" runstate="Runnable" seed="352727590" result="Passed" start-time="2026-04-15 07:48:48Z" end-time="2026-04-15 07:48:48Z" duration="0.000484" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1011" name="TrySelectReward_DoesNotCompleteSelectionWhenRewardApplicationFails" fullname="StageRewardFlowManagerTests.TrySelectReward_DoesNotCompleteSelectionWhenRewardApplicationFails" methodname="TrySelectReward_DoesNotCompleteSelectionWhenRewardApplicationFails" classname="StageRewardFlowManagerTests" runstate="Runnable" seed="310218934" result="Passed" start-time="2026-04-15 07:48:48Z" end-time="2026-04-15 07:48:48Z" duration="0.000701" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[StageManager] Reward could not be applied: No living allies available.
+Saving results to: C:/Users/seong/AppData/LocalLow/DefaultCompany/My project (1)\TestResults.xml
+]]></output>
+        </test-case>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>
