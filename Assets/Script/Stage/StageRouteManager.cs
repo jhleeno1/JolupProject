@@ -8,6 +8,15 @@ public class StageRouteManager : Singleton<StageRouteManager>
     public const int StartStageNumber = 1;
     public const int FinalBossStageNumber = 9;
 
+    /// <summary>
+    /// 현재 설정된 StageRunConfiguration의 최종 스테이지 번호를 반환합니다.
+    /// 미설정 시 기본값(FinalBossStageNumber)을 사용합니다.
+    /// </summary>
+    private int EffectiveFinalStageNumber =>
+        stageRunConfiguration != null && stageRunConfiguration.finalStageNumber >= 2
+            ? stageRunConfiguration.finalStageNumber
+            : FinalBossStageNumber;
+
     [Header("Route Progress")]
     [Min(StartStageNumber)] public int currentStage = StartStageNumber;
 
@@ -42,6 +51,16 @@ public class StageRouteManager : Singleton<StageRouteManager>
     protected override void Awake()
     {
         base.Awake();
+    }
+
+    /// <summary>
+    /// 로비에서 맵을 선택했을 때, 해당 맵의 구성을 주입합니다.
+    /// InitializeNewRun() 호출 전에 실행해야 합니다.
+    /// </summary>
+    public void SetRunConfiguration(StageRunConfiguration config)
+    {
+        stageRunConfiguration = config;
+        Debug.Log($"[StageRouteManager] Run configuration set to: {(config != null ? config.name : "null")}");
     }
 
     public void InitializeNewRun()
@@ -82,15 +101,17 @@ public class StageRouteManager : Singleton<StageRouteManager>
         generatedStageNodes.Clear();
         generatedSeed = useRandomSeed ? System.Environment.TickCount : fixedSeed;
 
+        int finalStage = EffectiveFinalStageNumber;
+
         Random.State previousState = Random.state;
         Random.InitState(generatedSeed);
 
         generatedStageNodes.Add(CreateNodeData(StartStageNumber, ResolveStartNodeDefinition()));
 
-        for (int stageNumber = StartStageNumber + 1; stageNumber < FinalBossStageNumber; stageNumber++)
+        for (int stageNumber = StartStageNumber + 1; stageNumber < finalStage; stageNumber++)
             generatedStageNodes.Add(CreateNodeData(stageNumber, ResolveMiddleNodeDefinition(stageNumber)));
 
-        generatedStageNodes.Add(CreateNodeData(FinalBossStageNumber, ResolveBossNodeDefinition()));
+        generatedStageNodes.Add(CreateNodeData(finalStage, ResolveBossNodeDefinition()));
 
         Random.state = previousState;
         OnStageRouteGenerated?.Invoke(generatedStageNodes);
@@ -138,7 +159,7 @@ public class StageRouteManager : Singleton<StageRouteManager>
         yield return new WaitForSeconds(1.0f);
 
         int nextStage = currentStage + 1;
-        if (nextStage > FinalBossStageNumber)
+        if (nextStage > EffectiveFinalStageNumber)
         {
             Debug.Log("[StageRouteManager] All stages cleared. Route End!");
             yield break;

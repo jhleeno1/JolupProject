@@ -21,17 +21,12 @@ public partial class StageManager : Singleton<StageManager>
     private bool nodeCompletionScheduled;
     private StageNodeRuntimeData currentNodeData;
 
-    public UnitData DefaultBattleEnemyData => stageEnemyData != null ? stageEnemyData : (BattleManager.Instance != null ? BattleManager.Instance.enemyUnit : null);
+    public UnitData DefaultBattleEnemyData => stageEnemyData;
     public UnitData DefaultBossEnemyData => bossEnemyData != null ? bossEnemyData : DefaultBattleEnemyData;
     public StageNodeRuntimeData CurrentNodeData => currentNodeData;
 
     public event System.Action OnStageFinished;
     public event System.Action<StageNodeRuntimeData> OnStageNodeEntered;
-
-    protected override void Awake()
-    {
-        base.Awake();
-    }
 
     public void ExecuteNode(StageNodeRuntimeData nodeData)
     {

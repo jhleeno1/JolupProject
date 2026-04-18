@@ -12,11 +12,12 @@ public class GameInitializer : MonoBehaviour
     [Tooltip("진행 상황 저장 데이터를 기반으로 시작할지 여부를 결정하는 전역 플래그입니다.")]
     public static bool ShouldLoadFromSave = false;
 
-    // Start 함수는 임시 테스트용 진입점입니다. 이후 로비 씬 생성 시 삭제될 수 있습니다.
-    private void Start()
-    {
-        InitializeGame(ShouldLoadFromSave);
-    }
+    [Header("플레이어 유닛")]
+    [Tooltip("게임 시작 시 소환할 아군 유닛 데이터")]
+    [SerializeField] private UnitData allyUnitData;
+
+    // Start()에서의 자동 실행을 제거하였습니다.
+    // 이제 InitializeGame()은 로비(LobbyUIController)에서 맵 선택 시 명시적으로 호출됩니다.
 
     public void InitializeGame(bool loadFromSave)
     {
@@ -28,9 +29,9 @@ public class GameInitializer : MonoBehaviour
         }
 
         // 0. 전투/플레이어 기본 세팅 (새 게임이든 로드든 플레이어 캐릭터는 씬에 존재해야 함)
-        if (BattleManager.Instance != null && BattleManager.Instance.allyUnit != null)
+        if (BattleManager.Instance != null && allyUnitData != null)
         {
-            BattleManager.Instance.SpawnAlly(BattleManager.Instance.allyUnit);
+            BattleManager.Instance.SpawnAlly(allyUnitData);
         }
 
         bool hasSave = loadFromSave && SaveManager.Instance != null && SaveManager.Instance.HasSaveFile();

@@ -14,14 +14,13 @@ public class BattleManager : Singleton<BattleManager>
     #endregion
 
     #region Data & Setup
-    [Header("테스트용 유닛: 이것은 테스트용으로, 그냥 할당해서 쓰는 거")]
-    public UnitData allyUnit;
-    public UnitData enemyUnit;
-
-    [Header("테스트용 프리팹 및 위치 설정")]
+    [Header("유닛 스폰 설정")]
     public GameObject unitPrefab;
     public Transform allyPosition;
     public Transform enemyPosition;
+
+    /// <summary>현재 전투에서 사용 중인 적 유닛 데이터 (ChangeEnemy로 설정됨)</summary>
+    private UnitData currentEnemyData;
 
     // 외부에서 특정 조건(예: 게임 시작 시)에 호출하여 플레이어를 소환합니다.
     public void SpawnAlly(UnitData data)
@@ -92,13 +91,13 @@ public class BattleManager : Singleton<BattleManager>
         field.enemies.Clear();
 
         // 새로운 적 데이터 설정
-        enemyUnit = newEnemyData;
+        currentEnemyData = newEnemyData;
 
         // 새로운 적 스폰
-        SpawnEnemy(enemyUnit);
+        SpawnEnemy(currentEnemyData);
 
-        Debug.Log($"적 유닛이 [{enemyUnit.unitName}](으)로 변경되었습니다.");
-        UpdateDebugText($"Enemy changed to [{enemyUnit.unitName}]");
+        Debug.Log($"적 유닛이 [{currentEnemyData.unitName}](으)로 변경되었습니다.");
+        UpdateDebugText($"Enemy changed to [{currentEnemyData.unitName}]");
 
         // 전투 재시작 옵션이 활성화된 경우
         if (restartBattle)
