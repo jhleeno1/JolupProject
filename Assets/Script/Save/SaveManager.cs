@@ -8,8 +8,24 @@ using Game.Save;
 /// </summary>
 public class SaveManager : Singleton<SaveManager>
 {
-    private const string SAVE_FILE_NAME = "joluprogue_save.es3";
     private const string SAVE_KEY = "SaveData";
+    private const string SAVE_FILE_PREFIX = "save_slot_";
+    private const string SAVE_FILE_EXT = ".es3";
+
+    private int activeSlotIndex = 0;
+    private string ActiveFileName => $"{SAVE_FILE_PREFIX}{activeSlotIndex}{SAVE_FILE_EXT}";
+
+    /// <summary>
+    /// 활성 세이브 슬롯을 변경합니다.
+    /// 현재는 단일 슬롯(0)만 사용하며, 향후 멀티 슬롯 확장 시 타이틀 UI에서 호출합니다.
+    /// </summary>
+    public void SetActiveSlot(int slotIndex)
+    {
+        activeSlotIndex = slotIndex;
+        Debug.Log($"[SaveManager] Active save slot set to: {activeSlotIndex} ({ActiveFileName})");
+    }
+
+    public int ActiveSlotIndex => activeSlotIndex;
 
     protected override void Awake()
     {
@@ -23,7 +39,7 @@ public class SaveManager : Singleton<SaveManager>
     /// </summary>
     public bool HasSaveFile()
     {
-        return ES3.KeyExists(SAVE_KEY, SAVE_FILE_NAME);
+        return ES3.KeyExists(SAVE_KEY, ActiveFileName);
     }
 
     /// <summary>
@@ -78,7 +94,7 @@ public class SaveManager : Singleton<SaveManager>
         }
 
         // Easy Save 3 저장
-        ES3.Save<SaveData>(SAVE_KEY, data, SAVE_FILE_NAME);
+        ES3.Save<SaveData>(SAVE_KEY, data, ActiveFileName);
         
         Debug.Log("[SaveManager] 게임 저장 완료!");
         
@@ -98,7 +114,7 @@ public class SaveManager : Singleton<SaveManager>
         if (HasSaveFile())
         {
             Debug.Log("[SaveManager] 세이브 데이터를 로드합니다...");
-            return ES3.Load<SaveData>(SAVE_KEY, SAVE_FILE_NAME);
+            return ES3.Load<SaveData>(SAVE_KEY, ActiveFileName);
         }
 
         Debug.LogWarning("[SaveManager] 세이브 파일이 존재하지 않습니다!");
@@ -112,7 +128,7 @@ public class SaveManager : Singleton<SaveManager>
     {
         if (HasSaveFile())
         {
-            ES3.DeleteKey(SAVE_KEY, SAVE_FILE_NAME);
+            ES3.DeleteKey(SAVE_KEY, ActiveFileName);
             Debug.Log("[SaveManager] 세이브 파일 삭제 완료!");
         }
     }
