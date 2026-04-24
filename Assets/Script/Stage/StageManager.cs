@@ -18,6 +18,9 @@ public partial class StageManager : Singleton<StageManager>
     [Header("Shop Data")]
     [SerializeField] private ShopPoolData fallbackShopPool;
 
+    [Header("Game Over UI")]
+    [SerializeField] private GameOverUIController gameOverUIController;
+
     private bool nodeCompletionScheduled;
     private StageNodeRuntimeData currentNodeData;
 
@@ -27,6 +30,20 @@ public partial class StageManager : Singleton<StageManager>
 
     public event System.Action OnStageFinished;
     public event System.Action<StageNodeRuntimeData> OnStageNodeEntered;
+
+    private void OnEnable()
+    {
+        StageRouteManager routeManager = FindFirstObjectByType<StageRouteManager>();
+        if (routeManager != null)
+            routeManager.OnRunCleared += HandleRunCleared;
+    }
+
+    private void OnDisable()
+    {
+        StageRouteManager routeManager = FindFirstObjectByType<StageRouteManager>();
+        if (routeManager != null)
+            routeManager.OnRunCleared -= HandleRunCleared;
+    }
 
     public void ExecuteNode(StageNodeRuntimeData nodeData)
     {
@@ -76,6 +93,50 @@ public partial class StageManager : Singleton<StageManager>
     public void GameOver()
     {
         UpdateDebugText("Player Dead. Game Over!");
+
+        if (BattleManager.Instance != null)
+            BattleManager.Instance.StopBattleLoop();
+
+        GameOverUIController ui = gameOverUIController != null
+            ? gameOverUIController
+            : FindFirstObjectByType<GameOverUIController>(FindObjectsInactive.Include);
+
+        if (ui == null)
+            ui = GameOverUIController.CreateRuntimeInstance();
+
+        if (ui != null)
+            ui.Show(this);
+        else
+            Debug.LogWarning("[StageManager] GameOverUIController was not found.");
+    }
+
+    public void ReturnToHubAfterRunEnd()
+    {
+        CleanupRunForHubReturn();
+
+        if (GameStateManager.Instance != null)
+            GameStateManager.Instance.ChangeState(GameState.Lobby);
+    }
+
+    public void RestartCurrentRun()
+    {
+        StageRunConfiguration currentConfig = StageRouteManager.Instance != null
+            ? StageRouteManager.Instance.CurrentRunConfiguration
+            : null;
+
+        CleanupRunForRestart();
+
+        if (StageRouteManager.Instance != null && currentConfig != null)
+            StageRouteManager.Instance.SetRunConfiguration(currentConfig);
+
+        if (GameStateManager.Instance != null)
+            GameStateManager.Instance.ChangeState(GameState.InGame);
+
+        GameInitializer initializer = FindFirstObjectByType<GameInitializer>();
+        if (initializer != null)
+            initializer.InitializeGame(loadFromSave: false);
+        else
+            Debug.LogWarning("[StageManager] GameInitializer was not found for restart.");
     }
 
     public IEnumerator ExecuteAutoAdvanceNode(StageNodeDefinition nodeDefinition, StageNodeRuntimeData nodeData)
@@ -93,5 +154,37 @@ public partial class StageManager : Singleton<StageManager>
     {
         if (BattleManager.Instance != null)
             BattleManager.Instance.UpdateDebugText(message);
+    }
+
+    private void HandleRunCleared()
+    {
+        ReturnToHubAfterRunEnd();
+    }
+
+    private void CleanupRunForHubReturn()
+    {
+        StopAllCoroutines();
+        currentNodeData = null;
+        nodeCompletionScheduled = false;
+
+        if (BattleManager.Instance != null)
+            BattleManager.Instance.ClearBattleField(clearAllies: true);
+
+        if (InventoryManager.Instance != null)
+            InventoryManager.Instance.InitializeNewInventory();
+
+        if (RunEconomyManager.Instance != null)
+            RunEconomyManager.Instance.ResetRun();
+
+        if (RunShopStateRepository.Instance != null)
+            RunShopStateRepository.Instance.ResetRun();
+
+        if (SaveManager.Instance != null)
+            SaveManager.Instance.DeleteSaveGame();
+    }
+
+    private void CleanupRunForRestart()
+    {
+        CleanupRunForHubReturn();
     }
 }

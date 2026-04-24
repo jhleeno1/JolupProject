@@ -29,6 +29,11 @@ public class GameInitializer : MonoBehaviour
         }
 
         // 0. 전투/플레이어 기본 세팅 (새 게임이든 로드든 플레이어 캐릭터는 씬에 존재해야 함)
+        if (!loadFromSave && BattleManager.Instance != null)
+        {
+            BattleManager.Instance.ClearBattleField(clearAllies: true);
+        }
+
         if (BattleManager.Instance != null && allyUnitData != null)
         {
             BattleManager.Instance.SpawnAlly(allyUnitData);

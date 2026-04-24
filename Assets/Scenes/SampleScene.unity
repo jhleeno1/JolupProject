@@ -622,6 +622,7 @@ MonoBehaviour:
   rewardStageTable: {fileID: 11400000, guid: 2c5a76fd18de4cf3926c4aa64075f108, type: 2}
   fallbackRewardPool: {fileID: 11400000, guid: 7a4c4ae96bb34c3aa76e2c3f40b6b707, type: 2}
   fallbackShopPool: {fileID: 11400000, guid: 488b02218f73c464aacbd48178ab07e5, type: 2}
+  gameOverUIController: {fileID: 0}
 --- !u!114 &87317930
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -13419,11 +13420,14 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 70e00a7b4f1353c45a66a59f4ae208a5, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::LobbyUIController
-  mapConfig_Chapter1: {fileID: 11400000, guid: 9e1e26be4c5e3ec468952bc712f9a09b, type: 2}
-  mapConfig_Tutorial: {fileID: 11400000, guid: ae42b9589c4102b4cb9c2b75ab902e59, type: 2}
+  stageRunConfigurations:
+  - {fileID: 11400000, guid: 9e1e26be4c5e3ec468952bc712f9a09b, type: 2}
+  - {fileID: 11400000, guid: ae42b9589c4102b4cb9c2b75ab902e59, type: 2}
   button_Chapter1: {fileID: 120301468}
   button_Tutorial: {fileID: 381819440}
   button_Continue: {fileID: 915366097}
+  stageButtonContainer: {fileID: 0}
+  stageButtonPrefab: {fileID: 0}
 --- !u!4 &1352215318
 Transform:
   m_ObjectHideFlags: 0

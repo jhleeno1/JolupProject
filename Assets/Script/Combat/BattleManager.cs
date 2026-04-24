@@ -80,15 +80,7 @@ public class BattleManager : Singleton<BattleManager>
         }
 
         // 기존 적 유닛 파괴 및 리스트 초기화
-        foreach (Unit enemy in field.enemies)
-        {
-            if (enemy != null && enemy.gameObject != null)
-            {
-                enemy.OnDied -= HandleUnitDied;
-                Destroy(enemy.gameObject);
-            }
-        }
-        field.enemies.Clear();
+        ClearEnemies();
 
         // 새로운 적 데이터 설정
         currentEnemyData = newEnemyData;
@@ -105,6 +97,50 @@ public class BattleManager : Singleton<BattleManager>
             StopAllCoroutines(); // 진행 중이던 기존 전투 코루틴 정지
             StartCoroutine(BattleLoop());
         }
+    }
+
+    public void StopBattleLoop()
+    {
+        StopAllCoroutines();
+        currentTurnState = TurnState.None;
+        isPlayerActionConfirmed = false;
+        OnPlayerActionCompleted?.Invoke();
+    }
+
+    public void ClearEnemies()
+    {
+        foreach (Unit enemy in field.enemies)
+        {
+            if (enemy == null) continue;
+            enemy.OnDied -= HandleUnitDied;
+            if (enemy.gameObject != null)
+                Destroy(enemy.gameObject);
+        }
+
+        field.enemies.Clear();
+    }
+
+    public void ClearAllies()
+    {
+        foreach (Unit ally in field.allies)
+        {
+            if (ally == null) continue;
+            ally.OnDied -= HandleUnitDied;
+            if (ally.gameObject != null)
+                Destroy(ally.gameObject);
+        }
+
+        field.allies.Clear();
+    }
+
+    public void ClearBattleField(bool clearAllies)
+    {
+        StopBattleLoop();
+        ClearEnemies();
+        awardedGoldUnitIds.Clear();
+
+        if (clearAllies)
+            ClearAllies();
     }
     #endregion
 
