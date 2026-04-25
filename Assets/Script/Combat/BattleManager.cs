@@ -118,6 +118,7 @@ public class BattleManager : Singleton<BattleManager>
         }
 
         field.enemies.Clear();
+        currentEnemyData = null;
     }
 
     public void ClearAllies()

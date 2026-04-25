@@ -146,6 +146,17 @@ public class DebugConsole : MonoBehaviour
             }
         }
 
+        GUILayout.Space(10);
+
+        // --- 상태 전환 디버그 ---
+        if (GUILayout.Button("로비로 복귀 (전투 정리 + 상태 전환)", GUILayout.Height(40)))
+        {
+            if (GameStateManager.Instance != null)
+            {
+                GameStateManager.Instance.ReturnToLobby();
+            }
+        }
+
         // 창을 드래그해서 움직일 수 있도록 해줌
         GUI.DragWindow(new Rect(0, 0, 10000, 10000));
     }

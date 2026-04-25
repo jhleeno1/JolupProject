@@ -7,7 +7,6 @@ public class GameOverUIController : MonoBehaviour
     [SerializeField] private Button button_ReturnToHub;
     [SerializeField] private Button button_RestartStage;
 
-    private StageManager stageManager;
     private bool listenersRegistered;
 
     public static GameOverUIController CreateRuntimeInstance()
@@ -62,9 +61,8 @@ public class GameOverUIController : MonoBehaviour
         UnregisterButtonListeners();
     }
 
-    public void Show(StageManager owner)
+    public void Show()
     {
-        stageManager = owner;
         RegisterButtonListeners();
 
         if (panelRoot != null)
@@ -80,13 +78,15 @@ public class GameOverUIController : MonoBehaviour
     private void ReturnToHub()
     {
         Hide();
-        stageManager?.ReturnToHubAfterRunEnd();
+        if (GameStateManager.Instance != null)
+            GameStateManager.Instance.ReturnToLobby();
     }
 
     private void RestartStage()
     {
         Hide();
-        stageManager?.RestartCurrentRun();
+        if (GameStateManager.Instance != null)
+            GameStateManager.Instance.RestartCurrentRun();
     }
 
     private void RegisterButtonListeners()

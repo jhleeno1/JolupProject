@@ -122,7 +122,28 @@ public class SaveManager : Singleton<SaveManager>
     }
 
     /// <summary>
-    /// 디버그용: 세이브 삭제
+    /// 현재 슬롯의 '스테이지 진행 상황(StageProgressData)'만 초기화하여 덮어씁니다.
+    /// 스토리 데이터 등 영구 세이브 영역은 보존됩니다.
+    /// 게임 오버, 허브 복귀, 재시작 시 호출됩니다.
+    /// </summary>
+    public void ClearStageProgress()
+    {
+        if (!HasSaveFile())
+        {
+            Debug.Log("[SaveManager] 세이브 파일이 없으므로 초기화할 진행 상황이 없습니다.");
+            return;
+        }
+
+        SaveData data = ES3.Load<SaveData>(SAVE_KEY, ActiveFileName);
+        data.StageProgressData = new StageProgressSaveData();
+
+        ES3.Save<SaveData>(SAVE_KEY, data, ActiveFileName);
+        Debug.Log("[SaveManager] 스테이지 진행 상황이 초기화되었습니다. (세이브 파일 보존)");
+    }
+
+    /// <summary>
+    /// 디버그 전용: 세이브 파일 전체를 삭제합니다.
+    /// 게임 로직에서 호출하지 마십시오. 유저의 명시적 요청(디버그 콘솔 등)에서만 사용합니다.
     /// </summary>
     public void DeleteSaveGame()
     {

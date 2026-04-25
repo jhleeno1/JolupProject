@@ -105,38 +105,9 @@ public partial class StageManager : Singleton<StageManager>
             ui = GameOverUIController.CreateRuntimeInstance();
 
         if (ui != null)
-            ui.Show(this);
+            ui.Show();
         else
             Debug.LogWarning("[StageManager] GameOverUIController was not found.");
-    }
-
-    public void ReturnToHubAfterRunEnd()
-    {
-        CleanupRunForHubReturn();
-
-        if (GameStateManager.Instance != null)
-            GameStateManager.Instance.ChangeState(GameState.Lobby);
-    }
-
-    public void RestartCurrentRun()
-    {
-        StageRunConfiguration currentConfig = StageRouteManager.Instance != null
-            ? StageRouteManager.Instance.CurrentRunConfiguration
-            : null;
-
-        CleanupRunForRestart();
-
-        if (StageRouteManager.Instance != null && currentConfig != null)
-            StageRouteManager.Instance.SetRunConfiguration(currentConfig);
-
-        if (GameStateManager.Instance != null)
-            GameStateManager.Instance.ChangeState(GameState.InGame);
-
-        GameInitializer initializer = FindFirstObjectByType<GameInitializer>();
-        if (initializer != null)
-            initializer.InitializeGame(loadFromSave: false);
-        else
-            Debug.LogWarning("[StageManager] GameInitializer was not found for restart.");
     }
 
     public IEnumerator ExecuteAutoAdvanceNode(StageNodeDefinition nodeDefinition, StageNodeRuntimeData nodeData)
@@ -158,33 +129,8 @@ public partial class StageManager : Singleton<StageManager>
 
     private void HandleRunCleared()
     {
-        ReturnToHubAfterRunEnd();
-    }
-
-    private void CleanupRunForHubReturn()
-    {
-        StopAllCoroutines();
-        currentNodeData = null;
-        nodeCompletionScheduled = false;
-
-        if (BattleManager.Instance != null)
-            BattleManager.Instance.ClearBattleField(clearAllies: true);
-
-        if (InventoryManager.Instance != null)
-            InventoryManager.Instance.InitializeNewInventory();
-
-        if (RunEconomyManager.Instance != null)
-            RunEconomyManager.Instance.ResetRun();
-
-        if (RunShopStateRepository.Instance != null)
-            RunShopStateRepository.Instance.ResetRun();
-
-        if (SaveManager.Instance != null)
-            SaveManager.Instance.DeleteSaveGame();
-    }
-
-    private void CleanupRunForRestart()
-    {
-        CleanupRunForHubReturn();
+        if (GameStateManager.Instance != null)
+            GameStateManager.Instance.ReturnToLobby();
     }
 }
+
