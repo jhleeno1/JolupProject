@@ -80,4 +80,57 @@ public class GameStateManager : Singleton<GameStateManager>
         OnStateChanged?.Invoke(oldState, newState);
         Debug.Log($"[GameStateManager] State changed: {oldState} → {newState}");
     }
+
+    /// <summary>
+    /// 인게임에서 로비로 복귀합니다.
+    /// 모든 매니저의 런 상태를 정리하고 Lobby 상태로 전환합니다.
+    /// </summary>
+    public void ReturnToLobby()
+    {
+        Debug.Log("[GameStateManager] == 로비로 복귀합니다 ==");
+
+        // 1. 전투 정리 (유닛 파괴, 코루틴 중지)
+        if (BattleManager.Instance != null)
+        {
+            BattleManager.Instance.CleanupBattle();
+        }
+
+        // 2. 스테이지/런 상태 정리
+        if (StageRouteManager.Instance != null)
+        {
+            StageRouteManager.Instance.StopAllCoroutines();
+        }
+
+        if (StageManager.Instance != null)
+        {
+            StageManager.Instance.StopAllCoroutines();
+        }
+
+        // 3. 경제/상점/인벤토리 초기화
+        if (RunEconomyManager.Instance != null)
+        {
+            RunEconomyManager.Instance.ResetRun();
+        }
+
+        if (RunShopStateRepository.Instance != null)
+        {
+            RunShopStateRepository.Instance.ResetRun();
+        }
+
+        if (InventoryManager.Instance != null)
+        {
+            InventoryManager.Instance.ClearInventory();
+        }
+
+        // 4. UI 정리
+        if (BattleUIManager.Instance != null)
+        {
+            BattleUIManager.Instance.ClearDeckUI();
+        }
+
+        // 5. 로비 상태로 전환
+        ChangeState(GameState.Lobby);
+
+        Debug.Log("[GameStateManager] 로비 복귀 완료.");
+    }
 }

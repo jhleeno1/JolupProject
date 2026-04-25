@@ -106,6 +106,45 @@ public class BattleManager : Singleton<BattleManager>
             StartCoroutine(BattleLoop());
         }
     }
+
+    /// <summary>
+    /// 전투 상태를 완전히 정리합니다. 로비 복귀 시 호출됩니다.
+    /// 모든 유닛 파괴, 코루틴 중지, 필드 초기화.
+    /// </summary>
+    public void CleanupBattle()
+    {
+        Debug.Log("[BattleManager] 전투 정리를 시작합니다...");
+
+        // 1. 진행 중인 전투 코루틴 모두 정지
+        StopAllCoroutines();
+
+        // 2. 아군 유닛 파괴
+        foreach (Unit ally in field.allies)
+        {
+            if (ally != null && ally.gameObject != null)
+            {
+                ally.OnDied -= HandleUnitDied;
+                Destroy(ally.gameObject);
+            }
+        }
+        field.allies.Clear();
+
+        // 3. 적 유닛 파괴
+        foreach (Unit enemy in field.enemies)
+        {
+            if (enemy != null && enemy.gameObject != null)
+            {
+                enemy.OnDied -= HandleUnitDied;
+                Destroy(enemy.gameObject);
+            }
+        }
+        field.enemies.Clear();
+
+        // 4. 내부 상태 초기화
+        currentEnemyData = null;
+
+        Debug.Log("[BattleManager] 전투 정리 완료.");
+    }
     #endregion
 
     #region Events & Logging
