@@ -1,0 +1,348 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="29" result="Failed(Child)" total="29" passed="23" failed="6" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-04-27 03:17:00Z" end-time="2026-04-27 03:17:00Z" duration="0.2744402">
+  <test-suite type="TestSuite" id="1000" name="My project (1)" fullname="My project (1)" runstate="Runnable" testcasecount="29" result="Failed" site="Child" start-time="2026-04-27 03:17:00Z" end-time="2026-04-27 03:17:00Z" duration="0.274440" total="29" passed="23" failed="6" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="EditMode" />
+    </properties>
+    <failure>
+      <message><![CDATA[One or more child tests had errors]]></message>
+    </failure>
+    <test-suite type="Assembly" id="1040" name="Assembly-CSharp-Editor.dll" fullname="/home/seongbeoman/Documents/GitHub/JolupProject/Library/ScriptAssemblies/Assembly-CSharp-Editor.dll" runstate="Runnable" testcasecount="29" result="Failed" site="Child" start-time="2026-04-27 03:17:00Z" end-time="2026-04-27 03:17:00Z" duration="0.264872" total="29" passed="23" failed="6" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="62813" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+        <property name="EditorOnly" value="True" />
+      </properties>
+      <failure>
+        <message><![CDATA[One or more child tests had errors]]></message>
+      </failure>
+      <test-suite type="TestFixture" id="1001" name="BattleManagerCleanupTests" fullname="BattleManagerCleanupTests" classname="BattleManagerCleanupTests" runstate="Runnable" testcasecount="3" result="Failed" site="Child" start-time="2026-04-27 03:17:00Z" end-time="2026-04-27 03:17:00Z" duration="0.054174" total="3" passed="1" failed="2" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <failure>
+          <message><![CDATA[One or more child tests had errors]]></message>
+        </failure>
+        <test-case id="1004" name="ClearBattleField_WhenClearAlliesFalse_KeepsAllies" fullname="BattleManagerCleanupTests.ClearBattleField_WhenClearAlliesFalse_KeepsAllies" methodname="ClearBattleField_WhenClearAlliesFalse_KeepsAllies" classname="BattleManagerCleanupTests" runstate="Runnable" seed="1173562887" result="Failed" start-time="2026-04-27 03:17:00Z" end-time="2026-04-27 03:17:00Z" duration="0.027296" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <failure>
+            <message><![CDATA[Unhandled log message: '[Error] Destroy may not be called from edit mode! Use DestroyImmediate instead.
+Destroying an object in edit mode destroys it permanently.'. Use UnityEngine.TestTools.LogAssert.Expect]]></message>
+            <stack-trace><![CDATA[UnityEngine.Object:Destroy (UnityEngine.Object)
+BattleManager:ClearEnemies () (at Assets/Script/Combat/BattleManager.cs:117)
+BattleManager:ClearBattleField (bool) (at Assets/Script/Combat/BattleManager.cs:140)
+BattleManagerCleanupTests:ClearBattleField_WhenClearAlliesFalse_KeepsAllies () (at Assets/Tests/Editor/BattleManagerCleanupTests.cs:104)
+System.Reflection.MethodBase:Invoke (object,object[])
+NUnit.Framework.Internal.Reflect:InvokeMethod (System.Reflection.MethodInfo,object,object[])
+NUnit.Framework.Internal.MethodWrapper:Invoke (object,object[])
+NUnit.Framework.Internal.Commands.TestMethodCommand:RunNonAsyncTestMethod (NUnit.Framework.Internal.ITestExecutionContext)
+NUnit.Framework.Internal.Commands.TestMethodCommand:RunTestMethod (NUnit.Framework.Internal.ITestExecutionContext)
+NUnit.Framework.Internal.Commands.TestMethodCommand:Execute (NUnit.Framework.Internal.ITestExecutionContext)
+UnityEditor.EditorApplication:Internal_CallUpdateFunctions ()
+
+]]></stack-trace>
+          </failure>
+          <output><![CDATA[Destroy may not be called from edit mode! Use DestroyImmediate instead.
+Destroying an object in edit mode destroys it permanently.
+]]></output>
+        </test-case>
+        <test-case id="1003" name="ClearBattleField_WhenClearAlliesTrue_RemovesEnemiesAndAllies" fullname="BattleManagerCleanupTests.ClearBattleField_WhenClearAlliesTrue_RemovesEnemiesAndAllies" methodname="ClearBattleField_WhenClearAlliesTrue_RemovesEnemiesAndAllies" classname="BattleManagerCleanupTests" runstate="Runnable" seed="714444811" result="Failed" start-time="2026-04-27 03:17:00Z" end-time="2026-04-27 03:17:00Z" duration="0.002384" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <failure>
+            <message><![CDATA[Unhandled log message: '[Error] Destroy may not be called from edit mode! Use DestroyImmediate instead.
+Destroying an object in edit mode destroys it permanently.'. Use UnityEngine.TestTools.LogAssert.Expect]]></message>
+            <stack-trace><![CDATA[UnityEngine.Object:Destroy (UnityEngine.Object)
+BattleManager:ClearEnemies () (at Assets/Script/Combat/BattleManager.cs:117)
+BattleManager:ClearBattleField (bool) (at Assets/Script/Combat/BattleManager.cs:140)
+BattleManagerCleanupTests:ClearBattleField_WhenClearAlliesTrue_RemovesEnemiesAndAllies () (at Assets/Tests/Editor/BattleManagerCleanupTests.cs:79)
+System.Reflection.MethodBase:Invoke (object,object[])
+NUnit.Framework.Internal.Reflect:InvokeMethod (System.Reflection.MethodInfo,object,object[])
+NUnit.Framework.Internal.MethodWrapper:Invoke (object,object[])
+NUnit.Framework.Internal.Commands.TestMethodCommand:RunNonAsyncTestMethod (NUnit.Framework.Internal.ITestExecutionContext)
+NUnit.Framework.Internal.Commands.TestMethodCommand:RunTestMethod (NUnit.Framework.Internal.ITestExecutionContext)
+NUnit.Framework.Internal.Commands.TestMethodCommand:Execute (NUnit.Framework.Internal.ITestExecutionContext)
+UnityEditor.EditorApplication:Internal_CallUpdateFunctions ()
+
+]]></stack-trace>
+          </failure>
+          <output><![CDATA[Destroy may not be called from edit mode! Use DestroyImmediate instead.
+Destroying an object in edit mode destroys it permanently.
+Destroy may not be called from edit mode! Use DestroyImmediate instead.
+Destroying an object in edit mode destroys it permanently.
+]]></output>
+        </test-case>
+        <test-case id="1002" name="StopBattleLoop_ResetsTurnStateAndCompletesPendingPlayerAction" fullname="BattleManagerCleanupTests.StopBattleLoop_ResetsTurnStateAndCompletesPendingPlayerAction" methodname="StopBattleLoop_ResetsTurnStateAndCompletesPendingPlayerAction" classname="BattleManagerCleanupTests" runstate="Runnable" seed="1033307146" result="Passed" start-time="2026-04-27 03:17:00Z" end-time="2026-04-27 03:17:00Z" duration="0.004333" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+      </test-suite>
+      <test-suite type="TestFixture" id="1005" name="GameOverUIControllerTests" fullname="GameOverUIControllerTests" classname="GameOverUIControllerTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-04-27 03:17:00Z" end-time="2026-04-27 03:17:00Z" duration="0.052470" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-case id="1007" name="RuntimeRestartButton_HidesPanelWhenClicked" fullname="GameOverUIControllerTests.RuntimeRestartButton_HidesPanelWhenClicked" methodname="RuntimeRestartButton_HidesPanelWhenClicked" classname="GameOverUIControllerTests" runstate="Runnable" seed="410514503" result="Passed" start-time="2026-04-27 03:17:00Z" end-time="2026-04-27 03:17:00Z" duration="0.046303" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[GameStateManager] == 현재 런 재시작 ==
+[PlayerInventory] 인벤토리가 초기화되었습니다.
+[SaveManager] 세이브 파일이 없으므로 초기화할 진행 상황이 없습니다.
+[GameStateManager] State changed: Title → InGame
+[GameStateManager] GameInitializer를 찾을 수 없습니다!
+[GameStateManager] 런 재시작 완료.
+]]></output>
+        </test-case>
+        <test-case id="1006" name="RuntimeReturnToHubButton_HidesPanelWhenClicked" fullname="GameOverUIControllerTests.RuntimeReturnToHubButton_HidesPanelWhenClicked" methodname="RuntimeReturnToHubButton_HidesPanelWhenClicked" classname="GameOverUIControllerTests" runstate="Runnable" seed="364535239" result="Passed" start-time="2026-04-27 03:17:00Z" end-time="2026-04-27 03:17:00Z" duration="0.004322" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[GameStateManager] == 로비로 복귀합니다 ==
+[PlayerInventory] 인벤토리가 초기화되었습니다.
+[SaveManager] 세이브 파일이 없으므로 초기화할 진행 상황이 없습니다.
+[GameStateManager] State changed: InGame → Lobby
+[GameStateManager] 로비 복귀 완료.
+]]></output>
+        </test-case>
+      </test-suite>
+      <test-suite type="TestFixture" id="1008" name="GoldTextUITests" fullname="GoldTextUITests" classname="GoldTextUITests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-04-27 03:17:00Z" end-time="2026-04-27 03:17:00Z" duration="0.078906" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-case id="1009" name="OnEnable_ShowsCurrentGold" fullname="GoldTextUITests.OnEnable_ShowsCurrentGold" methodname="OnEnable_ShowsCurrentGold" classname="GoldTextUITests" runstate="Runnable" seed="95328662" result="Passed" start-time="2026-04-27 03:17:00Z" end-time="2026-04-27 03:17:00Z" duration="0.072991" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1010" name="OnGoldChanged_RefreshesDisplayedGold" fullname="GoldTextUITests.OnGoldChanged_RefreshesDisplayedGold" methodname="OnGoldChanged_RefreshesDisplayedGold" classname="GoldTextUITests" runstate="Runnable" seed="697280008" result="Passed" start-time="2026-04-27 03:17:00Z" end-time="2026-04-27 03:17:00Z" duration="0.001744" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[RunEconomyManager] Gained 3 gold. Current gold: 7
+]]></output>
+        </test-case>
+      </test-suite>
+      <test-suite type="TestFixture" id="1011" name="RunEconomyManagerTests" fullname="RunEconomyManagerTests" classname="RunEconomyManagerTests" runstate="Runnable" testcasecount="1" result="Passed" start-time="2026-04-27 03:17:00Z" end-time="2026-04-27 03:17:00Z" duration="0.002406" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-case id="1012" name="InitializeFromLoad_RestoresSavedGold" fullname="RunEconomyManagerTests.InitializeFromLoad_RestoresSavedGold" methodname="InitializeFromLoad_RestoresSavedGold" classname="RunEconomyManagerTests" runstate="Runnable" seed="667413753" result="Passed" start-time="2026-04-27 03:17:00Z" end-time="2026-04-27 03:17:00Z" duration="0.000612" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+      </test-suite>
+      <test-suite type="TestFixture" id="1013" name="ShopStateRepositoryTests" fullname="ShopStateRepositoryTests" classname="ShopStateRepositoryTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-04-27 03:17:00Z" end-time="2026-04-27 03:17:00Z" duration="0.005260" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-case id="1014" name="ExportStates_ReturnsDeepCopy" fullname="ShopStateRepositoryTests.ExportStates_ReturnsDeepCopy" methodname="ExportStates_ReturnsDeepCopy" classname="ShopStateRepositoryTests" runstate="Runnable" seed="849728278" result="Passed" start-time="2026-04-27 03:17:00Z" end-time="2026-04-27 03:17:00Z" duration="0.002781" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1015" name="ImportStates_ReplacesCurrentRunState" fullname="ShopStateRepositoryTests.ImportStates_ReplacesCurrentRunState" methodname="ImportStates_ReplacesCurrentRunState" classname="ShopStateRepositoryTests" runstate="Runnable" seed="665459089" result="Passed" start-time="2026-04-27 03:17:00Z" end-time="2026-04-27 03:17:00Z" duration="0.001396" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+      </test-suite>
+      <test-suite type="TestFixture" id="1016" name="StageBattleFlowManagerTests" fullname="StageBattleFlowManagerTests" classname="StageBattleFlowManagerTests" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-04-27 03:17:00Z" end-time="2026-04-27 03:17:00Z" duration="0.021924" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-case id="1018" name="ExecuteBattleNode_CompletesNodeWhenBattleManagerIsMissing" fullname="StageBattleFlowManagerTests.ExecuteBattleNode_CompletesNodeWhenBattleManagerIsMissing" methodname="ExecuteBattleNode_CompletesNodeWhenBattleManagerIsMissing" classname="StageBattleFlowManagerTests" runstate="Runnable" seed="582567567" result="Passed" start-time="2026-04-27 03:17:00Z" end-time="2026-04-27 03:17:00Z" duration="0.005385" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[StageManager] BattleManager instance was not found.
+]]></output>
+        </test-case>
+        <test-case id="1019" name="ExecuteBattleNode_PreparesAlliesAndStartsBattle" fullname="StageBattleFlowManagerTests.ExecuteBattleNode_PreparesAlliesAndStartsBattle" methodname="ExecuteBattleNode_PreparesAlliesAndStartsBattle" classname="StageBattleFlowManagerTests" runstate="Runnable" seed="817747901" result="Passed" start-time="2026-04-27 03:17:00Z" end-time="2026-04-27 03:17:00Z" duration="0.013901" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[ally이(가) 보호막 4을 획득했다! [현재 보호막: 4]
+ally의 다음 전투 시작 보호막이 적용되었다!
+적 유닛이 [enemy-live](으)로 변경되었습니다.
+===== 전투 시작 =====
+
+--- [enemy-live]의 턴 ---
+턴 시작 상태: [체력: 12/12 | 피로도: 5/5 | 흐름: 100]
+타겟 설정: enemy-live [체력: 12/12 | 피로도: 5/5 | 흐름: 100]
+플레이어 공격 행동 선택 대기 중... (실행 버튼 입력)
+UI 이벤트 구독자가 없어 플레이어 입력을 건너뜁니다.
+]]></output>
+        </test-case>
+        <test-case id="1017" name="GetAliveAllies_ReturnsOnlyLivingAllies" fullname="StageBattleFlowManagerTests.GetAliveAllies_ReturnsOnlyLivingAllies" methodname="GetAliveAllies_ReturnsOnlyLivingAllies" classname="StageBattleFlowManagerTests" runstate="Runnable" seed="1308942726" result="Passed" start-time="2026-04-27 03:17:00Z" end-time="2026-04-27 03:17:00Z" duration="0.001071" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+      </test-suite>
+      <test-suite type="TestFixture" id="1020" name="StageManagerFacadeTests" fullname="StageManagerFacadeTests" classname="StageManagerFacadeTests" runstate="Runnable" testcasecount="2" result="Failed" site="Child" start-time="2026-04-27 03:17:00Z" end-time="2026-04-27 03:17:00Z" duration="0.013111" total="2" passed="1" failed="1" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <failure>
+          <message><![CDATA[One or more child tests had errors]]></message>
+        </failure>
+        <test-case id="1022" name="ExecuteAutoAdvanceNode_FullHealsLivingAlliesBeforeCompleting" fullname="StageManagerFacadeTests.ExecuteAutoAdvanceNode_FullHealsLivingAlliesBeforeCompleting" methodname="ExecuteAutoAdvanceNode_FullHealsLivingAlliesBeforeCompleting" classname="StageManagerFacadeTests" runstate="Runnable" seed="509992672" result="Failed" start-time="2026-04-27 03:17:00Z" end-time="2026-04-27 03:17:00Z" duration="0.010288" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <failure>
+            <message><![CDATA[  Expected: 10
+  But was:  2
+]]></message>
+            <stack-trace><![CDATA[at StageManagerFacadeTests.ExecuteAutoAdvanceNode_FullHealsLivingAlliesBeforeCompleting () [0x00083] in /home/seongbeoman/Documents/GitHub/JolupProject/Assets/Tests/Editor/StageManagerFacadeTests.cs:45
+]]></stack-trace>
+          </failure>
+        </test-case>
+        <test-case id="1021" name="ResolveRewardPool_UsesFacadeDelegateAfterSplit" fullname="StageManagerFacadeTests.ResolveRewardPool_UsesFacadeDelegateAfterSplit" methodname="ResolveRewardPool_UsesFacadeDelegateAfterSplit" classname="StageManagerFacadeTests" runstate="Runnable" seed="439818999" result="Passed" start-time="2026-04-27 03:17:00Z" end-time="2026-04-27 03:17:00Z" duration="0.001428" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+      </test-suite>
+      <test-suite type="TestFixture" id="1023" name="StageRewardFlowManagerTests" fullname="StageRewardFlowManagerTests" classname="StageRewardFlowManagerTests" runstate="Runnable" testcasecount="7" result="Passed" start-time="2026-04-27 03:17:00Z" end-time="2026-04-27 03:17:00Z" duration="0.014155" total="7" passed="7" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-case id="1029" name="ApplyReward_IncreaseAttackAllUpdatesOnlyLivingAllies" fullname="StageRewardFlowManagerTests.ApplyReward_IncreaseAttackAllUpdatesOnlyLivingAllies" methodname="ApplyReward_IncreaseAttackAllUpdatesOnlyLivingAllies" classname="StageRewardFlowManagerTests" runstate="Runnable" seed="720335908" result="Passed" start-time="2026-04-27 03:17:00Z" end-time="2026-04-27 03:17:00Z" duration="0.003882" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[alive의 공격 보너스가 2 증가했다! [공격 보너스: 2]
+]]></output>
+        </test-case>
+        <test-case id="1030" name="CanApplyReward_FailsWhenNoLivingAlliesExist" fullname="StageRewardFlowManagerTests.CanApplyReward_FailsWhenNoLivingAlliesExist" methodname="CanApplyReward_FailsWhenNoLivingAlliesExist" classname="StageRewardFlowManagerTests" runstate="Runnable" seed="23654122" result="Passed" start-time="2026-04-27 03:17:00Z" end-time="2026-04-27 03:17:00Z" duration="0.000520" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1027" name="ExecuteRewardSelectionNode_AutoAppliesFirstApplicableRewardWhenUiIsUnavailable" fullname="StageRewardFlowManagerTests.ExecuteRewardSelectionNode_AutoAppliesFirstApplicableRewardWhenUiIsUnavailable" methodname="ExecuteRewardSelectionNode_AutoAppliesFirstApplicableRewardWhenUiIsUnavailable" classname="StageRewardFlowManagerTests" runstate="Runnable" seed="1904526563" result="Passed" start-time="2026-04-27 03:17:00Z" end-time="2026-04-27 03:17:00Z" duration="0.004393" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[StageManager] Reward UI is not ready, so the first applicable reward will be applied automatically.
+[StageManager] Reward could not be applied: No living allies available.
+]]></output>
+        </test-case>
+        <test-case id="1026" name="ExecuteRewardSelectionNode_AutoAppliesFirstRewardAndCompletesNodeWhenUiIsUnavailable" fullname="StageRewardFlowManagerTests.ExecuteRewardSelectionNode_AutoAppliesFirstRewardAndCompletesNodeWhenUiIsUnavailable" methodname="ExecuteRewardSelectionNode_AutoAppliesFirstRewardAndCompletesNodeWhenUiIsUnavailable" classname="StageRewardFlowManagerTests" runstate="Runnable" seed="1250276990" result="Passed" start-time="2026-04-27 03:17:00Z" end-time="2026-04-27 03:17:00Z" duration="0.001703" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[StageManager] Reward UI is not ready, so the first applicable reward will be applied automatically.
+]]></output>
+        </test-case>
+        <test-case id="1028" name="ResolveRewardPool_UsesFallbackWhenStageTableDoesNotMatch" fullname="StageRewardFlowManagerTests.ResolveRewardPool_UsesFallbackWhenStageTableDoesNotMatch" methodname="ResolveRewardPool_UsesFallbackWhenStageTableDoesNotMatch" classname="StageRewardFlowManagerTests" runstate="Runnable" seed="842350170" result="Passed" start-time="2026-04-27 03:17:00Z" end-time="2026-04-27 03:17:00Z" duration="0.000312" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1024" name="TrySelectReward_CompletesSelectionWhenRewardApplies" fullname="StageRewardFlowManagerTests.TrySelectReward_CompletesSelectionWhenRewardApplies" methodname="TrySelectReward_CompletesSelectionWhenRewardApplies" classname="StageRewardFlowManagerTests" runstate="Runnable" seed="367704308" result="Passed" start-time="2026-04-27 03:17:00Z" end-time="2026-04-27 03:17:00Z" duration="0.000245" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1025" name="TrySelectReward_DoesNotCompleteSelectionWhenRewardApplicationFails" fullname="StageRewardFlowManagerTests.TrySelectReward_DoesNotCompleteSelectionWhenRewardApplicationFails" methodname="TrySelectReward_DoesNotCompleteSelectionWhenRewardApplicationFails" classname="StageRewardFlowManagerTests" runstate="Runnable" seed="2089915848" result="Passed" start-time="2026-04-27 03:17:00Z" end-time="2026-04-27 03:17:00Z" duration="0.000894" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[StageManager] Reward could not be applied: No living allies available.
+]]></output>
+        </test-case>
+      </test-suite>
+      <test-suite type="TestFixture" id="1031" name="StageRouteManagerRunFlowTests" fullname="StageRouteManagerRunFlowTests" classname="StageRouteManagerRunFlowTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-04-27 03:17:00Z" end-time="2026-04-27 03:17:00Z" duration="0.004725" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-case id="1032" name="CurrentRunConfiguration_ReturnsSelectedConfiguration" fullname="StageRouteManagerRunFlowTests.CurrentRunConfiguration_ReturnsSelectedConfiguration" methodname="CurrentRunConfiguration_ReturnsSelectedConfiguration" classname="StageRouteManagerRunFlowTests" runstate="Runnable" seed="949394966" result="Passed" start-time="2026-04-27 03:17:00Z" end-time="2026-04-27 03:17:00Z" duration="0.001516" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[StageRouteManager] Run configuration set to: 
+]]></output>
+        </test-case>
+        <test-case id="1033" name="NextStageRoutine_FiresRunClearedWhenRouteIsComplete" fullname="StageRouteManagerRunFlowTests.NextStageRoutine_FiresRunClearedWhenRouteIsComplete" methodname="NextStageRoutine_FiresRunClearedWhenRouteIsComplete" classname="StageRouteManagerRunFlowTests" runstate="Runnable" seed="1773940080" result="Passed" start-time="2026-04-27 03:17:00Z" end-time="2026-04-27 03:17:00Z" duration="0.001723" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[StageRouteManager] All stages cleared. Route End!
+]]></output>
+        </test-case>
+      </test-suite>
+      <test-suite type="TestFixture" id="1034" name="StageShopFlowManagerTests" fullname="StageShopFlowManagerTests" classname="StageShopFlowManagerTests" runstate="Runnable" testcasecount="5" result="Failed" site="Child" start-time="2026-04-27 03:17:00Z" end-time="2026-04-27 03:17:00Z" duration="0.014810" total="5" passed="2" failed="3" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <failure>
+          <message><![CDATA[One or more child tests had errors]]></message>
+        </failure>
+        <test-case id="1039" name="GetOrInitializeShopState_DoesNotRollZeroWeightOffers" fullname="StageShopFlowManagerTests.GetOrInitializeShopState_DoesNotRollZeroWeightOffers" methodname="GetOrInitializeShopState_DoesNotRollZeroWeightOffers" classname="StageShopFlowManagerTests" runstate="Runnable" seed="116214750" result="Passed" start-time="2026-04-27 03:17:00Z" end-time="2026-04-27 03:17:00Z" duration="0.004334" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1035" name="GetOrInitializeShopState_ReturnsExistingVisitedStateWithoutReroll" fullname="StageShopFlowManagerTests.GetOrInitializeShopState_ReturnsExistingVisitedStateWithoutReroll" methodname="GetOrInitializeShopState_ReturnsExistingVisitedStateWithoutReroll" classname="StageShopFlowManagerTests" runstate="Runnable" seed="1776361276" result="Failed" start-time="2026-04-27 03:17:00Z" end-time="2026-04-27 03:17:00Z" duration="0.002779" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <failure>
+            <message><![CDATA[  Expected: same as <ShopNodeState>
+  But was:  <ShopNodeState>
+]]></message>
+            <stack-trace><![CDATA[at StageShopFlowManagerTests.GetOrInitializeShopState_ReturnsExistingVisitedStateWithoutReroll () [0x000a5] in /home/seongbeoman/Documents/GitHub/JolupProject/Assets/Tests/Editor/StageShopFlowManagerTests.cs:73
+]]></stack-trace>
+          </failure>
+        </test-case>
+        <test-case id="1038" name="GetOrInitializeShopState_SkipsOfferMarkedOncePerRunWhenItAlreadyAppeared" fullname="StageShopFlowManagerTests.GetOrInitializeShopState_SkipsOfferMarkedOncePerRunWhenItAlreadyAppeared" methodname="GetOrInitializeShopState_SkipsOfferMarkedOncePerRunWhenItAlreadyAppeared" classname="StageShopFlowManagerTests" runstate="Runnable" seed="21788994" result="Failed" start-time="2026-04-27 03:17:00Z" end-time="2026-04-27 03:17:00Z" duration="0.003177" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <failure>
+            <message><![CDATA[  Expected: <empty>
+  But was:  < "offer-existing" >
+]]></message>
+            <stack-trace><![CDATA[at StageShopFlowManagerTests.GetOrInitializeShopState_SkipsOfferMarkedOncePerRunWhenItAlreadyAppeared () [0x000a4] in /home/seongbeoman/Documents/GitHub/JolupProject/Assets/Tests/Editor/StageShopFlowManagerTests.cs:141
+]]></stack-trace>
+          </failure>
+        </test-case>
+        <test-case id="1037" name="TryPurchaseShopOffer_RestoresGoldWhenRewardApplicationFailsAfterSpend" fullname="StageShopFlowManagerTests.TryPurchaseShopOffer_RestoresGoldWhenRewardApplicationFailsAfterSpend" methodname="TryPurchaseShopOffer_RestoresGoldWhenRewardApplicationFailsAfterSpend" classname="StageShopFlowManagerTests" runstate="Runnable" seed="689674420" result="Passed" start-time="2026-04-27 03:17:00Z" end-time="2026-04-27 03:17:00Z" duration="0.001449" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1036" name="TryPurchaseShopOffer_SpendsGoldAndMarksPurchaseWhenRewardApplies" fullname="StageShopFlowManagerTests.TryPurchaseShopOffer_SpendsGoldAndMarksPurchaseWhenRewardApplies" methodname="TryPurchaseShopOffer_SpendsGoldAndMarksPurchaseWhenRewardApplies" classname="StageShopFlowManagerTests" runstate="Runnable" seed="1069954797" result="Failed" start-time="2026-04-27 03:17:00Z" end-time="2026-04-27 03:17:00Z" duration="0.000910" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <failure>
+            <message><![CDATA[  Expected: True
+  But was:  False
+]]></message>
+            <stack-trace><![CDATA[at StageShopFlowManagerTests.TryPurchaseShopOffer_SpendsGoldAndMarksPurchaseWhenRewardApplies () [0x00053] in /home/seongbeoman/Documents/GitHub/JolupProject/Assets/Tests/Editor/StageShopFlowManagerTests.cs:93
+]]></stack-trace>
+          </failure>
+          <output><![CDATA[Saving results to: /home/seongbeoman/.config/unity3d/DefaultCompany/My project (1)/TestResults.xml
+]]></output>
+        </test-case>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>
