@@ -24,7 +24,20 @@ MonoBehaviour:
   steps:
   - stepType: 0
     guideKey: 
+    highlightTargetKey: 
     conversationID: Talk_TEST_01
+    waitCondition: 2
+    allowedActions: []
+    restrictActionsToAllowed: 0
+    requiredPlannedActions: []
+    requireExactOrder: 0
+    minimumPlannedActionCount: 0
+    maximumPlannedActionCount: 0
+    advanceOnValidConfirmation: 0
+  - stepType: 1
+    guideKey: 
+    highlightTargetKey: '[Scroll View] Deck View'
+    conversationID: 
     waitCondition: 0
     allowedActions: []
     restrictActionsToAllowed: 0

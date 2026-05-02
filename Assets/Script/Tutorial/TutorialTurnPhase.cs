@@ -47,6 +47,9 @@ public class TutorialStepDefinition
     [Tooltip("외부 표시 계층 또는 대사 호출에 사용할 키입니다.")]
     public string guideKey;
 
+    [Tooltip("이 단계에서 빛나게 표시할 UI 대상 키입니다.")]
+    public string highlightTargetKey;
+
     [Tooltip("대사 단계에서 실행할 기존 JSON 대화 ID입니다.")]
     public string conversationID;
 

@@ -1,6 +1,8 @@
+using System.Collections;
 using System.Collections.Generic;
 using Global.Story;
 using UnityEngine;
+using UnityEngine.UI;
 
 /// <summary>
 /// 설정된 튜토리얼 전투를 실행하고 단계별 진행 조건을 적용합니다.
@@ -16,6 +18,11 @@ public class TutorialRuntimeController : MonoBehaviour, IActionSelectionRule
     private int currentStepIndex = -1;
     private bool isRunning;
     private bool isResolvingStep;
+    private RectTransform highlightRect;
+    private Image highlightImage;
+    private RectTransform highlightTargetRect;
+    private Canvas highlightCanvas;
+    private Coroutine highlightPulseRoutine;
 
     public event System.Action<TutorialStepDefinition, int> OnStepChanged;
     public event System.Action OnTutorialCompleted;
@@ -93,6 +100,7 @@ public class TutorialRuntimeController : MonoBehaviour, IActionSelectionRule
         currentStepIndex = -1;
         currentPlayerUnit = null;
         currentEnemyUnit = null;
+        ClearHighlight();
     }
 
     /// <summary>
@@ -311,6 +319,7 @@ public class TutorialRuntimeController : MonoBehaviour, IActionSelectionRule
         currentStepIndex = Mathf.Max(0, stepIndex);
         TutorialStepDefinition step = CurrentStep;
         Debug.Log($"[튜토리얼] 안내 단계 {currentStepIndex + 1}번을 시작했습니다.");
+        ApplyStepHighlight(step);
         OnStepChanged?.Invoke(step, currentStepIndex);
         ResolveCurrentStep();
     }
@@ -378,6 +387,7 @@ public class TutorialRuntimeController : MonoBehaviour, IActionSelectionRule
     private void CompleteTutorial()
     {
         bool wasRunning = isRunning;
+        ClearHighlight();
         StopTutorial();
 
         if (wasRunning)
@@ -393,5 +403,156 @@ public class TutorialRuntimeController : MonoBehaviour, IActionSelectionRule
     private void OnDestroy()
     {
         StopTutorial();
+    }
+
+    /// <summary>
+    /// 현재 단계에 설정된 UI 하이라이트를 적용합니다.
+    /// </summary>
+    private void ApplyStepHighlight(TutorialStepDefinition step)
+    {
+        ClearHighlight();
+
+        if (step == null || string.IsNullOrWhiteSpace(step.highlightTargetKey))
+            return;
+
+        RectTransform targetRect = FindHighlightTarget(step.highlightTargetKey);
+        if (targetRect == null)
+        {
+            Debug.LogWarning($"[튜토리얼] 하이라이트 대상을 찾을 수 없습니다: {step.highlightTargetKey}");
+            return;
+        }
+
+        CreateHighlight(targetRect);
+        highlightPulseRoutine = StartCoroutine(PulseHighlight());
+        Debug.Log($"[튜토리얼] UI 하이라이트 표시: {step.highlightTargetKey}");
+    }
+
+    /// <summary>
+    /// 현재 표시 중인 UI 하이라이트를 정리합니다.
+    /// </summary>
+    private void ClearHighlight()
+    {
+        if (highlightPulseRoutine != null)
+        {
+            StopCoroutine(highlightPulseRoutine);
+            highlightPulseRoutine = null;
+        }
+
+        if (highlightRect != null)
+        {
+            Destroy(highlightRect.gameObject);
+            highlightRect = null;
+            highlightImage = null;
+            highlightTargetRect = null;
+        }
+    }
+
+    /// <summary>
+    /// 이름이 일치하는 UI RectTransform을 찾아 하이라이트 대상으로 반환합니다.
+    /// </summary>
+    private RectTransform FindHighlightTarget(string targetKey)
+    {
+        RectTransform[] rectTransforms = FindObjectsByType<RectTransform>(
+            FindObjectsInactive.Include,
+            FindObjectsSortMode.None);
+
+        for (int i = 0; i < rectTransforms.Length; i++)
+        {
+            if (rectTransforms[i] != null && rectTransforms[i].name == targetKey)
+                return rectTransforms[i];
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// 대상 UI 영역 위에 빛나는 하이라이트 이미지를 생성합니다.
+    /// </summary>
+    private void CreateHighlight(RectTransform targetRect)
+    {
+        Canvas rootCanvas = targetRect.GetComponentInParent<Canvas>();
+        if (rootCanvas == null)
+        {
+            Debug.LogWarning("[튜토리얼] 하이라이트 대상의 Canvas를 찾을 수 없습니다.");
+            return;
+        }
+
+        highlightTargetRect = targetRect;
+        highlightCanvas = rootCanvas;
+
+        GameObject highlightObject = new GameObject("Tutorial UI Highlight");
+        highlightObject.transform.SetParent(rootCanvas.transform, false);
+
+        highlightRect = highlightObject.AddComponent<RectTransform>();
+        highlightRect.anchorMin = new Vector2(0.5f, 0.5f);
+        highlightRect.anchorMax = new Vector2(0.5f, 0.5f);
+        highlightRect.pivot = targetRect.pivot;
+        highlightRect.SetAsLastSibling();
+
+        highlightImage = highlightObject.AddComponent<Image>();
+        highlightImage.raycastTarget = false;
+        highlightImage.color = new Color(1f, 0.88f, 0.1f, 0.35f);
+        UpdateHighlightTransform();
+    }
+
+    /// <summary>
+    /// 하이라이트 이미지의 투명도를 반복적으로 바꾸어 빛나는 효과를 만듭니다.
+    /// </summary>
+    private IEnumerator PulseHighlight()
+    {
+        while (highlightImage != null)
+        {
+            UpdateHighlightTransform();
+            float alpha = Mathf.Lerp(0.18f, 0.55f, (Mathf.Sin(Time.unscaledTime * 3.5f) + 1f) * 0.5f);
+            highlightImage.color = new Color(1f, 0.88f, 0.1f, alpha);
+            yield return null;
+        }
+    }
+
+    /// <summary>
+    /// 하이라이트를 최상위 Canvas에 유지하면서 대상 UI 위치와 크기를 따라가게 합니다.
+    /// </summary>
+    private void UpdateHighlightTransform()
+    {
+        if (highlightRect == null || highlightTargetRect == null || highlightCanvas == null)
+            return;
+
+        RectTransform canvasRect = highlightCanvas.transform as RectTransform;
+        if (canvasRect == null)
+            return;
+
+        Vector3[] worldCorners = new Vector3[4];
+        highlightTargetRect.GetWorldCorners(worldCorners);
+
+        Camera eventCamera = highlightCanvas.renderMode == RenderMode.ScreenSpaceOverlay
+            ? null
+            : highlightCanvas.worldCamera;
+
+        Vector2 min = Vector2.zero;
+        Vector2 max = Vector2.zero;
+        for (int i = 0; i < worldCorners.Length; i++)
+        {
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(
+                canvasRect,
+                RectTransformUtility.WorldToScreenPoint(eventCamera, worldCorners[i]),
+                eventCamera,
+                out Vector2 localPoint);
+
+            if (i == 0)
+            {
+                min = localPoint;
+                max = localPoint;
+            }
+            else
+            {
+                min = Vector2.Min(min, localPoint);
+                max = Vector2.Max(max, localPoint);
+            }
+        }
+
+        Vector2 size = max - min + new Vector2(24f, 24f);
+        highlightRect.anchoredPosition = (min + max) * 0.5f;
+        highlightRect.sizeDelta = size;
+        highlightRect.SetAsLastSibling();
     }
 }
