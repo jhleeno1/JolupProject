@@ -85,6 +85,21 @@ public class StageRewardFlowManager
         if (rewardData.rewardType == RewardType.ResourcePlaceholder)
             return RewardApplicationResult.Success();
 
+        if (rewardData.rewardType == RewardType.AddAction)
+        {
+            if (rewardData.actionReward == null)
+                return RewardApplicationResult.Failure("Reward action is missing.");
+
+            if (InventoryManager.Instance == null)
+                return RewardApplicationResult.Failure("Inventory manager is missing.");
+
+            string actionDataId = ActionDatabase.GetActionDataId(rewardData.actionReward);
+            if (InventoryManager.Instance.FindByActionDataId(actionDataId) != null)
+                return RewardApplicationResult.Failure("Action is already owned.");
+
+            return RewardApplicationResult.Success();
+        }
+
         List<Unit> allies = getAliveAllies != null ? getAliveAllies() : new List<Unit>();
         if (allies.Count == 0)
             return RewardApplicationResult.Failure("No living allies available.");
@@ -121,6 +136,9 @@ public class StageRewardFlowManager
                 break;
             case RewardType.NextBattleShieldAll:
                 foreach (Unit ally in allies) ally.AddPendingBattleShield(rewardData.amount);
+                break;
+            case RewardType.AddAction:
+                InventoryManager.Instance.AddAction(rewardData.actionReward);
                 break;
             case RewardType.ResourcePlaceholder:
                 break;

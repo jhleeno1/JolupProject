@@ -35,6 +35,8 @@ public enum ActionType
 [CreateAssetMenu(fileName = "New Action", menuName = "ScriptableObjects/Action")]
 public class Action : ScriptableObject
 {
+    [Tooltip("Stable ID used by save data. Falls back to the asset name when empty.")]
+    public string actionId;
     public string actionName;
     public Sprite icon;
 

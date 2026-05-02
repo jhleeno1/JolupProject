@@ -66,7 +66,7 @@ public class SaveManager : Singleton<SaveManager>
         // 2. Inventory Data (상태 접근)
         if (InventoryManager.Instance != null)
         {
-            data.StageProgressData.InventoryData.inventoryActions.AddRange(InventoryManager.Instance.InventoryActions);
+            data.StageProgressData.InventoryData = InventoryManager.Instance.ExportSaveData();
         }
 
         // 3. Map Data

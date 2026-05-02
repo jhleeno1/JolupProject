@@ -15,6 +15,7 @@ public class GameInitializer : MonoBehaviour
     [Header("플레이어 유닛")]
     [Tooltip("게임 시작 시 소환할 아군 유닛 데이터")]
     [SerializeField] private UnitData allyUnitData;
+    [SerializeField] private ActionDatabase actionDatabase;
 
     // Start()에서의 자동 실행을 제거하였습니다.
     // 이제 InitializeGame()은 로비(LobbyUIController)에서 맵 선택 시 명시적으로 호출됩니다.
@@ -52,7 +53,7 @@ public class GameInitializer : MonoBehaviour
                 // 1. 인벤토리 상태 복구
                 if (InventoryManager.Instance != null)
                 {
-                    InventoryManager.Instance.InitializeFromLoad(save.StageProgressData.InventoryData.inventoryActions);
+                    InventoryManager.Instance.InitializeFromLoad(save.StageProgressData.InventoryData, actionDatabase);
                 }
 
                 if (RunEconomyManager.Instance != null)

@@ -15,6 +15,7 @@ public class RewardData : ScriptableObject
     public int amount;
     public int secondaryAmount;
     public string resourceKey;
+    public Action actionReward;
 
     [Header("Presentation")]
     public Sprite icon;

@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="4" result="Passed" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-05-02 18:15:53Z" end-time="2026-05-02 18:15:53Z" duration="0.0279949">
+  <test-suite type="TestSuite" id="1000" name="My project (1)" fullname="My project (1)" runstate="Runnable" testcasecount="33" result="Passed" start-time="2026-05-02 18:15:53Z" end-time="2026-05-02 18:15:53Z" duration="0.027995" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="EditMode" />
+    </properties>
+    <test-suite type="Assembly" id="1045" name="Assembly-CSharp-Editor.dll" fullname="C:/Users/seong/Capstone/JolupProject/Library/ScriptAssemblies/Assembly-CSharp-Editor.dll" runstate="Runnable" testcasecount="33" result="Passed" start-time="2026-05-02 18:15:53Z" end-time="2026-05-02 18:15:53Z" duration="0.023574" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="14592" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+        <property name="EditorOnly" value="True" />
+      </properties>
+      <test-suite type="TestFixture" id="1011" name="InventoryActionRuntimeTests" fullname="InventoryActionRuntimeTests" classname="InventoryActionRuntimeTests" runstate="Runnable" testcasecount="4" result="Passed" start-time="2026-05-02 18:15:53Z" end-time="2026-05-02 18:15:53Z" duration="0.022678" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-case id="1012" name="AddAction_ReusesExistingInventoryActionForSameActionDataId" fullname="InventoryActionRuntimeTests.AddAction_ReusesExistingInventoryActionForSameActionDataId" methodname="AddAction_ReusesExistingInventoryActionForSameActionDataId" classname="InventoryActionRuntimeTests" runstate="Runnable" seed="1074831120" result="Passed" start-time="2026-05-02 18:15:53Z" end-time="2026-05-02 18:15:53Z" duration="0.011164" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[PlayerInventory] Inventory cleared.
+[PlayerInventory] Added action: Slash (df0a95e775c64e478edb2e7219a47a42)
+[PlayerInventory] Action already owned: slash
+[PlayerInventory] Inventory cleared.
+]]></output>
+        </test-case>
+        <test-case id="1015" name="CanApplyReward_BlocksActionRewardWhenActionAlreadyOwned" fullname="InventoryActionRuntimeTests.CanApplyReward_BlocksActionRewardWhenActionAlreadyOwned" methodname="CanApplyReward_BlocksActionRewardWhenActionAlreadyOwned" classname="InventoryActionRuntimeTests" runstate="Runnable" seed="3619105" result="Passed" start-time="2026-05-02 18:15:53Z" end-time="2026-05-02 18:15:53Z" duration="0.001383" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[PlayerInventory] Inventory cleared.
+[PlayerInventory] Added action: Pierce (4e58d45837604f97b244b09af0caf563)
+[PlayerInventory] Inventory cleared.
+]]></output>
+        </test-case>
+        <test-case id="1014" name="DeckAction_UsesLevelBasedInventoryActionValuesWithoutMutatingBaseAction" fullname="InventoryActionRuntimeTests.DeckAction_UsesLevelBasedInventoryActionValuesWithoutMutatingBaseAction" methodname="DeckAction_UsesLevelBasedInventoryActionValuesWithoutMutatingBaseAction" classname="InventoryActionRuntimeTests" runstate="Runnable" seed="982038635" result="Passed" start-time="2026-05-02 18:15:53Z" end-time="2026-05-02 18:15:53Z" duration="0.000730" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[PlayerInventory] Inventory cleared.
+[PlayerInventory] Added action: Heavy Slash (6ecffbfa85644673a2e3fa28cc15b187)
+[PlayerInventory] Inventory cleared.
+]]></output>
+        </test-case>
+        <test-case id="1013" name="ExportAndImportSaveData_RestoresActionByActionDataId" fullname="InventoryActionRuntimeTests.ExportAndImportSaveData_RestoresActionByActionDataId" methodname="ExportAndImportSaveData_RestoresActionByActionDataId" classname="InventoryActionRuntimeTests" runstate="Runnable" seed="248457352" result="Passed" start-time="2026-05-02 18:15:53Z" end-time="2026-05-02 18:15:53Z" duration="0.001789" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[PlayerInventory] Inventory cleared.
+[PlayerInventory] Added action: Guard (28e1b64bee2945c589ef8661009f4bdd)
+[PlayerInventory] Inventory cleared.
+[PlayerInventory] Inventory cleared.
+[PlayerInventory] Inventory cleared.
+Saving results to: C:/Users/seong/AppData/LocalLow/DefaultCompany/My project (1)\TestResults.xml
+]]></output>
+        </test-case>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>
