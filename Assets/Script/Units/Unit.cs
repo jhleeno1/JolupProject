@@ -264,6 +264,12 @@ public class Unit : MonoBehaviour
     // 선택된 행동을 검증하고 유닛에 장착
     public bool EquipAction(DeckAction action)
     {
+        if (!ActionSelectionPolicy.CanEquipAction(this, action))
+        {
+            Debug.Log($"[{unitName}] 현재 행동 선택 규칙에 따라 선택이 보류되었습니다.");
+            return false;
+        }
+
         if (currentFatigue >= plannedFatigueCost + action.currentCombatCost)
         {
             ActionInstance instance = CreateActionInstance(action);
@@ -290,6 +296,12 @@ public class Unit : MonoBehaviour
 
     public bool UnequipAction(ActionInstance instance)
     {
+        if (!ActionSelectionPolicy.CanUnequipAction(this, instance))
+        {
+            Debug.Log($"[{unitName}] 현재 행동 선택 규칙에 따라 제거가 보류되었습니다.");
+            return false;
+        }
+
         if (plannedAttackActions.Contains(instance))
         {
             plannedAttackActions.Remove(instance);

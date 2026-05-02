@@ -50,7 +50,7 @@ public class BattleUIManager : Singleton<BattleUIManager>
     // 비주얼 재생 중 OnStatusChanged를 무시하기 위한 플래그
     private bool isInVisualPlayback = false;
 
-    private UnityEngine.Events.UnityAction currentExecuteAction;
+    private System.Func<bool> currentExecuteAction;
 
     private void OnEnable()
     {
@@ -75,7 +75,13 @@ public class BattleUIManager : Singleton<BattleUIManager>
             turnStartButton.interactable = false; // 버튼 상호작용도 차단
         }
 
-        action.Invoke();
+        bool completed = action.Invoke();
+        if (!completed)
+        {
+            currentExecuteAction = action;
+            if (turnStartButton != null)
+                turnStartButton.interactable = true;
+        }
     }
 
     private void OnStartGameInput()
@@ -457,7 +463,22 @@ public class BattleUIManager : Singleton<BattleUIManager>
             foreach (Transform child in dividerContent) Destroy(child.gameObject);
     }
 
+    /// <summary>
+    /// Shows the execute button with an action that completes on click.
+    /// </summary>
     public void ShowExecuteButton(UnityEngine.Events.UnityAction onClickAction)
+    {
+        ShowExecuteButton(() =>
+        {
+            onClickAction?.Invoke();
+            return true;
+        });
+    }
+
+    /// <summary>
+    /// Shows the execute button with an action that reports successful completion.
+    /// </summary>
+    public void ShowExecuteButton(System.Func<bool> onClickAction)
     {
         if (turnStartButton != null)
         {
@@ -483,7 +504,7 @@ public class BattleUIManager : Singleton<BattleUIManager>
     {
         TrackUnits(playerUnit, enemyUnit);
         GenerateDeckUI(playerUnit, enemyUnit, isAttackTurn);
-        ShowExecuteButton(() => BattleManager.Instance.ConfirmPlayerAction());
+        ShowExecuteButton(new System.Func<bool>(() => BattleManager.Instance.ConfirmPlayerAction()));
     }
 
     private void HandlePlayerActionFinished()

@@ -238,6 +238,9 @@ public class BattleManager : Singleton<BattleManager>
     // 현재 누구의 턴인지 관리하는 전역 변수
     public TurnState currentTurnState = TurnState.None;
     private bool isPlayerActionConfirmed = false;
+    private Unit pendingPlayerActionUnit;
+    private Unit pendingPlayerEnemyUnit;
+    private bool pendingPlayerActionIsAttackTurn;
 
     // 비주얼 재생 전담 매니저 (인스펙터에서 할당)
     [SerializeField] private BattleVisualManager battleVisualManager;
@@ -622,9 +625,16 @@ public class BattleManager : Singleton<BattleManager>
     }
 
     // 외부(UI 등)에서 플레이어 행동 장착이 끝났음을 알릴 때 호출하는 함수
-    public void ConfirmPlayerAction()
+    public bool ConfirmPlayerAction()
     {
+        if (!ActionSelectionPolicy.CanConfirmPlayerAction(pendingPlayerActionUnit, pendingPlayerEnemyUnit, pendingPlayerActionIsAttackTurn))
+        {
+            Debug.Log("[BattleManager] 현재 행동 선택 규칙에 따라 플레이어 행동 실행이 보류되었습니다.");
+            return false;
+        }
+
         isPlayerActionConfirmed = true;
+        return true;
     }
 
     // 플레이어의 행동 장착(입력 대기) 및 UI 처리를 담당하는 캡슐화된 코루틴
@@ -637,6 +647,9 @@ public class BattleManager : Singleton<BattleManager>
         Unit playerUnit = currentTurnState == TurnState.PlayerTurn ? activeUnit : target;
         Unit enemyUnit = currentTurnState == TurnState.PlayerTurn ? target : activeUnit;
         bool isAttackTurn = currentTurnState == TurnState.PlayerTurn;
+        pendingPlayerActionUnit = playerUnit;
+        pendingPlayerEnemyUnit = enemyUnit;
+        pendingPlayerActionIsAttackTurn = isAttackTurn;
         
         string actionType = isAttackTurn ? "공격" : "수비";
         Debug.Log($"플레이어 {actionType} 행동 선택 대기 중... (실행 버튼 입력)");
