@@ -286,6 +286,7 @@ public class Unit : MonoBehaviour
             }
             
             OnStatusChanged?.Invoke();
+            ActionSelectionPolicy.NotifyActionEquipped(this, instance);
             Debug.Log($"{unitName}에 {action.Type} (값: {action.currentCombatValue}) 장착 완료. 예정 코스트 총합: {plannedFatigueCost} / 보유 피로도: {currentFatigue}");
             return true;
         }

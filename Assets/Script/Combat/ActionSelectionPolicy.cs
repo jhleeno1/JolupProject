@@ -20,6 +20,11 @@ public interface IActionSelectionRule
     /// 현재 플레이어 행동 계획을 실행 확정할 수 있는지 판단합니다.
     /// </summary>
     bool CanConfirmPlayerAction(Unit playerUnit, Unit enemyUnit, bool isAttackTurn);
+
+    /// <summary>
+    /// 유닛의 행동 계획에 행동이 추가된 직후 호출됩니다.
+    /// </summary>
+    void OnActionEquipped(Unit unit, ActionInstance actionInstance);
 }
 
 /// <summary>
@@ -97,6 +102,15 @@ public static class ActionSelectionPolicy
     /// <summary>
     /// 테스트 격리와 런타임 정리를 위해 모든 규칙을 비웁니다.
     /// </summary>
+    /// <summary>
+    /// 행동이 계획 목록에 추가된 직후 등록된 규칙에 알립니다.
+    /// </summary>
+    public static void NotifyActionEquipped(Unit unit, ActionInstance actionInstance)
+    {
+        foreach (IActionSelectionRule rule in Rules)
+            rule.OnActionEquipped(unit, actionInstance);
+    }
+
     public static void Clear()
     {
         Rules.Clear();

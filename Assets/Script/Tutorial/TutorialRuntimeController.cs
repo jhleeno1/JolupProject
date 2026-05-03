@@ -98,6 +98,8 @@ public class TutorialRuntimeController : MonoBehaviour, IActionSelectionRule
         isRunning = false;
         isResolvingStep = false;
         currentStepIndex = -1;
+        if (currentPlayerUnit != null)
+            currentPlayerUnit.OnStatusChanged -= HandleCurrentPlayerStatusChanged;
         currentPlayerUnit = null;
         currentEnemyUnit = null;
         ClearHighlight();
@@ -119,6 +121,13 @@ public class TutorialRuntimeController : MonoBehaviour, IActionSelectionRule
             return false;
         }
 
+        if (step.guideActionType != TutorialGuideActionType.EquipAction)
+        {
+            Debug.Log("[튜토리얼] 현재 단계에서 안내하는 조작만 진행할 수 있습니다.");
+            OnActionRejected?.Invoke(step.guideKey);
+            return false;
+        }
+
         bool accepted = step.AllowsAction(action.baseAction);
         if (!accepted)
         {
@@ -134,6 +143,17 @@ public class TutorialRuntimeController : MonoBehaviour, IActionSelectionRule
     /// </summary>
     public bool CanUnequipAction(Unit unit, ActionInstance actionInstance)
     {
+        TutorialStepDefinition step = CurrentStep;
+        if (step == null || unit != currentPlayerUnit)
+            return true;
+
+        if (step.stepType == TutorialStepType.ActionGuide && step.guideActionType != TutorialGuideActionType.UnequipAction)
+        {
+            Debug.Log("[튜토리얼] 현재 단계에서는 장착된 행동을 취소할 수 없습니다.");
+            OnActionRejected?.Invoke(step.guideKey);
+            return false;
+        }
+
         return true;
     }
 
@@ -153,11 +173,17 @@ public class TutorialRuntimeController : MonoBehaviour, IActionSelectionRule
             return false;
         }
 
-        List<ActionInstance> plannedActions = isAttackTurn
-            ? playerUnit.plannedAttackActions
-            : playerUnit.plannedDefenseActions;
+        if (step.guideActionType != TutorialGuideActionType.ConfirmTurn)
+        {
+            Debug.Log("[튜토리얼] 현재 단계에서 안내하는 조작을 먼저 완료해야 합니다.");
+            OnActionRejected?.Invoke(step.guideKey);
+            return false;
+        }
 
-        bool accepted = step.IsPlanSatisfied(plannedActions);
+        return true;
+
+        /*
+        bool accepted = step.IsPlanSatisfied(CreateCombinedPlayerPlan(playerUnit));
         if (!accepted)
         {
             Debug.Log("[튜토리얼] 안내 조건을 만족하는 행동 계획이 필요합니다.");
@@ -165,6 +191,23 @@ public class TutorialRuntimeController : MonoBehaviour, IActionSelectionRule
         }
 
         return accepted;
+        */
+    }
+
+    /// <summary>
+    /// 행동 장착 직후 현재 단계의 요구 계획이 완성되었는지 확인합니다.
+    /// </summary>
+    public void OnActionEquipped(Unit unit, ActionInstance actionInstance)
+    {
+        if (unit != currentPlayerUnit)
+            return;
+
+        TutorialStepDefinition step = CurrentStep;
+        if (step == null || step.stepType != TutorialStepType.ActionGuide || !step.advanceOnPlanSatisfied)
+            return;
+
+        if (IsCurrentPlanSatisfied(step))
+            MoveToStep(currentStepIndex + 1);
     }
 
     /// <summary>
@@ -243,8 +286,13 @@ public class TutorialRuntimeController : MonoBehaviour, IActionSelectionRule
     /// </summary>
     private void HandlePlayerActionRequest(Unit playerUnit, Unit enemyUnit, bool isAttackTurn)
     {
+        if (currentPlayerUnit != null)
+            currentPlayerUnit.OnStatusChanged -= HandleCurrentPlayerStatusChanged;
+
         currentPlayerUnit = playerUnit;
         currentEnemyUnit = enemyUnit;
+        if (currentPlayerUnit != null)
+            currentPlayerUnit.OnStatusChanged += HandleCurrentPlayerStatusChanged;
     }
 
     /// <summary>
@@ -252,11 +300,53 @@ public class TutorialRuntimeController : MonoBehaviour, IActionSelectionRule
     /// </summary>
     private void HandlePlayerActionCompleted()
     {
+        if (currentPlayerUnit != null)
+            currentPlayerUnit.OnStatusChanged -= HandleCurrentPlayerStatusChanged;
+
         TutorialStepDefinition step = CurrentStep;
         if (step == null || step.stepType != TutorialStepType.ActionGuide || !step.advanceOnValidConfirmation)
             return;
 
         MoveToStep(currentStepIndex + 1);
+    }
+
+    /// <summary>
+    /// 행동 계획이 준비되면 실행 확정 전에 다음 안내 단계로 이동할지 확인합니다.
+    /// </summary>
+    private void HandleCurrentPlayerStatusChanged()
+    {
+        TutorialStepDefinition step = CurrentStep;
+        if (step == null || step.stepType != TutorialStepType.ActionGuide || !step.advanceOnPlanSatisfied)
+            return;
+
+        if (IsCurrentPlanSatisfied(step))
+            MoveToStep(currentStepIndex + 1);
+    }
+
+    /// <summary>
+    /// 현재 플레이어 행동 계획이 단계 요구 조건을 만족하는지 반환합니다.
+    /// </summary>
+    private bool IsCurrentPlanSatisfied(TutorialStepDefinition step)
+    {
+        if (currentPlayerUnit == null)
+            return false;
+
+        return step.IsPlanSatisfied(CreateCombinedPlayerPlan(currentPlayerUnit));
+    }
+
+    /// <summary>
+    /// 현재 플레이어의 공격 계획과 방어 계획을 하나의 목록으로 합쳐 반환합니다.
+    /// </summary>
+    private List<ActionInstance> CreateCombinedPlayerPlan(Unit playerUnit)
+    {
+        List<ActionInstance> combinedPlan = new List<ActionInstance>();
+
+        if (playerUnit == null)
+            return combinedPlan;
+
+        combinedPlan.AddRange(playerUnit.plannedAttackActions);
+        combinedPlan.AddRange(playerUnit.plannedDefenseActions);
+        return combinedPlan;
     }
 
     /// <summary>

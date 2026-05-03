@@ -25,7 +25,8 @@ MonoBehaviour:
   - stepType: 0
     guideKey: 
     highlightTargetKey: 
-    conversationID: Talk_TEST_01
+    guideActionType: 0
+    conversationID: Talk_Tutorial_01
     waitCondition: 2
     allowedActions: []
     restrictActionsToAllowed: 0
@@ -34,15 +35,48 @@ MonoBehaviour:
     minimumPlannedActionCount: 0
     maximumPlannedActionCount: 0
     advanceOnValidConfirmation: 0
+    advanceOnPlanSatisfied: 0
   - stepType: 1
     guideKey: 
     highlightTargetKey: '[Scroll View] Deck View'
+    guideActionType: 0
     conversationID: 
     waitCondition: 0
+    allowedActions:
+    - {fileID: 11400000, guid: f825664d345990840a000758e6a87320, type: 2}
+    restrictActionsToAllowed: 1
+    requiredPlannedActions:
+    - {fileID: 11400000, guid: f825664d345990840a000758e6a87320, type: 2}
+    requireExactOrder: 0
+    minimumPlannedActionCount: 1
+    maximumPlannedActionCount: 1
+    advanceOnValidConfirmation: 0
+    advanceOnPlanSatisfied: 1
+  - stepType: 0
+    guideKey: 
+    highlightTargetKey: '[Scroll View] Deck View'
+    guideActionType: 0
+    conversationID: Talk_Tutorial_02
+    waitCondition: 0
     allowedActions: []
-    restrictActionsToAllowed: 0
+    restrictActionsToAllowed: 1
     requiredPlannedActions: []
     requireExactOrder: 0
     minimumPlannedActionCount: 0
     maximumPlannedActionCount: 0
     advanceOnValidConfirmation: 0
+    advanceOnPlanSatisfied: 0
+  - stepType: 1
+    guideKey: 
+    highlightTargetKey: '[Scroll View] Deck View'
+    guideActionType: 2
+    conversationID: Talk_TEST_02
+    waitCondition: 0
+    allowedActions: []
+    restrictActionsToAllowed: 1
+    requiredPlannedActions: []
+    requireExactOrder: 0
+    minimumPlannedActionCount: 0
+    maximumPlannedActionCount: 0
+    advanceOnValidConfirmation: 1
+    advanceOnPlanSatisfied: 0

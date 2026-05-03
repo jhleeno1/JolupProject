@@ -70,13 +70,7 @@ public class TutorialStepDefinitionDrawer : PropertyDrawer
                 DrawProperty(ref currentRect, property.FindPropertyRelative("conversationID"));
                 break;
             case TutorialStepType.ActionGuide:
-                DrawProperty(ref currentRect, property.FindPropertyRelative("allowedActions"));
-                DrawProperty(ref currentRect, property.FindPropertyRelative("restrictActionsToAllowed"));
-                DrawProperty(ref currentRect, property.FindPropertyRelative("requiredPlannedActions"));
-                DrawProperty(ref currentRect, property.FindPropertyRelative("requireExactOrder"));
-                DrawProperty(ref currentRect, property.FindPropertyRelative("minimumPlannedActionCount"));
-                DrawProperty(ref currentRect, property.FindPropertyRelative("maximumPlannedActionCount"));
-                DrawProperty(ref currentRect, property.FindPropertyRelative("advanceOnValidConfirmation"));
+                DrawActionGuideFields(ref currentRect, property);
                 break;
             case TutorialStepType.BattleEventWait:
                 DrawProperty(ref currentRect, property.FindPropertyRelative("waitCondition"));
@@ -101,13 +95,7 @@ public class TutorialStepDefinitionDrawer : PropertyDrawer
             case TutorialStepType.Dialogue:
                 return GetPropertyHeight(property.FindPropertyRelative("conversationID"));
             case TutorialStepType.ActionGuide:
-                return GetPropertyHeight(property.FindPropertyRelative("allowedActions"))
-                    + GetPropertyHeight(property.FindPropertyRelative("restrictActionsToAllowed"))
-                    + GetPropertyHeight(property.FindPropertyRelative("requiredPlannedActions"))
-                    + GetPropertyHeight(property.FindPropertyRelative("requireExactOrder"))
-                    + GetPropertyHeight(property.FindPropertyRelative("minimumPlannedActionCount"))
-                    + GetPropertyHeight(property.FindPropertyRelative("maximumPlannedActionCount"))
-                    + GetPropertyHeight(property.FindPropertyRelative("advanceOnValidConfirmation"));
+                return GetActionGuideFieldsHeight(property);
             case TutorialStepType.BattleEventWait:
                 return GetPropertyHeight(property.FindPropertyRelative("waitCondition"));
             default:
@@ -126,5 +114,69 @@ public class TutorialStepDefinitionDrawer : PropertyDrawer
     private float GetPropertyHeight(SerializedProperty property)
     {
         return EditorGUI.GetPropertyHeight(property, true) + Spacing;
+    }
+
+    private void DrawActionGuideFields(ref Rect currentRect, SerializedProperty property)
+    {
+        SerializedProperty guideActionType = property.FindPropertyRelative("guideActionType");
+        DrawProperty(ref currentRect, guideActionType);
+
+        TutorialGuideActionType actionType = (TutorialGuideActionType)guideActionType.enumValueIndex;
+        switch (actionType)
+        {
+            case TutorialGuideActionType.EquipAction:
+                DrawProperty(ref currentRect, property.FindPropertyRelative("allowedActions"));
+                DrawProperty(ref currentRect, property.FindPropertyRelative("restrictActionsToAllowed"));
+                DrawPlanRequirementFields(ref currentRect, property);
+                DrawProperty(ref currentRect, property.FindPropertyRelative("advanceOnPlanSatisfied"));
+                break;
+            case TutorialGuideActionType.UnequipAction:
+                DrawPlanRequirementFields(ref currentRect, property);
+                DrawProperty(ref currentRect, property.FindPropertyRelative("advanceOnPlanSatisfied"));
+                break;
+            case TutorialGuideActionType.ConfirmTurn:
+                break;
+        }
+    }
+
+    private void DrawPlanRequirementFields(ref Rect currentRect, SerializedProperty property)
+    {
+        DrawProperty(ref currentRect, property.FindPropertyRelative("requiredPlannedActions"));
+        DrawProperty(ref currentRect, property.FindPropertyRelative("requireExactOrder"));
+        DrawProperty(ref currentRect, property.FindPropertyRelative("minimumPlannedActionCount"));
+        DrawProperty(ref currentRect, property.FindPropertyRelative("maximumPlannedActionCount"));
+    }
+
+    private float GetActionGuideFieldsHeight(SerializedProperty property)
+    {
+        SerializedProperty guideActionType = property.FindPropertyRelative("guideActionType");
+        float height = GetPropertyHeight(guideActionType);
+
+        TutorialGuideActionType actionType = (TutorialGuideActionType)guideActionType.enumValueIndex;
+        switch (actionType)
+        {
+            case TutorialGuideActionType.EquipAction:
+                height += GetPropertyHeight(property.FindPropertyRelative("allowedActions"));
+                height += GetPropertyHeight(property.FindPropertyRelative("restrictActionsToAllowed"));
+                height += GetPlanRequirementFieldsHeight(property);
+                height += GetPropertyHeight(property.FindPropertyRelative("advanceOnPlanSatisfied"));
+                break;
+            case TutorialGuideActionType.UnequipAction:
+                height += GetPlanRequirementFieldsHeight(property);
+                height += GetPropertyHeight(property.FindPropertyRelative("advanceOnPlanSatisfied"));
+                break;
+            case TutorialGuideActionType.ConfirmTurn:
+                break;
+        }
+
+        return height;
+    }
+
+    private float GetPlanRequirementFieldsHeight(SerializedProperty property)
+    {
+        return GetPropertyHeight(property.FindPropertyRelative("requiredPlannedActions"))
+            + GetPropertyHeight(property.FindPropertyRelative("requireExactOrder"))
+            + GetPropertyHeight(property.FindPropertyRelative("minimumPlannedActionCount"))
+            + GetPropertyHeight(property.FindPropertyRelative("maximumPlannedActionCount"));
     }
 }

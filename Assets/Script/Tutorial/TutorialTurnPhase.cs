@@ -35,6 +35,16 @@ public enum TutorialBattleWaitCondition
 }
 
 /// <summary>
+/// 행동 가이드 단계에서 플레이어에게 유도할 조작 종류를 구분합니다.
+/// </summary>
+public enum TutorialGuideActionType
+{
+    EquipAction,
+    UnequipAction,
+    ConfirmTurn
+}
+
+/// <summary>
 /// 튜토리얼의 한 진행 단계를 정의합니다.
 /// 대사, 행동 가이드, 전투 이벤트 대기, 완료 단계를 하나의 목록에서 순서대로 구성합니다.
 /// </summary>
@@ -49,6 +59,9 @@ public class TutorialStepDefinition
 
     [Tooltip("이 단계에서 빛나게 표시할 UI 대상 키입니다.")]
     public string highlightTargetKey;
+
+    [Tooltip("행동 가이드 단계에서 유도할 플레이어 조작입니다.")]
+    public TutorialGuideActionType guideActionType = TutorialGuideActionType.EquipAction;
 
     [Tooltip("대사 단계에서 실행할 기존 JSON 대화 ID입니다.")]
     public string conversationID;
@@ -77,12 +90,18 @@ public class TutorialStepDefinition
     [Tooltip("현재 계획이 승인된 뒤 다음 안내 단계로 이동합니다.")]
     public bool advanceOnValidConfirmation = true;
 
+    [Tooltip("필수 행동 계획이 준비되면 실행 확정 전에 다음 안내 단계로 이동합니다.")]
+    public bool advanceOnPlanSatisfied;
+
     /// <summary>
     /// 전달된 행동이 현재 단계의 허용 조건에 맞는지 판단합니다.
     /// </summary>
     public bool AllowsAction(Action action)
     {
         if (stepType != TutorialStepType.ActionGuide)
+            return false;
+
+        if (guideActionType != TutorialGuideActionType.EquipAction)
             return false;
 
         if (!restrictActionsToAllowed)
