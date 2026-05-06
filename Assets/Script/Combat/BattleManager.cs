@@ -80,15 +80,7 @@ public class BattleManager : Singleton<BattleManager>
         }
 
         // 기존 적 유닛 파괴 및 리스트 초기화
-        foreach (Unit enemy in field.enemies)
-        {
-            if (enemy != null && enemy.gameObject != null)
-            {
-                enemy.OnDied -= HandleUnitDied;
-                Destroy(enemy.gameObject);
-            }
-        }
-        field.enemies.Clear();
+        ClearEnemies();
 
         // 새로운 적 데이터 설정
         currentEnemyData = newEnemyData;
@@ -109,41 +101,70 @@ public class BattleManager : Singleton<BattleManager>
 
     /// <summary>
     /// 전투 상태를 완전히 정리합니다. 로비 복귀 시 호출됩니다.
-    /// 모든 유닛 파괴, 코루틴 중지, 필드 초기화.
+    /// 모든 유닛 파괴, 코루틴 중지, 필드 초기화를 수행합니다.
     /// </summary>
     public void CleanupBattle()
     {
         Debug.Log("[BattleManager] 전투 정리를 시작합니다...");
+        ClearBattleField(clearAllies: true);
+        Debug.Log("[BattleManager] 전투 정리 완료.");
+    }
 
-        // 1. 진행 중인 전투 코루틴 모두 정지
+    /// <summary>
+    /// 진행 중인 전투 코루틴과 플레이어 입력 대기 상태를 정리합니다.
+    /// </summary>
+    public void StopBattleLoop()
+    {
         StopAllCoroutines();
+        currentTurnState = TurnState.None;
+        isPlayerActionConfirmed = false;
+        OnPlayerActionCompleted?.Invoke();
+    }
 
-        // 2. 아군 유닛 파괴
-        foreach (Unit ally in field.allies)
-        {
-            if (ally != null && ally.gameObject != null)
-            {
-                ally.OnDied -= HandleUnitDied;
-                Destroy(ally.gameObject);
-            }
-        }
-        field.allies.Clear();
-
-        // 3. 적 유닛 파괴
+    /// <summary>
+    /// 현재 전투 필드의 적 유닛과 적 데이터 참조를 정리합니다.
+    /// </summary>
+    public void ClearEnemies()
+    {
         foreach (Unit enemy in field.enemies)
         {
-            if (enemy != null && enemy.gameObject != null)
-            {
-                enemy.OnDied -= HandleUnitDied;
+            if (enemy == null) continue;
+            enemy.OnDied -= HandleUnitDied;
+            if (enemy.gameObject != null)
                 Destroy(enemy.gameObject);
-            }
         }
+
         field.enemies.Clear();
-
-        // 4. 내부 상태 초기화
         currentEnemyData = null;
+    }
 
-        Debug.Log("[BattleManager] 전투 정리 완료.");
+    /// <summary>
+    /// 현재 전투 필드의 아군 유닛을 정리합니다.
+    /// </summary>
+    public void ClearAllies()
+    {
+        foreach (Unit ally in field.allies)
+        {
+            if (ally == null) continue;
+            ally.OnDied -= HandleUnitDied;
+            if (ally.gameObject != null)
+                Destroy(ally.gameObject);
+        }
+
+        field.allies.Clear();
+    }
+
+    /// <summary>
+    /// 전투 루프와 필드 유닛을 정리하고 전투 보상 기록을 초기화합니다.
+    /// </summary>
+    public void ClearBattleField(bool clearAllies)
+    {
+        StopBattleLoop();
+        ClearEnemies();
+        awardedGoldUnitIds.Clear();
+
+        if (clearAllies)
+            ClearAllies();
     }
     #endregion
 
@@ -240,6 +261,9 @@ public class BattleManager : Singleton<BattleManager>
     // 현재 누구의 턴인지 관리하는 전역 변수
     public TurnState currentTurnState = TurnState.None;
     private bool isPlayerActionConfirmed = false;
+    private Unit pendingPlayerActionUnit;
+    private Unit pendingPlayerEnemyUnit;
+    private bool pendingPlayerActionIsAttackTurn;
 
     // 비주얼 재생 전담 매니저 (인스펙터에서 할당)
     [SerializeField] private BattleVisualManager battleVisualManager;
@@ -624,9 +648,16 @@ public class BattleManager : Singleton<BattleManager>
     }
 
     // 외부(UI 등)에서 플레이어 행동 장착이 끝났음을 알릴 때 호출하는 함수
-    public void ConfirmPlayerAction()
+    public bool ConfirmPlayerAction()
     {
+        if (!ActionSelectionPolicy.CanConfirmPlayerAction(pendingPlayerActionUnit, pendingPlayerEnemyUnit, pendingPlayerActionIsAttackTurn))
+        {
+            Debug.Log("[BattleManager] 현재 행동 선택 규칙에 따라 플레이어 행동 실행이 보류되었습니다.");
+            return false;
+        }
+
         isPlayerActionConfirmed = true;
+        return true;
     }
 
     // 플레이어의 행동 장착(입력 대기) 및 UI 처리를 담당하는 캡슐화된 코루틴
@@ -639,6 +670,9 @@ public class BattleManager : Singleton<BattleManager>
         Unit playerUnit = currentTurnState == TurnState.PlayerTurn ? activeUnit : target;
         Unit enemyUnit = currentTurnState == TurnState.PlayerTurn ? target : activeUnit;
         bool isAttackTurn = currentTurnState == TurnState.PlayerTurn;
+        pendingPlayerActionUnit = playerUnit;
+        pendingPlayerEnemyUnit = enemyUnit;
+        pendingPlayerActionIsAttackTurn = isAttackTurn;
         
         string actionType = isAttackTurn ? "공격" : "수비";
         Debug.Log($"플레이어 {actionType} 행동 선택 대기 중... (실행 버튼 입력)");

@@ -18,6 +18,9 @@ public partial class StageManager : Singleton<StageManager>
     [Header("Shop Data")]
     [SerializeField] private ShopPoolData fallbackShopPool;
 
+    [Header("Game Over UI")]
+    [SerializeField] private GameOverUIController gameOverUIController;
+
     private bool nodeCompletionScheduled;
     private StageNodeRuntimeData currentNodeData;
 
@@ -27,6 +30,20 @@ public partial class StageManager : Singleton<StageManager>
 
     public event System.Action OnStageFinished;
     public event System.Action<StageNodeRuntimeData> OnStageNodeEntered;
+
+    private void OnEnable()
+    {
+        StageRouteManager routeManager = FindFirstObjectByType<StageRouteManager>();
+        if (routeManager != null)
+            routeManager.OnRunCleared += HandleRunCleared;
+    }
+
+    private void OnDisable()
+    {
+        StageRouteManager routeManager = FindFirstObjectByType<StageRouteManager>();
+        if (routeManager != null)
+            routeManager.OnRunCleared -= HandleRunCleared;
+    }
 
     public void ExecuteNode(StageNodeRuntimeData nodeData)
     {
@@ -76,6 +93,21 @@ public partial class StageManager : Singleton<StageManager>
     public void GameOver()
     {
         UpdateDebugText("Player Dead. Game Over!");
+
+        if (BattleManager.Instance != null)
+            BattleManager.Instance.StopBattleLoop();
+
+        GameOverUIController ui = gameOverUIController != null
+            ? gameOverUIController
+            : FindFirstObjectByType<GameOverUIController>(FindObjectsInactive.Include);
+
+        if (ui == null)
+            ui = GameOverUIController.CreateRuntimeInstance();
+
+        if (ui != null)
+            ui.Show();
+        else
+            Debug.LogWarning("[StageManager] GameOverUIController was not found.");
     }
 
     public IEnumerator ExecuteAutoAdvanceNode(StageNodeDefinition nodeDefinition, StageNodeRuntimeData nodeData)
@@ -94,4 +126,11 @@ public partial class StageManager : Singleton<StageManager>
         if (BattleManager.Instance != null)
             BattleManager.Instance.UpdateDebugText(message);
     }
+
+    private void HandleRunCleared()
+    {
+        if (GameStateManager.Instance != null)
+            GameStateManager.Instance.ReturnToLobby();
+    }
 }
+

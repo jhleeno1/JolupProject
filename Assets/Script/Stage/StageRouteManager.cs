@@ -45,8 +45,10 @@ public class StageRouteManager : Singleton<StageRouteManager>
 
     public IReadOnlyList<StageNodeRuntimeData> GeneratedStageNodes => generatedStageNodes;
     public int GeneratedSeed => generatedSeed;
+    public StageRunConfiguration CurrentRunConfiguration => stageRunConfiguration;
 
     public event System.Action<IReadOnlyList<StageNodeRuntimeData>> OnStageRouteGenerated;
+    public event System.Action OnRunCleared;
 
     protected override void Awake()
     {
@@ -162,6 +164,7 @@ public class StageRouteManager : Singleton<StageRouteManager>
         if (nextStage > EffectiveFinalStageNumber)
         {
             Debug.Log("[StageRouteManager] All stages cleared. Route End!");
+            OnRunCleared?.Invoke();
             yield break;
         }
 
