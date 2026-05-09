@@ -48,6 +48,46 @@ public class CombatRuleSetTests
     }
 
     /// <summary>
+    /// 지난 피로도 소모량에 따른 턴 종료 회복 규칙이 선형 감소와 최소 회복량을 적용하는지 확인합니다.
+    /// 규칙 에셋의 계산 함수가 대표 소모량별 기대 회복량을 반환하는지 검증합니다.
+    /// </summary>
+    [Test]
+    public void TurnResourceRule_FatigueRecoveryBySpentAmount_CalculatesLinearRecoveryWithMinimum()
+    {
+        TurnResourceRule_FatigueRecoveryBySpentAmount rule = ScriptableObject.CreateInstance<TurnResourceRule_FatigueRecoveryBySpentAmount>();
+
+        Assert.That(rule.CalculateRecoveryAmount(0), Is.EqualTo(20));
+        Assert.That(rule.CalculateRecoveryAmount(10), Is.EqualTo(15));
+        Assert.That(rule.CalculateRecoveryAmount(20), Is.EqualTo(10));
+        Assert.That(rule.CalculateRecoveryAmount(30), Is.EqualTo(7));
+
+        Object.DestroyImmediate(rule);
+    }
+
+    /// <summary>
+    /// 전체 턴 종료 자원 규칙이 유닛별 지난 피로도 소모량을 기준으로 회복을 적용하는지 확인합니다.
+    /// 회복 처리 후 다음 주기를 위해 소모량 기록이 정리되는지도 함께 검증합니다.
+    /// </summary>
+    [Test]
+    public void TurnResourceRule_FatigueRecoveryBySpentAmount_RecoversUnitsAtAllTurnsEnded()
+    {
+        TurnResourceRule_FatigueRecoveryBySpentAmount rule = ScriptableObject.CreateInstance<TurnResourceRule_FatigueRecoveryBySpentAmount>();
+        GameObject unitObject = new GameObject("spent-fatigue-unit");
+        Unit unit = unitObject.AddComponent<Unit>();
+        unit.maxFatigue = 100;
+        unit.currentFatigue = 50;
+
+        unit.SpendFatigue(10);
+        rule.ApplyAllTurnsEndedResources(new[] { unit });
+
+        Assert.That(unit.currentFatigue, Is.EqualTo(55));
+        Assert.That(unit.SpentFatigueSinceLastResourceRefresh, Is.EqualTo(0));
+
+        Object.DestroyImmediate(unitObject);
+        Object.DestroyImmediate(rule);
+    }
+
+    /// <summary>
     /// 방어가 공격보다 우세한 첫 지점에서 기본 흐름 손실량이 적용되는지 확인합니다.
     /// </summary>
     [Test]

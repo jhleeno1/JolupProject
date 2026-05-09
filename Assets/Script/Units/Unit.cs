@@ -37,6 +37,8 @@ public class Unit : MonoBehaviour
         get => _currentFatigue;
         set { _currentFatigue = value; OnStatusChanged?.Invoke(); }
     }
+    private int spentFatigueSinceLastResourceRefresh;
+    public int SpentFatigueSinceLastResourceRefresh => spentFatigueSinceLastResourceRefresh;
 
     public int speed;   // 행동 순서 결정
     public int attackPowerBonus;
@@ -170,6 +172,7 @@ public class Unit : MonoBehaviour
         this.statusEffects = new UnitStatusEffects(this);
 
         this.currentFatigue = this.maxFatigue; // 전투 시작 시 최대 피로도로 초기화
+        ClearTrackedFatigueSpent();
         
         if (data.visualData != null)
         {
@@ -199,6 +202,29 @@ public class Unit : MonoBehaviour
     {
         CombatRuleSet rules = BattleManager.Instance != null ? BattleManager.Instance.Rules : CombatRuleSet.Default;
         rules.TurnResourceRule.RecoverFatigue(this);
+    }
+
+    /// <summary>
+    /// 행동 실행으로 사용한 피로도를 현재 자원 회복 주기의 소모량에 누적합니다.
+    /// 회복 규칙이 유닛별 사용량을 기준으로 회복량을 계산할 수 있게 합니다.
+    /// </summary>
+    public void SpendFatigue(int amount)
+    {
+        int spentAmount = Mathf.Max(0, amount);
+        if (spentAmount <= 0)
+            return;
+
+        currentFatigue = Mathf.Max(0, currentFatigue - spentAmount);
+        spentFatigueSinceLastResourceRefresh += spentAmount;
+    }
+
+    /// <summary>
+    /// 자원 회복 기준으로 사용한 피로도 기록을 새 주기 상태로 정리합니다.
+    /// 전투 시작, 완전 회복, 턴 종료 회복처럼 새 기준이 필요한 시점에 사용합니다.
+    /// </summary>
+    public void ClearTrackedFatigueSpent()
+    {
+        spentFatigueSinceLastResourceRefresh = 0;
     }
 
     // 테스트용: 턴 시작 시 남은 피로도 한도 내에서 랜덤으로 공격 행동을 리스트에 채움
@@ -375,6 +401,7 @@ public class Unit : MonoBehaviour
 
         currentHp = maxHp;
         currentFatigue = maxFatigue;
+        ClearTrackedFatigueSpent();
         currentShield = 0;
         Debug.Log($"{unitName}의 상태가 완전히 회복되었다! {Status}");
     }
@@ -452,6 +479,7 @@ public class Unit : MonoBehaviour
         CombatRuleSet rules = BattleManager.Instance != null ? BattleManager.Instance.Rules : CombatRuleSet.Default;
         currentFlow = rules.TurnResourceRule.GetStartingFlow(this);
         currentFatigue = maxFatigue;
+        ClearTrackedFatigueSpent();
     }
 
     public int GetPreviewValue(DeckAction action)

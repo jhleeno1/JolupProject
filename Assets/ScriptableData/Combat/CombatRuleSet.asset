@@ -12,6 +12,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0008ab8a227fa2c40b4fb90f78735f35, type: 3}
   m_Name: CombatRuleSet
   m_EditorClassIdentifier: Assembly-CSharp::CombatRuleSet
-  turnResourceRule: {fileID: 0}
+  turnResourceRule: {fileID: 11400000, guid: 367789a7c0573e9439bc6583da177fd3, type: 2}
   flowRule: {fileID: 0}
   actionUseCostRule: {fileID: 0}

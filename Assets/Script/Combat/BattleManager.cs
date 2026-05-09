@@ -395,6 +395,12 @@ public class BattleManager : Singleton<BattleManager>
                 OnTurnEnded?.Invoke(activeUnit);
                 yield return null;
             }
+
+            if (CanProceedBattle())
+            {
+                List<Unit> refreshedUnits = field.GetAllAliveUnits();
+                Rules.TurnResourceRule.ApplyAllTurnsEndedResources(refreshedUnits);
+            }
         }
     }
 
@@ -497,7 +503,7 @@ public class BattleManager : Singleton<BattleManager>
             atkInstance.TriggerOnExecuted(activeUnit, actionIndex);
             atkInstance.isExecuted = true;
             atkInstance.lastUseCost = attackUseCost;
-            activeUnit.currentFatigue -= attackUseCost;
+            activeUnit.SpendFatigue(attackUseCost);
             Debug.Log($"{activeUnit.unitName}의 공격 시도! (공격 값: {atkInstance.currentValue}, 소모 피로도: {attackUseCost}) {activeUnit.Status}");
             // 내부 로직 이벤트 발생 (공격 시 발동되는 효과용)
             activeUnit.TriggerAttack();
@@ -525,7 +531,7 @@ public class BattleManager : Singleton<BattleManager>
                 {
                     plannedDef.TriggerOnExecuted(target, actionIndex); // 수비 행동 실행 시 효과 발동
                     plannedDef.isExecuted = true;
-                    target.currentFatigue -= defenseUseCost;
+                    target.SpendFatigue(defenseUseCost);
                     plannedDef.lastUseCost = defenseUseCost;
                     defInstance = plannedDef;
                 }
