@@ -123,8 +123,6 @@ public class StageBattleFlowManagerTests
         UnitData unitData = ScriptableObject.CreateInstance<UnitData>();
         unitData.name = assetName;
         unitData.unitName = assetName;
-        unitData.maxHp = 12;
-        unitData.fatigue = 5;
         unitData.speed = 4;
         disposableObjects.Add(unitData);
         return unitData;

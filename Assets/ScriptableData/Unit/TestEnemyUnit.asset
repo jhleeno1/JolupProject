@@ -15,8 +15,6 @@ MonoBehaviour:
   unitName: "\uD14C\uC2A4\uD2B8\uC6A9\uC801\uAD70"
   visualData: {fileID: 0}
   goldReward: 10
-  maxHp: 1
-  fatigue: 50
   speed: 10
   attackActions:
   - {fileID: 11400000, guid: f825664d345990840a000758e6a87320, type: 2}

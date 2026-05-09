@@ -30,6 +30,7 @@ public class Unit : MonoBehaviour
     }
 
     public int maxFatigue; // 최대 피로도
+    public int fatigueRecovery; // 턴마다 회복되는 피로도
     private int _currentFatigue; // 현재 턴에 남은 피로도 코스트
     public int currentFatigue
     {
@@ -149,9 +150,11 @@ public class Unit : MonoBehaviour
     {
         this.unitData = data;
         this.unitName = data.unitName;
-        this.maxHp = data.maxHp;
-        this.currentHp = data.maxHp;
-        this.maxFatigue = data.fatigue;
+        UnitStatProfile statProfile = data.statProfile != null ? data.statProfile : UnitStatProfile.CreateDefaultRuntimeProfile();
+        this.maxHp = statProfile.startingMaxHp;
+        this.currentHp = statProfile.startingMaxHp;
+        this.maxFatigue = statProfile.maxFatigue;
+        this.fatigueRecovery = statProfile.fatigueRecovery;
         this.speed = data.speed;
         
         this.attackActions = new List<DeckAction>();
@@ -184,9 +187,8 @@ public class Unit : MonoBehaviour
     public void StartTurn()
     {
         OnIdle?.Invoke();
-        RecoverFatigue(); // 턴 시작 시(공격 시) 피로도 회복
-        
-        currentFlow = 100;
+        CombatRuleSet rules = BattleManager.Instance != null ? BattleManager.Instance.Rules : CombatRuleSet.Default;
+        rules.TurnResourceRule.ApplyTurnStartResources(this);
         plannedAttackActions.Clear();
         plannedDefenseActions.Clear();
         OnStatusChanged?.Invoke(); // 비워진 상태로 UI 갱신!
@@ -195,9 +197,8 @@ public class Unit : MonoBehaviour
     // 피로도 회복 함수
     public void RecoverFatigue()
     {
-        // 매 번 최대 피로도의 10%씩 회복 (최소 1 보장)
-        int recovery = Mathf.Max(1, Mathf.FloorToInt(maxFatigue * 0.1f));
-        currentFatigue = Mathf.Min(maxFatigue, currentFatigue + recovery);
+        CombatRuleSet rules = BattleManager.Instance != null ? BattleManager.Instance.Rules : CombatRuleSet.Default;
+        rules.TurnResourceRule.RecoverFatigue(this);
     }
 
     // 테스트용: 턴 시작 시 남은 피로도 한도 내에서 랜덤으로 공격 행동을 리스트에 채움
@@ -252,13 +253,29 @@ public class Unit : MonoBehaviour
     {
         get
         {
-            int totalPlannedCost = 0;
-            foreach (var a in plannedAttackActions) 
-                if (!a.isExecuted) totalPlannedCost += a.currentCost;
-            foreach (var a in plannedDefenseActions) 
-                if (!a.isExecuted) totalPlannedCost += a.currentCost;
-            return totalPlannedCost;
+            return CalculatePlannedFatigueCost(plannedAttackActions) + CalculatePlannedFatigueCost(plannedDefenseActions);
         }
+    }
+
+    /// <summary>
+    /// 예정된 행동 목록의 예상 피로도 소모량을 현재 전투 규칙으로 계산합니다.
+    /// 실제 사용 순서에 따른 초과 행동 부담을 미리 보여주기 위한 값입니다.
+    /// </summary>
+    private int CalculatePlannedFatigueCost(List<ActionInstance> plannedActions)
+    {
+        CombatRuleSet rules = BattleManager.Instance != null ? BattleManager.Instance.Rules : CombatRuleSet.Default;
+        int totalPlannedCost = 0;
+
+        for (int i = 0; i < plannedActions.Count; i++)
+        {
+            ActionInstance action = plannedActions[i];
+            if (action.isExecuted)
+                continue;
+
+            totalPlannedCost += rules.ActionUseCostRule.CalculateUseCost(action, this, i + 1);
+        }
+
+        return totalPlannedCost;
     }
 
     // 선택된 행동을 검증하고 유닛에 장착
@@ -270,29 +287,23 @@ public class Unit : MonoBehaviour
             return false;
         }
 
-        if (currentFatigue >= plannedFatigueCost + action.currentCombatCost)
+        ActionInstance instance = CreateActionInstance(action);
+
+        if (action.Type == ActionType.Attack)
         {
-            ActionInstance instance = CreateActionInstance(action);
-            
-            if (action.Type == ActionType.Attack)
-            {
-                plannedAttackActions.Add(instance);
-                instance.TriggerOnEquipped(this, plannedAttackActions.Count - 1);
-            }
-            else
-            {
-                plannedDefenseActions.Add(instance);
-                instance.TriggerOnEquipped(this, plannedDefenseActions.Count - 1);
-            }
-            
-            OnStatusChanged?.Invoke();
-            ActionSelectionPolicy.NotifyActionEquipped(this, instance);
-            Debug.Log($"{unitName}에 {action.Type} (값: {action.currentCombatValue}) 장착 완료. 예정 코스트 총합: {plannedFatigueCost} / 보유 피로도: {currentFatigue}");
-            return true;
+            plannedAttackActions.Add(instance);
+            instance.TriggerOnEquipped(this, plannedAttackActions.Count - 1);
+        }
+        else
+        {
+            plannedDefenseActions.Add(instance);
+            instance.TriggerOnEquipped(this, plannedDefenseActions.Count - 1);
         }
         
-        Debug.LogWarning($"{unitName}의 피로도가 부족하여 장착할 수 없습니다!");
-        return false;
+        OnStatusChanged?.Invoke();
+        ActionSelectionPolicy.NotifyActionEquipped(this, instance);
+        Debug.Log($"{unitName}에 {action.Type} (값: {action.currentCombatValue}) 장착 완료. 예정 코스트 총합: {plannedFatigueCost} / 보유 피로도: {currentFatigue}");
+        return true;
     }
 
     public bool UnequipAction(ActionInstance instance)
@@ -438,7 +449,8 @@ public class Unit : MonoBehaviour
         plannedAttackActions.Clear();
         plannedDefenseActions.Clear();
         isDefending = false;
-        currentFlow = 100;
+        CombatRuleSet rules = BattleManager.Instance != null ? BattleManager.Instance.Rules : CombatRuleSet.Default;
+        currentFlow = rules.TurnResourceRule.GetStartingFlow(this);
         currentFatigue = maxFatigue;
     }
 

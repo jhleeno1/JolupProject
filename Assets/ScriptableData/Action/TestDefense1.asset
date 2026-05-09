@@ -13,5 +13,5 @@ MonoBehaviour:
   m_Name: TestDefense1
   m_EditorClassIdentifier: Assembly-CSharp::Action
   type: 1
-  value: 7
-  cost: 20
+  value: 5
+  cost: 2

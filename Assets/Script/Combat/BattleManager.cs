@@ -18,6 +18,13 @@ public class BattleManager : Singleton<BattleManager>
     public GameObject unitPrefab;
     public Transform allyPosition;
     public Transform enemyPosition;
+    [SerializeField] private CombatRuleSet combatRuleSet;
+
+    /// <summary>
+    /// 현재 전투에서 사용하는 규칙 세트를 반환합니다.
+    /// 씬에 규칙 세트가 지정된 경우 해당 세트를 사용하고, 기본 전투는 런타임 기본 규칙으로 진행합니다.
+    /// </summary>
+    public CombatRuleSet Rules => combatRuleSet != null ? combatRuleSet : CombatRuleSet.Default;
 
     /// <summary>현재 전투에서 사용 중인 적 유닛 데이터 (ChangeEnemy로 설정됨)</summary>
     private UnitData currentEnemyData;
@@ -424,6 +431,26 @@ public class BattleManager : Singleton<BattleManager>
         }
 
         int actionIndex = 0;
+        CombatRuleSet rules = Rules;
+
+        string GetActionDebugName(ActionInstance actionInstance)
+        {
+            if (actionInstance == null || actionInstance.baseAction == null)
+                return "행동 없음";
+
+            if (!string.IsNullOrWhiteSpace(actionInstance.baseAction.actionName))
+                return actionInstance.baseAction.actionName;
+
+            return actionInstance.baseAction.name;
+        }
+
+        string GetUnitDebugStats(Unit unit)
+        {
+            if (unit == null)
+                return "유닛 없음";
+
+            return $"{unit.unitName} HP {unit.currentHp}/{unit.maxHp}, 피로도 {unit.currentFatigue}/{unit.maxFatigue}, FLOW {Mathf.Max(0, unit.currentFlow)}";
+        }
 
         // 예정된 공격 행동 목록 순차적 실행
         while (actionIndex < activeUnit.plannedAttackActions.Count)
@@ -443,11 +470,17 @@ public class BattleManager : Singleton<BattleManager>
             }
 
             ActionInstance atkInstance = activeUnit.plannedAttackActions[actionIndex];
-            // 실행 시점 효과 발동
-            atkInstance.TriggerOnExecuted(activeUnit, actionIndex);
+            int attackUseIndex = actionIndex + 1;
+            int attackUseCost = rules.ActionUseCostRule.CalculateUseCost(atkInstance, activeUnit, attackUseIndex);
+            int attackerHpBefore = activeUnit.currentHp;
+            int attackerFatigueBefore = activeUnit.currentFatigue;
+            int attackerFlowBefore = activeUnit.currentFlow;
+            int targetHpBefore = target.currentHp;
+            int targetFatigueBefore = target.currentFatigue;
+            int targetFlowBefore = target.currentFlow;
             
             // 피로도 체크
-            if (activeUnit.currentFatigue < atkInstance.currentCost)
+            if (activeUnit.currentFatigue < attackUseCost)
             {
                 Debug.Log($"피로도가 부족하여 더 이상 행동할 수 없습니다. {activeUnit.Status}");
                 var evtExhausted = new VisualEvent(VisualEventType.FatigueExhausted,
@@ -460,9 +493,12 @@ public class BattleManager : Singleton<BattleManager>
                 break;
             }
 
+            // 실행 시점 효과 발동
+            atkInstance.TriggerOnExecuted(activeUnit, actionIndex);
             atkInstance.isExecuted = true;
-            activeUnit.currentFatigue -= atkInstance.currentCost;
-            Debug.Log($"{activeUnit.unitName}의 공격 시도! (공격 값: {atkInstance.currentValue}, 소모 피로도: {atkInstance.currentCost}) {activeUnit.Status}");
+            atkInstance.lastUseCost = attackUseCost;
+            activeUnit.currentFatigue -= attackUseCost;
+            Debug.Log($"{activeUnit.unitName}의 공격 시도! (공격 값: {atkInstance.currentValue}, 소모 피로도: {attackUseCost}) {activeUnit.Status}");
             // 내부 로직 이벤트 발생 (공격 시 발동되는 효과용)
             activeUnit.TriggerAttack();
 
@@ -479,14 +515,18 @@ public class BattleManager : Singleton<BattleManager>
 
             // 타겟의 수비 행동 가져오기
             ActionInstance defInstance = null;
+            int defenseUseCost = 0;
             if (actionIndex < target.plannedDefenseActions.Count)
             {
                 ActionInstance plannedDef = target.plannedDefenseActions[actionIndex];
-                plannedDef.TriggerOnExecuted(target, actionIndex); // 수비 행동 실행 시 효과 발동
-                if (target.currentFatigue >= plannedDef.currentCost)
+                int defenseUseIndex = actionIndex + 1;
+                defenseUseCost = rules.ActionUseCostRule.CalculateUseCost(plannedDef, target, defenseUseIndex);
+                if (target.currentFatigue >= defenseUseCost)
                 {
+                    plannedDef.TriggerOnExecuted(target, actionIndex); // 수비 행동 실행 시 효과 발동
                     plannedDef.isExecuted = true;
-                    target.currentFatigue -= plannedDef.currentCost;
+                    target.currentFatigue -= defenseUseCost;
+                    plannedDef.lastUseCost = defenseUseCost;
                     defInstance = plannedDef;
                 }
                 else
@@ -497,10 +537,13 @@ public class BattleManager : Singleton<BattleManager>
 
             // 공방 처리
             int defValue = 0;
+            int flowBeforeCalculation = activeUnit.currentFlow;
+            int flowDamage = 0;
+            string flowFormula = "FLOW 손실 조건 미충족";
             if (defInstance != null && defInstance.baseAction.type == ActionType.Defend)
             {
                 defValue = defInstance.currentValue;
-                Debug.Log($"{target.unitName}의 수비! (수비 값: {defValue}, 소모 피로도: {defInstance.currentCost}) {target.Status}");
+                Debug.Log($"{target.unitName}의 수비! (수비 값: {defValue}, 소모 피로도: {defInstance.lastUseCost}) {target.Status}");
                 // 내부 로직 이벤트 발생 (방어 시 발동되는 효과용)
                 target.TriggerDefend();
 
@@ -529,6 +572,7 @@ public class BattleManager : Singleton<BattleManager>
 
             if (atkInstance.currentValue > defValue)
             {
+                flowFormula = rules.FlowRule.GetDebugFormula(atkInstance.currentValue, defValue);
                 // 공격 성공: 수비 값을 뺀 만큼 데미지 적용
                 int finalDamage = atkInstance.currentValue - defValue;
                 Debug.Log($"공격이 수비를 뚫었습니다! ({atkInstance.currentValue} > {defValue}) 예상 피해: {finalDamage}");
@@ -548,11 +592,11 @@ public class BattleManager : Singleton<BattleManager>
             }
             else if (defValue > atkInstance.currentValue)
             {
-                // 수비 성공: 공식에 따라 공격자의 흐름 차감
-                int sum = defValue + atkInstance.currentValue;
-                if (sum > 0)
+                // 수비 성공: 전투 규칙에 따라 공격자의 흐름 차감
+                flowDamage = rules.FlowRule.CalculateFlowLoss(atkInstance.currentValue, defValue);
+                flowFormula = rules.FlowRule.GetDebugFormula(atkInstance.currentValue, defValue);
+                if (flowDamage > 0)
                 {
-                    int flowDamage = (defValue - atkInstance.currentValue) * 100 / sum;
                     activeUnit.currentFlow -= flowDamage;
                     Debug.Log($"수비 성공! 수비 값이 공격 값보다 높아 {activeUnit.unitName}의 흐름이 {flowDamage}만큼 차감되었습니다! {activeUnit.Status}");
 
@@ -569,6 +613,7 @@ public class BattleManager : Singleton<BattleManager>
             }
             else
             {
+                flowFormula = rules.FlowRule.GetDebugFormula(atkInstance.currentValue, defValue);
                 // 무승부 (공격자는 이전에 실행된 공격 모션을 유지 중)
                 // 내부 로직 이벤트 (무승부 시 방어 로직 효과)
                 target.TriggerDefend();
@@ -588,6 +633,17 @@ public class BattleManager : Singleton<BattleManager>
 
             // 액션 처리가 끝난 직후 이벤트 발생 (공격 후 발동되는 유물 등을 위함)
             OnActionExecuted?.Invoke(activeUnit, target, atkInstance);
+
+            Debug.Log(
+                "[공방 디버그]\n" +
+                $"- 순서: {actionIndex + 1}\n" +
+                $"- 공격자 이전: {activeUnit.unitName} HP {attackerHpBefore}/{activeUnit.maxHp}, 피로도 {attackerFatigueBefore}/{activeUnit.maxFatigue}, FLOW {Mathf.Max(0, attackerFlowBefore)}\n" +
+                $"- 방어자 이전: {target.unitName} HP {targetHpBefore}/{target.maxHp}, 피로도 {targetFatigueBefore}/{target.maxFatigue}, FLOW {Mathf.Max(0, targetFlowBefore)}\n" +
+                $"- 공격 행동: {GetActionDebugName(atkInstance)} / 값 {atkInstance.currentValue} / 기본 소모 {atkInstance.currentCost} / 실제 소모 {attackUseCost}\n" +
+                $"- 방어 행동: {GetActionDebugName(defInstance)} / 값 {defValue} / 기본 소모 {(defInstance != null ? defInstance.currentCost : 0)} / 실제 소모 {(defInstance != null ? defenseUseCost : 0)}\n" +
+                $"- FLOW 계산: 이전 {Mathf.Max(0, flowBeforeCalculation)} / 소모 {flowDamage} / 현재 {Mathf.Max(0, activeUnit.currentFlow)} / 계산식 {flowFormula}\n" +
+                $"- 공격자 현재: {GetUnitDebugStats(activeUnit)}\n" +
+                $"- 방어자 현재: {GetUnitDebugStats(target)}");
 
             Debug.Log($"[공방 후 상태] {activeUnit.unitName}: {activeUnit.Status} / {target.unitName}: {target.Status}");
 

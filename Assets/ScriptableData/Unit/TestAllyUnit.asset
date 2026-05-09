@@ -14,11 +14,12 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::UnitData
   unitName: "\uD14C\uC2A4\uD2B8\uC6A9\uC544\uAD70"
   visualData: {fileID: 11400000, guid: 9879bcc1dd95563498d7431fee51683c, type: 2}
-  maxHp: 100
-  fatigue: 50
+  goldReward: 0
+  statProfile: {fileID: 11400000, guid: aa8413ed411f3c548ac768048fa50585, type: 2}
   speed: 10
   attackActions:
   - {fileID: 11400000, guid: f825664d345990840a000758e6a87320, type: 2}
   - {fileID: 11400000, guid: 70e9de714f323804f9ff890b811b4fbe, type: 2}
   defenseActions:
   - {fileID: 11400000, guid: 08b95b0e7c2fc314eb369a40a77143e1, type: 2}
+  - {fileID: 11400000, guid: 495bc2a3f2ec5e645a3d69e2ba678b9d, type: 2}

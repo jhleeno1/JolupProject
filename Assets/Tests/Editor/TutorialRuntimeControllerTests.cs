@@ -179,8 +179,6 @@ public class TutorialRuntimeControllerTests
     {
         UnitData unitData = ScriptableObject.CreateInstance<UnitData>();
         unitData.unitName = unitName;
-        unitData.maxHp = 10;
-        unitData.fatigue = 5;
         unitData.speed = 3;
 
         if (attack != null)
