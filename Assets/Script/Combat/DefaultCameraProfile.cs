@@ -54,7 +54,10 @@ public class DefaultCameraProfile : CameraProfileBase
             CameraManager.Instance.ShakeCamera(attackShakeDuration, attackShakeMagnitude);
         }
     }
-
+    public override void OnDefenseSuccess()
+    {
+        
+    }
     public override void OnHit()
     {
         if (CameraManager.Instance != null)
