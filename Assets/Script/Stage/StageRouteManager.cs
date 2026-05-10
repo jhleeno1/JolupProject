@@ -27,6 +27,7 @@ public class StageRouteManager : Singleton<StageRouteManager>
 
     private readonly List<StageNodeRuntimeData> generatedStageNodes = new List<StageNodeRuntimeData>();
     private int generatedSeed;
+    private IStageRouteProvider routeProvider;
 
     private AutoAdvanceStageNodeBehaviour runtimeAutoAdvanceBehaviour;
     private BattleStageNodeBehaviour runtimeBattleBehaviour;
@@ -48,6 +49,9 @@ public class StageRouteManager : Singleton<StageRouteManager>
     public StageRunConfiguration CurrentRunConfiguration => stageRunConfiguration;
 
     public event System.Action<IReadOnlyList<StageNodeRuntimeData>> OnStageRouteGenerated;
+    public event System.Action OnRouteChanged;
+    public event System.Action<StageNodeRuntimeData> OnCurrentNodeChanged;
+    public event System.Action<StageNodeRuntimeData> OnNodeCompleted;
     public event System.Action OnRunCleared;
 
     protected override void Awake()
@@ -103,20 +107,16 @@ public class StageRouteManager : Singleton<StageRouteManager>
         generatedStageNodes.Clear();
         generatedSeed = useRandomSeed ? System.Environment.TickCount : fixedSeed;
 
-        int finalStage = EffectiveFinalStageNumber;
-
         Random.State previousState = Random.state;
         Random.InitState(generatedSeed);
 
-        generatedStageNodes.Add(CreateNodeData(StartStageNumber, ResolveStartNodeDefinition()));
-
-        for (int stageNumber = StartStageNumber + 1; stageNumber < finalStage; stageNumber++)
-            generatedStageNodes.Add(CreateNodeData(stageNumber, ResolveMiddleNodeDefinition(stageNumber)));
-
-        generatedStageNodes.Add(CreateNodeData(finalStage, ResolveBossNodeDefinition()));
+        routeProvider = StageRouteProviderFactory.Create(stageRunConfiguration);
+        routeProvider.Initialize(new StageRunContext(stageRunConfiguration, generatedSeed, new ManagerDefinitionResolver(this)));
+        SyncGeneratedNodesFromProvider();
 
         Random.state = previousState;
         OnStageRouteGenerated?.Invoke(generatedStageNodes);
+        OnRouteChanged?.Invoke();
     }
 
     private StageNodeRuntimeData CreateNodeData(int stageNumber, StageNodeDefinition definition)
@@ -126,12 +126,14 @@ public class StageRouteManager : Singleton<StageRouteManager>
 
     private void EnterCurrentStageNode()
     {
-        StageNodeRuntimeData nodeData = FindNode(currentStage);
+        StageNodeRuntimeData nodeData = routeProvider != null ? routeProvider.GetCurrentNode() : FindNode(currentStage);
         if (nodeData == null)
         {
             Debug.LogWarning($"[StageRouteManager] Stage node for stage {currentStage} was not found.");
             return;
         }
+
+        currentStage = nodeData.StageNumber;
 
         // 맵 UI 및 진행 텍스트 등의 업데이트는 루트를 관리하는 이 매니저에서 호출하거나 이관됨
         if (MapManager.Instance != null)
@@ -139,6 +141,8 @@ public class StageRouteManager : Singleton<StageRouteManager>
 
         if (BattleUIManager.Instance != null)
             BattleUIManager.Instance.UpdateStageText(nodeData);
+
+        OnCurrentNodeChanged?.Invoke(nodeData);
 
         // 실제 해당 노드의 실행(Execution)은 분리된 StageManager에게 넘김
         if (StageManager.Instance != null)
@@ -156,9 +160,66 @@ public class StageRouteManager : Singleton<StageRouteManager>
         StartCoroutine(NextStageRoutine());
     }
 
+    public StageNodeRuntimeData CurrentNode => routeProvider != null ? routeProvider.GetCurrentNode() : FindNode(currentStage);
+    public bool IsRunCompleted => routeProvider != null && routeProvider.IsRunCompleted;
+
+    public IReadOnlyList<StageNodeRuntimeData> GetSelectableNextNodes()
+    {
+        return routeProvider != null ? routeProvider.GetSelectableNextNodes() : System.Array.Empty<StageNodeRuntimeData>();
+    }
+
+    public void SelectNode(string nodeUid)
+    {
+        if (routeProvider == null || !routeProvider.CanSelectNode(nodeUid))
+            return;
+
+        routeProvider.SelectNode(nodeUid);
+        EnterCurrentStageNode();
+    }
+
+    public void NotifyNodeCompleted(string nodeUid)
+    {
+        if (routeProvider == null)
+        {
+            MoveToNextNode();
+            return;
+        }
+
+        StageNodeRuntimeData previousNode = routeProvider.GetCurrentNode();
+        string previousUid = previousNode != null ? previousNode.NodeUid : string.Empty;
+
+        routeProvider.NotifyNodeCompleted(nodeUid);
+        SyncGeneratedNodesFromProvider();
+
+        StageNodeRuntimeData completedNode = FindNode(nodeUid);
+        if (completedNode != null)
+            OnNodeCompleted?.Invoke(completedNode);
+
+        if (routeProvider.IsRunCompleted)
+        {
+            Debug.Log("[StageRouteManager] All stages cleared. Route End!");
+            OnRunCleared?.Invoke();
+            return;
+        }
+
+        OnRouteChanged?.Invoke();
+
+        StageNodeRuntimeData nextNode = routeProvider.GetCurrentNode();
+        if (nextNode != null && nextNode.NodeUid != previousUid && !nextNode.IsCompleted)
+            EnterCurrentStageNode();
+    }
+
     private IEnumerator NextStageRoutine()
     {
         yield return new WaitForSeconds(1.0f);
+
+        if (routeProvider != null)
+        {
+            StageNodeRuntimeData currentNode = routeProvider.GetCurrentNode();
+            if (currentNode != null)
+                NotifyNodeCompleted(currentNode.NodeUid);
+            yield break;
+        }
 
         int nextStage = currentStage + 1;
         if (nextStage > EffectiveFinalStageNumber)
@@ -180,6 +241,23 @@ public class StageRouteManager : Singleton<StageRouteManager>
                 return generatedStageNodes[i];
         }
         return null;
+    }
+
+    public StageNodeRuntimeData FindNode(string nodeUid)
+    {
+        for (int i = 0; i < generatedStageNodes.Count; i++)
+        {
+            if (generatedStageNodes[i] != null && generatedStageNodes[i].NodeUid == nodeUid)
+                return generatedStageNodes[i];
+        }
+        return null;
+    }
+
+    private void SyncGeneratedNodesFromProvider()
+    {
+        generatedStageNodes.Clear();
+        if (routeProvider != null)
+            generatedStageNodes.AddRange(routeProvider.GetAllNodes());
     }
 
     #region Fallback Node Resolution
@@ -404,6 +482,31 @@ public class StageRouteManager : Singleton<StageRouteManager>
 
         public StageNodeDefinition Definition { get; }
         public int Weight { get; }
+    }
+
+    private sealed class ManagerDefinitionResolver : IStageNodeDefinitionResolver
+    {
+        private readonly StageRouteManager owner;
+
+        public ManagerDefinitionResolver(StageRouteManager owner)
+        {
+            this.owner = owner;
+        }
+
+        public StageNodeDefinition ResolveStartNodeDefinition()
+        {
+            return owner.ResolveStartNodeDefinition();
+        }
+
+        public StageNodeDefinition ResolveMiddleNodeDefinition(int stageNumber)
+        {
+            return owner.ResolveMiddleNodeDefinition(stageNumber);
+        }
+
+        public StageNodeDefinition ResolveBossNodeDefinition()
+        {
+            return owner.ResolveBossNodeDefinition();
+        }
     }
     #endregion
 }

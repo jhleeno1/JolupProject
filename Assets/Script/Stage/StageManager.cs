@@ -90,7 +90,7 @@ public partial class StageManager : Singleton<StageManager>
 
         // 노드 완료 후 경로 매니저에게 다음 노드로 이동하도록 위임합니다.
         if (StageRouteManager.Instance != null)
-            StageRouteManager.Instance.MoveToNextNode();
+            StageRouteManager.Instance.NotifyNodeCompleted(currentNodeData.NodeUid);
     }
 
     public void StageClear()
