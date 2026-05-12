@@ -94,8 +94,6 @@ public class GameStateManager : Singleton<GameStateManager>
             BattleManager.Instance.ClearBattleField(clearAllies: true);
 
         // 2. 스테이지/루트 코루틴 중단
-        if (StageRouteManager.Instance != null)
-            StageRouteManager.Instance.StopAllCoroutines();
         if (StageManager.Instance != null)
             StageManager.Instance.StopAllCoroutines();
 
@@ -130,8 +128,8 @@ public class GameStateManager : Singleton<GameStateManager>
         Debug.Log("[GameStateManager] == 현재 런 재시작 ==");
 
         // 재시작 시 같은 런 설정을 재사용하기 위해 미리 저장
-        StageRunConfiguration currentConfig = StageRouteManager.Instance != null
-            ? StageRouteManager.Instance.CurrentRunConfiguration
+        StageRunConfiguration currentConfig = StageManager.Instance != null
+            ? StageManager.Instance.CurrentRunConfiguration
             : null;
 
         // 1. 전투 정리
@@ -139,8 +137,6 @@ public class GameStateManager : Singleton<GameStateManager>
             BattleManager.Instance.ClearBattleField(clearAllies: true);
 
         // 2. 스테이지/루트 코루틴 중단
-        if (StageRouteManager.Instance != null)
-            StageRouteManager.Instance.StopAllCoroutines();
         if (StageManager.Instance != null)
             StageManager.Instance.StopAllCoroutines();
 
@@ -161,8 +157,8 @@ public class GameStateManager : Singleton<GameStateManager>
             SaveManager.Instance.ClearStageProgress();
 
         // 6. 같은 런 설정 재적용
-        if (StageRouteManager.Instance != null && currentConfig != null)
-            StageRouteManager.Instance.SetRunConfiguration(currentConfig);
+        if (StageManager.Instance != null && currentConfig != null)
+            StageManager.Instance.SetRunConfiguration(currentConfig);
 
         // 7. InGame 상태로 전환 + 게임 재초기화
         ChangeState(GameState.InGame);

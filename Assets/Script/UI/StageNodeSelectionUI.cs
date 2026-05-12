@@ -28,8 +28,8 @@ public class StageNodeSelectionUI : MonoBehaviour
     /// </summary>
     private void OnEnable()
     {
-        if (StageRouteManager.Instance != null)
-            StageRouteManager.Instance.OnRouteChanged += Refresh;
+        if (StageManager.Instance != null)
+            StageManager.Instance.OnRouteChanged += Refresh;
 
         Refresh();
     }
@@ -39,8 +39,8 @@ public class StageNodeSelectionUI : MonoBehaviour
     /// </summary>
     private void OnDisable()
     {
-        if (StageRouteManager.Instance != null)
-            StageRouteManager.Instance.OnRouteChanged -= Refresh;
+        if (StageManager.Instance != null)
+            StageManager.Instance.OnRouteChanged -= Refresh;
 
         ClearButtons();
     }
@@ -52,10 +52,10 @@ public class StageNodeSelectionUI : MonoBehaviour
     {
         ClearButtons();
 
-        if (buttonContainer == null || nodeButtonPrefab == null || StageRouteManager.Instance == null)
+        if (buttonContainer == null || nodeButtonPrefab == null || StageManager.Instance == null)
             return;
 
-        IStageRouteChoiceProvider choiceProvider = StageRouteManager.Instance.GetRouteFeature<IStageRouteChoiceProvider>();
+        IStageRouteChoiceProvider choiceProvider = StageManager.Instance.GetRouteFeature<IStageRouteChoiceProvider>();
         if (choiceProvider == null)
             return;
 
@@ -74,7 +74,7 @@ public class StageNodeSelectionUI : MonoBehaviour
             button.onClick.AddListener(() =>
             {
                 StageRouteProgressResult result = choiceProvider.ChooseRoute(choiceId);
-                StageRouteManager.Instance.ApplyRouteProgress(result);
+                StageManager.Instance.ApplyRouteProgress(result);
             });
         }
     }

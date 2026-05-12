@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using NUnit.Framework;
 using UnityEngine;
 
-public class StageBattleFlowManagerTests
+public class StageBattleExecutorTests
 {
     private readonly List<Object> disposableObjects = new List<Object>();
     private GameObject stageManagerObject;
@@ -14,8 +14,8 @@ public class StageBattleFlowManagerTests
     [SetUp]
     public void SetUp()
     {
-        stageManagerObject = new GameObject("StageBattleFlowManagerTests-StageManager");
-        battleManagerObject = new GameObject("StageBattleFlowManagerTests-BattleManager");
+        stageManagerObject = new GameObject("StageBattleExecutorTests-StageManager");
+        battleManagerObject = new GameObject("StageBattleExecutorTests-BattleManager");
         stageManager = stageManagerObject.AddComponent<StageManager>();
         battleManager = battleManagerObject.AddComponent<BattleManager>();
         battleManager.field = new BattleField();
@@ -47,7 +47,7 @@ public class StageBattleFlowManagerTests
         battleManager.field.allies.Add(aliveAlly);
         battleManager.field.allies.Add(deadAlly);
 
-        StageBattleFlowManager flowManager = CreateFlowManager();
+        StageBattleExecutor flowManager = CreateFlowManager();
 
         List<Unit> allies = flowManager.GetAliveAllies();
 
@@ -61,7 +61,7 @@ public class StageBattleFlowManagerTests
         bool completed = false;
         TestBattleNodeDefinition nodeDefinition = CreateNodeDefinition(CreateUnitData("enemy-missing"));
         StageNodeRuntimeData nodeData = new StageNodeRuntimeData(2, nodeDefinition);
-        StageBattleFlowManager flowManager = new StageBattleFlowManager(
+        StageBattleExecutor flowManager = new StageBattleExecutor(
             stageManager,
             () => null,
             _ => { },
@@ -84,7 +84,7 @@ public class StageBattleFlowManagerTests
         UnitData enemyData = CreateUnitData("enemy-live");
         TestBattleNodeDefinition nodeDefinition = CreateNodeDefinition(enemyData);
         StageNodeRuntimeData nodeData = new StageNodeRuntimeData(3, nodeDefinition);
-        StageBattleFlowManager flowManager = CreateFlowManager();
+        StageBattleExecutor flowManager = CreateFlowManager();
 
         DrainCoroutine(flowManager.ExecuteBattleNode(nodeDefinition, nodeData));
 
@@ -93,9 +93,9 @@ public class StageBattleFlowManagerTests
         Assert.That(ally.pendingBattleShield, Is.EqualTo(0));
     }
 
-    private StageBattleFlowManager CreateFlowManager()
+    private StageBattleExecutor CreateFlowManager()
     {
-        return new StageBattleFlowManager(
+        return new StageBattleExecutor(
             stageManager,
             () => battleManager,
             _ => { },

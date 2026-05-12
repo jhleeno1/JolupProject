@@ -79,7 +79,7 @@ public class InventoryActionRuntimeTests
         reward.rewardType = RewardType.AddAction;
         reward.actionReward = action;
 
-        StageRewardFlowManager flowManager = new StageRewardFlowManager(
+        StageRewardExecutor flowManager = new StageRewardExecutor(
             null,
             null,
             null,

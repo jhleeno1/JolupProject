@@ -84,8 +84,8 @@ public class LobbyUIController : MonoBehaviour
             return;
         }
 
-        if (StageRouteManager.Instance != null)
-            StageRouteManager.Instance.SetRunConfiguration(config);
+        if (StageManager.Instance != null)
+            StageManager.Instance.SetRunConfiguration(config);
 
         if (GameStateManager.Instance != null)
             GameStateManager.Instance.ChangeState(GameState.InGame);

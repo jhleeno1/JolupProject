@@ -3,21 +3,21 @@ using NUnit.Framework;
 using UnityEngine;
 
 /// <summary>
-/// StageRouteManager의 런 설정 보관과 라우트 완료 이벤트 발행을 검증하는 에디터 테스트입니다.
+/// StageManager의 런 설정 보관과 라우트 완료 이벤트 발행을 검증하는 에디터 테스트입니다.
 /// </summary>
-public class StageRouteManagerRunFlowTests
+public class StageManagerRunFlowTests
 {
-    private GameObject routeManagerObject;
-    private StageRouteManager routeManager;
+    private GameObject stageManagerObject;
+    private StageManager stageManager;
 
     /// <summary>
-    /// 각 테스트 실행 전에 격리된 StageRouteManager 인스턴스를 생성합니다.
+    /// 각 테스트 실행 전에 격리된 StageManager 인스턴스를 생성합니다.
     /// </summary>
     [SetUp]
     public void SetUp()
     {
-        routeManagerObject = new GameObject("StageRouteManagerRunFlowTests-RouteManager");
-        routeManager = routeManagerObject.AddComponent<StageRouteManager>();
+        stageManagerObject = new GameObject("StageManagerRunFlowTests-StageManager");
+        stageManager = stageManagerObject.AddComponent<StageManager>();
     }
 
     /// <summary>
@@ -26,8 +26,8 @@ public class StageRouteManagerRunFlowTests
     [TearDown]
     public void TearDown()
     {
-        if (routeManagerObject != null)
-            Object.DestroyImmediate(routeManagerObject);
+        if (stageManagerObject != null)
+            Object.DestroyImmediate(stageManagerObject);
     }
 
     /// <summary>
@@ -38,9 +38,9 @@ public class StageRouteManagerRunFlowTests
     {
         StageRunConfiguration config = ScriptableObject.CreateInstance<StageRunConfiguration>();
 
-        routeManager.SetRunConfiguration(config);
+        stageManager.SetRunConfiguration(config);
 
-        Assert.That(routeManager.CurrentRunConfiguration, Is.SameAs(config));
+        Assert.That(stageManager.CurrentRunConfiguration, Is.SameAs(config));
         Object.DestroyImmediate(config);
     }
 
@@ -51,13 +51,13 @@ public class StageRouteManagerRunFlowTests
     public void NotifyNodeCompleted_FiresRunClearedWhenRouteIsComplete()
     {
         StageRunConfiguration config = CreateSingleNodeRunConfiguration();
-        routeManager.SetRunConfiguration(config);
-        routeManager.InitializeNewRun();
+        stageManager.SetRunConfiguration(config);
+        stageManager.InitializeNewRun();
 
         bool runCleared = false;
-        routeManager.OnRunCleared += () => runCleared = true;
+        stageManager.OnRunCleared += () => runCleared = true;
 
-        routeManager.NotifyNodeCompleted(routeManager.CurrentNode.NodeUid);
+        stageManager.NotifyNodeCompleted(stageManager.CurrentNode.NodeUid);
 
         Assert.That(runCleared, Is.True);
         Object.DestroyImmediate(config.RouteConfiguration);

@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using NUnit.Framework;
 using UnityEngine;
 
-public class StageShopFlowManagerTests
+public class StageShopExecutorTests
 {
     private readonly List<UnityEngine.Object> disposableObjects = new List<UnityEngine.Object>();
 
@@ -18,9 +18,9 @@ public class StageShopFlowManagerTests
     [SetUp]
     public void SetUp()
     {
-        stageManagerObject = new GameObject("StageShopFlowManagerTests-StageManager");
-        shopRepositoryObject = new GameObject("StageShopFlowManagerTests-ShopRepository");
-        economyObject = new GameObject("StageShopFlowManagerTests-Economy");
+        stageManagerObject = new GameObject("StageShopExecutorTests-StageManager");
+        shopRepositoryObject = new GameObject("StageShopExecutorTests-ShopRepository");
+        economyObject = new GameObject("StageShopExecutorTests-Economy");
 
         stageManager = stageManagerObject.AddComponent<StageManager>();
         shopRepository = shopRepositoryObject.AddComponent<RunShopStateRepository>();
@@ -66,7 +66,7 @@ public class StageShopFlowManagerTests
         ShopOfferData ignoredOffer = CreateOffer("offer-ignored", 5, 1);
         nodeDefinition.shopPool.offers.Add(ignoredOffer);
 
-        StageShopFlowManager flowManager = CreateFlowManager();
+        StageShopExecutor flowManager = CreateFlowManager();
 
         ShopNodeState restoredState = flowManager.GetOrInitializeShopState(nodeDefinition, nodeData, nodeDefinition.shopPool);
 
@@ -86,7 +86,7 @@ public class StageShopFlowManagerTests
         shopState.rolledOfferIds.Add(offer.OfferId);
         shopState.SetRemainingStock(offer.OfferId, offer.Stock);
 
-        StageShopFlowManager flowManager = CreateFlowManager();
+        StageShopExecutor flowManager = CreateFlowManager();
 
         bool purchased = flowManager.TryPurchaseShopOffer(shopState, offer);
 
@@ -106,7 +106,7 @@ public class StageShopFlowManagerTests
         shopState.rolledOfferIds.Add(offer.OfferId);
         shopState.SetRemainingStock(offer.OfferId, offer.Stock);
 
-        StageShopFlowManager flowManager = CreateFlowManager(
+        StageShopExecutor flowManager = CreateFlowManager(
             canApplyReward: _ => RewardApplicationResult.Success(),
             applyReward: _ => RewardApplicationResult.Failure("apply failed"));
 
@@ -134,7 +134,7 @@ public class StageShopFlowManagerTests
         TestShopNodeDefinition nextNodeDefinition = CreateShopNodeDefinition(oncePerRunOffer);
         StageNodeRuntimeData nextNodeData = new StageNodeRuntimeData(3, nextNodeDefinition);
 
-        StageShopFlowManager flowManager = CreateFlowManager();
+        StageShopExecutor flowManager = CreateFlowManager();
 
         ShopNodeState nextState = flowManager.GetOrInitializeShopState(nextNodeDefinition, nextNodeData, nextNodeDefinition.shopPool);
 
@@ -150,18 +150,18 @@ public class StageShopFlowManagerTests
         TestShopNodeDefinition nodeDefinition = CreateShopNodeDefinition(zeroWeightOffer);
         StageNodeRuntimeData nodeData = new StageNodeRuntimeData(4, nodeDefinition);
 
-        StageShopFlowManager flowManager = CreateFlowManager();
+        StageShopExecutor flowManager = CreateFlowManager();
 
         ShopNodeState shopState = flowManager.GetOrInitializeShopState(nodeDefinition, nodeData, nodeDefinition.shopPool);
 
         Assert.That(shopState.rolledOfferIds, Is.Empty);
     }
 
-    private StageShopFlowManager CreateFlowManager(
+    private StageShopExecutor CreateFlowManager(
         Func<RewardData, RewardApplicationResult> canApplyReward = null,
         Func<RewardData, RewardApplicationResult> applyReward = null)
     {
-        return new StageShopFlowManager(
+        return new StageShopExecutor(
             stageManager,
             () => null,
             canApplyReward ?? (_ => RewardApplicationResult.Success()),

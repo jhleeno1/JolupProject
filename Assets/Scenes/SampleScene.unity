@@ -581,7 +581,6 @@ GameObject:
   m_Component:
   - component: {fileID: 87317927}
   - component: {fileID: 87317928}
-  - component: {fileID: 87317930}
   m_Layer: 0
   m_Name: '[Manager]StageManager'
   m_TagString: Untagged
@@ -616,6 +615,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 59615516b82f07f4ba9b753e8eb2b358, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::StageManager
+  currentStage: 1
+  stageRunConfiguration: {fileID: 0}
+  useRandomSeed: 1
+  fixedSeed: 12345
   stageEnemyData: {fileID: 11400000, guid: d4b5048be3f1c7544902df37a91ba953, type: 2}
   bossEnemyData: {fileID: 0}
   rewardUIManager: {fileID: 1157787468}
@@ -623,22 +626,6 @@ MonoBehaviour:
   fallbackRewardPool: {fileID: 11400000, guid: 7a4c4ae96bb34c3aa76e2c3f40b6b707, type: 2}
   fallbackShopPool: {fileID: 11400000, guid: 488b02218f73c464aacbd48178ab07e5, type: 2}
   gameOverUIController: {fileID: 0}
---- !u!114 &87317930
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 87317926}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 75067c01a98ee114384814ce5ce2bf51, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::StageRouteManager
-  currentStage: 1
-  stageRunConfiguration: {fileID: 0}
-  useRandomSeed: 1
-  fixedSeed: 12345
 --- !u!1 &90544880
 GameObject:
   m_ObjectHideFlags: 0

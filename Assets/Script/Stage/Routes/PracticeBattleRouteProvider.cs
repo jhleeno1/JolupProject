@@ -37,7 +37,7 @@ public class PracticeBattleRouteProvider : IStageRouteProvider
 
         StageNodeDefinition definition = ResolveNodeDefinition();
         if (definition != null)
-            nodes.Add(new StageNodeRuntimeData("practice_battle", StageRouteManager.StartStageNumber, 0, 0, definition));
+            nodes.Add(new StageNodeRuntimeData("practice_battle", StageManager.StartStageNumber, 0, 0, definition));
     }
 
     /// <summary>
@@ -79,7 +79,6 @@ public class PracticeBattleRouteProvider : IStageRouteProvider
         return new StageRouteSaveData
         {
             routeMode = StageRouteMode.PracticeBattle,
-            seed = context != null ? context.Seed : 0,
             currentNodeUid = current != null ? current.NodeUid : string.Empty,
             generatedNodes = new List<StageNodeRuntimeData>(nodes)
         };

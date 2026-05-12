@@ -1,4 +1,15 @@
 /// <summary>
+/// 라우트 진행 계산 이후 메인 진행 흐름이 처리할 상태를 나타냅니다.
+/// </summary>
+public enum StageRouteProgressState
+{
+    None,
+    EnterCurrentNode,
+    AwaitingRouteInput,
+    RunCompleted
+}
+
+/// <summary>
 /// 경로 제공자가 계산한 다음 진행 결과를 담는 값 객체입니다.
 /// </summary>
 public readonly struct StageRouteProgressResult

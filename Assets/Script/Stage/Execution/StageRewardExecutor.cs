@@ -2,20 +2,60 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-public class StageRewardFlowManager : IStageRewardExecutor
+/// <summary>
+/// 보상 노드 실행과 보상 적용 규칙을 담당하는 실행기입니다.
+/// </summary>
+public class StageRewardExecutor : IStageRewardExecutor
 {
+    /// <summary>
+    /// 노드 정의가 보상 풀을 해석할 때 사용하는 실행 문맥입니다.
+    /// </summary>
     private readonly IStageExecutionContext executionContext;
+
+    /// <summary>
+    /// 스테이지 번호별 보상 풀 테이블입니다.
+    /// </summary>
     private readonly RewardStageTable rewardStageTable;
+
+    /// <summary>
+    /// 테이블에서 보상 풀을 찾을 수 있을 때 사용하는 기본 보상 풀입니다.
+    /// </summary>
     private readonly RewardPoolData fallbackRewardPool;
+
+    /// <summary>
+    /// 생존 아군 목록을 반환하는 함수입니다.
+    /// </summary>
     private readonly System.Func<List<Unit>> getAliveAllies;
+
+    /// <summary>
+    /// 생존 아군 전체 회복을 요청하는 함수입니다.
+    /// </summary>
     private readonly System.Action fullHealLivingAllies;
+
+    /// <summary>
+    /// 보상 UI 매니저를 반환하는 함수입니다.
+    /// </summary>
     private readonly System.Func<RewardUIManager> resolveRewardUIManager;
+
+    /// <summary>
+    /// 스테이지 진행 메시지를 갱신하는 함수입니다.
+    /// </summary>
     private readonly System.Action<string> updateDebugText;
+
+    /// <summary>
+    /// 현재 노드 완료를 요청하는 함수입니다.
+    /// </summary>
     private readonly System.Action completeCurrentNode;
 
+    /// <summary>
+    /// 현재 보상 선택 완료 여부입니다.
+    /// </summary>
     private bool rewardSelectionCompleted;
 
-    public StageRewardFlowManager(
+    /// <summary>
+    /// 보상 실행에 필요한 데이터와 외부 접근 함수를 주입받아 실행기를 생성합니다.
+    /// </summary>
+    public StageRewardExecutor(
         IStageExecutionContext executionContext,
         RewardStageTable rewardStageTable,
         RewardPoolData fallbackRewardPool,
@@ -35,8 +75,14 @@ public class StageRewardFlowManager : IStageRewardExecutor
         this.completeCurrentNode = completeCurrentNode;
     }
 
+    /// <summary>
+    /// 현재 보상 선택 완료 여부를 반환합니다.
+    /// </summary>
     public bool IsRewardSelectionCompleted => rewardSelectionCompleted;
 
+    /// <summary>
+    /// 스테이지 번호에 맞는 보상 풀을 반환합니다.
+    /// </summary>
     public RewardPoolData ResolveRewardPool(int stage)
     {
         RewardPoolData tablePool = rewardStageTable != null ? rewardStageTable.GetPoolForStage(stage) : null;
@@ -48,6 +94,9 @@ public class StageRewardFlowManager : IStageRewardExecutor
         return resolvedPool;
     }
 
+    /// <summary>
+    /// 노드 정의와 스테이지 번호에 맞는 무작위 보상 후보를 생성합니다.
+    /// </summary>
     public List<RewardData> GenerateRandomRewardOptions(StageNodeDefinition nodeDefinition, int stage)
     {
         RewardPoolData rewardPool = nodeDefinition.ResolveRewardPool(executionContext, stage);
@@ -69,7 +118,7 @@ public class StageRewardFlowManager : IStageRewardExecutor
         int selectCount = Mathf.Min(drawCount, candidateRewards.Count);
         for (int i = 0; i < selectCount; i++)
         {
-            int randomIndex = UnityEngine.Random.Range(0, candidateRewards.Count);
+            int randomIndex = Random.Range(0, candidateRewards.Count);
             selectedOptions.Add(candidateRewards[randomIndex]);
             candidateRewards.RemoveAt(randomIndex);
         }
@@ -77,6 +126,9 @@ public class StageRewardFlowManager : IStageRewardExecutor
         return selectedOptions;
     }
 
+    /// <summary>
+    /// 보상 데이터가 현재 상태에 적용 가능한지 확인합니다.
+    /// </summary>
     public RewardApplicationResult CanApplyReward(RewardData rewardData)
     {
         if (rewardData == null)
@@ -107,6 +159,9 @@ public class StageRewardFlowManager : IStageRewardExecutor
         return RewardApplicationResult.Success();
     }
 
+    /// <summary>
+    /// 보상 데이터를 현재 런 상태에 적용합니다.
+    /// </summary>
     public RewardApplicationResult ApplyReward(RewardData rewardData)
     {
         RewardApplicationResult validation = CanApplyReward(rewardData);
@@ -130,7 +185,7 @@ public class StageRewardFlowManager : IStageRewardExecutor
                 foreach (Unit ally in allies) ally.IncreaseSpeed(rewardData.amount);
                 break;
             case RewardType.RandomAllyBonus:
-                Unit randomAlly = allies[UnityEngine.Random.Range(0, allies.Count)];
+                Unit randomAlly = allies[Random.Range(0, allies.Count)];
                 randomAlly.IncreaseAttackPower(rewardData.amount);
                 randomAlly.Heal(rewardData.secondaryAmount);
                 break;
@@ -148,6 +203,9 @@ public class StageRewardFlowManager : IStageRewardExecutor
         return RewardApplicationResult.Success($"{rewardData.DisplayTitle} applied.");
     }
 
+    /// <summary>
+    /// 보상 선택 노드의 UI 표시와 선택 완료 흐름을 실행합니다.
+    /// </summary>
     public IEnumerator ExecuteRewardSelectionNode(StageNodeDefinition nodeDefinition, StageNodeRuntimeData nodeData)
     {
         if (nodeDefinition.ShouldFullHealAlliesBeforeReward())
@@ -201,6 +259,9 @@ public class StageRewardFlowManager : IStageRewardExecutor
         completeCurrentNode();
     }
 
+    /// <summary>
+    /// 선택된 보상을 적용하고 보상 UI를 닫습니다.
+    /// </summary>
     public bool TrySelectReward(RewardData rewardData)
     {
         if (rewardSelectionCompleted || rewardData == null)

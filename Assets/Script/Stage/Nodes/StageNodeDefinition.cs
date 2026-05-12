@@ -1,6 +1,22 @@
 using System.Collections;
 using UnityEngine;
 
+/// <summary>
+/// 스테이지 노드의 실행 성격과 표시 분류를 나타냅니다.
+/// </summary>
+public enum StageNodeType
+{
+    Start,
+    Battle,
+    EliteBattle,
+    Shop,
+    Upgrade,
+    Rest,
+    Reward,
+    SpecialEvent,
+    Boss
+}
+
 public abstract class StageNodeDefinition : ScriptableObject
 {
     [Header("Node Identity")]

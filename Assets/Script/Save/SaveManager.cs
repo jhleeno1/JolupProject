@@ -51,9 +51,9 @@ public class SaveManager : Singleton<SaveManager>
         SaveData data = new SaveData();
 
         // 1. Stage Data (상태 접근)
-        if (StageRouteManager.Instance != null)
+        if (StageManager.Instance != null)
         {
-            data.StageProgressData.StageData.routeData = StageRouteManager.Instance.CaptureRouteSaveData();
+            data.StageProgressData.StageData.routeData = StageManager.Instance.CaptureRouteSaveData();
         }
 
         // 2. Inventory Data (상태 접근)

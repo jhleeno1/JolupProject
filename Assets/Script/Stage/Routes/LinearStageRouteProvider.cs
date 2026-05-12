@@ -47,7 +47,7 @@ public class LinearStageRouteProvider : IStageRouteProvider
 
         IReadOnlyList<StageNodeDefinition> definitions = routeConfig.Nodes;
         for (int i = 0; i < definitions.Count; i++)
-            nodes.Add(CreateNode(i + StageRouteManager.StartStageNumber, i, definitions[i]));
+            nodes.Add(CreateNode(i + StageManager.StartStageNumber, i, definitions[i]));
 
         LinkLinearNodes();
     }
@@ -101,7 +101,6 @@ public class LinearStageRouteProvider : IStageRouteProvider
         return new StageRouteSaveData
         {
             routeMode = ResolveRouteMode(),
-            seed = context != null ? context.Seed : 0,
             currentNodeUid = current != null ? current.NodeUid : string.Empty,
             generatedNodes = new List<StageNodeRuntimeData>(nodes)
         };

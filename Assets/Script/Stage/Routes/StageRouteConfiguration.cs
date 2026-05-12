@@ -1,6 +1,18 @@
 using UnityEngine;
 
 /// <summary>
+/// 스테이지 런의 라우트 제공자 종류를 나타냅니다.
+/// </summary>
+public enum StageRouteMode
+{
+    Linear,
+    Dag,
+    Tutorial,
+    BossRush,
+    PracticeBattle
+}
+
+/// <summary>
 /// 스테이지 라우트 제공자가 사용할 설정 에셋의 공통 기반입니다.
 /// </summary>
 public abstract class StageRouteConfiguration : ScriptableObject

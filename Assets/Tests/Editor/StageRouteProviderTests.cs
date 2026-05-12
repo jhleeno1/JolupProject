@@ -59,7 +59,7 @@ public class StageRouteProviderTests
         StageRouteProgressResult result = provider.CompleteCurrentNode(current.NodeUid);
 
         Assert.That(provider.GetAllNodes().Count, Is.EqualTo(1));
-        Assert.That(current.StageNumber, Is.EqualTo(StageRouteManager.StartStageNumber));
+        Assert.That(current.StageNumber, Is.EqualTo(StageManager.StartStageNumber));
         Assert.That(result.State, Is.EqualTo(StageRouteProgressState.RunCompleted));
         Assert.That(provider.IsRunCompleted, Is.True);
     }

@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using NUnit.Framework;
 using UnityEngine;
 
-public class StageRewardFlowManagerTests
+public class StageRewardExecutorTests
 {
     private readonly List<Object> disposableObjects = new List<Object>();
 
@@ -24,7 +24,7 @@ public class StageRewardFlowManagerTests
     {
         RewardData reward = CreateReward("reward-success", RewardType.ResourcePlaceholder);
 
-        StageRewardFlowManager flowManager = CreateFlowManager();
+        StageRewardExecutor flowManager = CreateFlowManager();
 
         bool selected = flowManager.TrySelectReward(reward);
 
@@ -37,7 +37,7 @@ public class StageRewardFlowManagerTests
     {
         RewardData reward = CreateReward("reward-blocked", RewardType.IncreaseAttackAll);
 
-        StageRewardFlowManager flowManager = CreateFlowManager(
+        StageRewardExecutor flowManager = CreateFlowManager(
             getAliveAllies: () => new List<Unit>());
 
         bool selected = flowManager.TrySelectReward(reward);
@@ -57,7 +57,7 @@ public class StageRewardFlowManagerTests
         bool fullHealCalled = false;
         bool nodeCompleted = false;
 
-        StageRewardFlowManager flowManager = CreateFlowManager(
+        StageRewardExecutor flowManager = CreateFlowManager(
             fullHealLivingAllies: () => fullHealCalled = true,
             completeCurrentNode: () => nodeCompleted = true);
 
@@ -77,7 +77,7 @@ public class StageRewardFlowManagerTests
         nodeDefinition.rewardPool = CreateRewardPool("reward-fallback-pool", blockedReward, fallbackReward);
         StageNodeRuntimeData nodeData = new StageNodeRuntimeData(6, nodeDefinition);
 
-        StageRewardFlowManager flowManager = CreateFlowManager(
+        StageRewardExecutor flowManager = CreateFlowManager(
             getAliveAllies: () => new List<Unit>());
 
         DrainCoroutine(flowManager.ExecuteRewardSelectionNode(nodeDefinition, nodeData));
@@ -89,7 +89,7 @@ public class StageRewardFlowManagerTests
     public void ResolveRewardPool_UsesFallbackWhenStageTableDoesNotMatch()
     {
         RewardPoolData fallbackPool = CreateRewardPool("fallback", CreateReward("fallback-reward", RewardType.ResourcePlaceholder));
-        StageRewardFlowManager flowManager = CreateFlowManager(
+        StageRewardExecutor flowManager = CreateFlowManager(
             rewardStageTable: null,
             fallbackRewardPool: fallbackPool);
 
@@ -106,7 +106,7 @@ public class StageRewardFlowManagerTests
         RewardData reward = CreateReward("attack-up", RewardType.IncreaseAttackAll);
         reward.amount = 2;
 
-        StageRewardFlowManager flowManager = CreateFlowManager(
+        StageRewardExecutor flowManager = CreateFlowManager(
             getAliveAllies: () => new List<Unit> { aliveAlly });
 
         RewardApplicationResult result = flowManager.ApplyReward(reward);
@@ -120,7 +120,7 @@ public class StageRewardFlowManagerTests
     public void CanApplyReward_FailsWhenNoLivingAlliesExist()
     {
         RewardData reward = CreateReward("blocked", RewardType.IncreaseDefenseAll);
-        StageRewardFlowManager flowManager = CreateFlowManager(
+        StageRewardExecutor flowManager = CreateFlowManager(
             getAliveAllies: () => new List<Unit>());
 
         RewardApplicationResult result = flowManager.CanApplyReward(reward);
@@ -129,7 +129,7 @@ public class StageRewardFlowManagerTests
         Assert.That(result.failureReason, Is.EqualTo("No living allies available."));
     }
 
-    private StageRewardFlowManager CreateFlowManager(
+    private StageRewardExecutor CreateFlowManager(
         IStageExecutionContext executionContext = null,
         RewardStageTable rewardStageTable = null,
         RewardPoolData fallbackRewardPool = null,
@@ -139,7 +139,7 @@ public class StageRewardFlowManagerTests
         System.Action<string> updateDebugText = null,
         System.Action completeCurrentNode = null)
     {
-        return new StageRewardFlowManager(
+        return new StageRewardExecutor(
             executionContext,
             rewardStageTable,
             fallbackRewardPool,

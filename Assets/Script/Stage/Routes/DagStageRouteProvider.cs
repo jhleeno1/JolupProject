@@ -129,7 +129,6 @@ public class DagStageRouteProvider : IStageRouteProvider, IStageRouteChoiceProvi
         return new StageRouteSaveData
         {
             routeMode = StageRouteMode.Dag,
-            seed = context != null ? context.Seed : 0,
             currentNodeUid = currentNodeUid,
             generatedNodes = new List<StageNodeRuntimeData>(nodes)
         };
@@ -173,14 +172,14 @@ public class DagStageRouteProvider : IStageRouteProvider, IStageRouteChoiceProvi
         int maxOutgoing = Mathf.Max(1, routeConfig.MaxOutgoingBranches);
         System.Random random = new System.Random(context.Seed);
 
-        StageNodeRuntimeData start = AddNode("start", StageRouteManager.StartStageNumber, 0, 0, routeConfig.StartNode);
+        StageNodeRuntimeData start = AddNode("start", StageManager.StartStageNumber, 0, 0, routeConfig.StartNode);
 
         List<List<StageNodeRuntimeData>> depthNodes = new List<List<StageNodeRuntimeData>>
         {
             new List<StageNodeRuntimeData> { start }
         };
 
-        int stageNumber = StageRouteManager.StartStageNumber + 1;
+        int stageNumber = StageManager.StartStageNumber + 1;
         for (int depth = 1; depth < finalDepth; depth++)
         {
             int count = random.Next(minNodes, maxNodes + 1);
