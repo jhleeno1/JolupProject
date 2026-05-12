@@ -21,4 +21,12 @@ public class StageRunConfiguration : ScriptableObject
     /// 연결된 라우트 설정이 제공하는 라우트 모드를 반환합니다.
     /// </summary>
     public StageRouteMode RouteMode => routeConfiguration != null ? routeConfiguration.RouteMode : StageRouteMode.Linear;
+
+    /// <summary>
+    /// 연결된 라우트 설정에 맞는 라우트 제공자를 생성합니다.
+    /// </summary>
+    public IStageRouteProvider CreateRouteProvider()
+    {
+        return routeConfiguration != null ? routeConfiguration.CreateProvider() : null;
+    }
 }

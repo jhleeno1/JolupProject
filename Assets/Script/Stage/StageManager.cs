@@ -257,7 +257,12 @@ public class StageManager : Singleton<StageManager>, IStageExecutionContext, ISt
         Debug.Log($"[StageManager] 세이브 파일 로드: {saveData.routeMode} 루트 복구중...");
 
         generatedStageNodes.Clear();
-        routeProvider = StageRouteProviderFactory.Create(saveData.routeMode);
+        routeProvider = stageRunConfiguration != null ? stageRunConfiguration.CreateRouteProvider() : null;
+        if (routeProvider == null)
+        {
+            Debug.LogWarning("[StageManager] Route provider could not be created because route configuration is missing.");
+            return;
+        }
         routeProvider.Restore(new StageRunContext(stageRunConfiguration, 0), saveData);
         SyncGeneratedNodesFromProvider();
 
@@ -292,7 +297,12 @@ public class StageManager : Singleton<StageManager>, IStageExecutionContext, ISt
         Random.State previousState = Random.state;
         Random.InitState(generatedSeed);
 
-        routeProvider = StageRouteProviderFactory.Create(stageRunConfiguration);
+        routeProvider = stageRunConfiguration != null ? stageRunConfiguration.CreateRouteProvider() : null;
+        if (routeProvider == null)
+        {
+            Debug.LogWarning("[StageManager] Route provider could not be created because route configuration is missing.");
+            return;
+        }
         routeProvider.Initialize(new StageRunContext(stageRunConfiguration, generatedSeed));
         SyncGeneratedNodesFromProvider();
 
