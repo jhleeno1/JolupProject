@@ -12,8 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 78ed41a66ce51f748bcca228a2c29eeb, type: 3}
   m_Name: TutorialStageNode
   m_EditorClassIdentifier: Assembly-CSharp::TutorialStageNodeDefinition
-  nodeId: stage_node
-  displayName: 
+  nodeId: tutorial_stage
+  displayName: Tutorial
   nodeType: 1
   behaviour: {fileID: 11400000, guid: ad46ad01b0a159c4aae6b115f34050be, type: 2}
   completesOnBattleClear: 0

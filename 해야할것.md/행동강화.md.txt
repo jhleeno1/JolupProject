@@ -1,0 +1,24 @@
+각 Action ScriptableObject에 actionId 입력
+
+예: attack_basic, defend_basic, slash_01
+비워두면 에셋 이름을 ID로 쓰지만, 저장 안정성을 위해 직접 넣는 걸 추천합니다.
+한번 출시/세이브 후에는 actionId를 바꾸지 않는 게 좋습니다.
+ActionDatabase 에셋 생성
+
+Project 창에서 우클릭:
+Create > ScriptableObjects > Action Database
+게임에서 저장/로드 대상이 될 모든 Action 에셋을 리스트에 추가하세요.
+GameInitializer 오브젝트에 ActionDatabase 연결
+
+씬의 GameInitializer 컴포넌트 선택
+새로 생긴 Action Database 필드에 방금 만든 ActionDatabase 에셋 드래그
+액션 보상 만들 때
+
+RewardData.rewardType을 AddAction으로 설정
+Action Reward 필드에 지급할 Action 에셋 연결
+이미 보유한 액션이면 선택/구매가 막히도록 구현돼 있습니다.
+기존 저장 파일 주의
+
+저장 구조가 InventoryAction 직접 저장에서 DTO 저장으로 바뀌었습니다.
+테스트 중이면 기존 세이브를 삭제하고 새 게임으로 확인하는 게 제일 깔끔합니다.
+추가로, ActionDatabase에 액션을 빼먹으면 로드할 때 해당 액션이 복원되지 않을 수 있으니 “게임에서 획득 가능한 액션 전부 등록”만 특히 신경 쓰면 됩니다.

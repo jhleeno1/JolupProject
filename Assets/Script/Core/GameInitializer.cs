@@ -15,6 +15,7 @@ public class GameInitializer : MonoBehaviour
     [Header("플레이어 유닛")]
     [Tooltip("게임 시작 시 소환할 아군 유닛 데이터")]
     [SerializeField] private UnitData allyUnitData;
+    [SerializeField] private ActionDatabase actionDatabase;
 
     // Start()에서의 자동 실행을 제거하였습니다.
     // 이제 InitializeGame()은 로비(LobbyUIController)에서 맵 선택 시 명시적으로 호출됩니다.
@@ -52,7 +53,7 @@ public class GameInitializer : MonoBehaviour
                 // 1. 인벤토리 상태 복구
                 if (InventoryManager.Instance != null)
                 {
-                    InventoryManager.Instance.InitializeFromLoad(save.StageProgressData.InventoryData.inventoryActions);
+                    InventoryManager.Instance.InitializeFromLoad(save.StageProgressData.InventoryData, actionDatabase);
                 }
 
                 if (RunEconomyManager.Instance != null)
@@ -69,9 +70,9 @@ public class GameInitializer : MonoBehaviour
                 }
 
                 // 2. 스테이지/루트 상태 복구 (맵 생성 및 첫 노드 진입 트리거)
-                if (StageRouteManager.Instance != null)
+                if (StageManager.Instance != null)
                 {
-                    StageRouteManager.Instance.InitializeFromLoad(save.StageProgressData.StageData.currentStageNumber, save.StageProgressData.StageData.generatedSeed);
+                    StageManager.Instance.RestoreRouteFromSaveData(save.StageProgressData.StageData.routeData);
                 }
                 // 3. 스토리 상태 복구
                 if (Global.Story.StoryManager.Instance != null)
@@ -108,9 +109,9 @@ public class GameInitializer : MonoBehaviour
             }
 
             // 2. 루트 초기화 (트리 빌드, 첫 노드 진입 진행)
-            if (StageRouteManager.Instance != null)
+            if (StageManager.Instance != null)
             {
-                StageRouteManager.Instance.InitializeNewRun();
+                StageManager.Instance.InitializeNewRun();
             }
             // 3. 스토리 초기화 (빈 상태)
             if (Global.Story.StoryManager.Instance != null)
@@ -119,4 +120,5 @@ public class GameInitializer : MonoBehaviour
             }
         }
     }
+
 }

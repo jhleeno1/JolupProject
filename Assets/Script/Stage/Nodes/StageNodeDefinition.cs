@@ -1,6 +1,22 @@
 using System.Collections;
 using UnityEngine;
 
+/// <summary>
+/// 스테이지 노드의 실행 성격과 표시 분류를 나타냅니다.
+/// </summary>
+public enum StageNodeType
+{
+    Start,
+    Battle,
+    EliteBattle,
+    Shop,
+    Upgrade,
+    Rest,
+    Reward,
+    SpecialEvent,
+    Boss
+}
+
 public abstract class StageNodeDefinition : ScriptableObject
 {
     [Header("Node Identity")]
@@ -17,31 +33,33 @@ public abstract class StageNodeDefinition : ScriptableObject
     public StageNodeType NodeType => nodeType;
     public bool CompletesOnBattleClear => completesOnBattleClear;
 
-    public IEnumerator Execute(StageManager stageManager, StageNodeRuntimeData nodeData)
+    public IEnumerator Execute(IStageExecutionContext executionContext, StageNodeRuntimeData nodeData)
     {
         if (behaviour == null)
         {
             Debug.LogWarning($"[StageNodeDefinition] Behaviour is missing for node [{DisplayName}].");
-            stageManager.CompleteCurrentNode();
+            executionContext.CompleteCurrentNode();
             yield break;
         }
 
-        yield return behaviour.Execute(stageManager, this, nodeData);
+        yield return behaviour.Execute(executionContext, this, nodeData);
     }
 
-    public virtual UnitData ResolveEnemyData(StageManager stageManager)
+    public virtual UnitData ResolveEnemyData(IStageExecutionContext executionContext)
     {
         return null;
     }
 
-    public virtual RewardPoolData ResolveRewardPool(StageManager stageManager, int stageNumber)
+    public virtual RewardPoolData ResolveRewardPool(IStageExecutionContext executionContext, int stageNumber)
     {
-        return stageManager.ResolveRewardPool(stageNumber);
+        IStageRewardExecutor executor = executionContext.GetService<IStageRewardExecutor>();
+        return executor != null ? executor.ResolveRewardPool(stageNumber) : null;
     }
 
-    public virtual ShopPoolData ResolveShopPool(StageManager stageManager, int stageNumber)
+    public virtual ShopPoolData ResolveShopPool(IStageExecutionContext executionContext, int stageNumber)
     {
-        return stageManager.ResolveShopPool(stageNumber);
+        IStageShopExecutor executor = executionContext.GetService<IStageShopExecutor>();
+        return executor != null ? executor.ResolveShopPool(stageNumber) : null;
     }
 
     public virtual string ResolvePopupTitle()

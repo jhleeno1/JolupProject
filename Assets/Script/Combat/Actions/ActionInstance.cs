@@ -9,6 +9,7 @@ public class ActionInstance
     // 런타임 변동 값들 (효과에 의해 변경될 수 있음)
     public int currentValue;
     public int currentCost;
+    public int lastUseCost;
     public bool isExecuted = false;
 
     public ActionInstance(DeckAction deckAction)
@@ -17,6 +18,7 @@ public class ActionInstance
         this.sourceDeckAction = deckAction;
         this.currentValue = deckAction.currentCombatValue;
         this.currentCost = deckAction.currentCombatCost;
+        this.lastUseCost = deckAction.currentCombatCost;
     }
 
     // 장착 시점에 발동하는 효과 처리

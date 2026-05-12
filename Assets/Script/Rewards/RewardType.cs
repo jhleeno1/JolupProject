@@ -6,5 +6,6 @@ public enum RewardType
     IncreaseSpeedAll,
     RandomAllyBonus,
     NextBattleShieldAll,
+    AddAction,
     ResourcePlaceholder
 }
