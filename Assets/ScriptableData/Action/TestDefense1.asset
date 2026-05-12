@@ -12,11 +12,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4734fce6e5d7d1341ab084f71a3aad27, type: 3}
   m_Name: TestDefense1
   m_EditorClassIdentifier: Assembly-CSharp::Action
-  actionId: 3
-  actionName: 
-  icon: {fileID: 0}
   type: 1
-  value: 7
-  cost: 20
-  description: 
-  effects: []
+  value: 5
+  cost: 2
