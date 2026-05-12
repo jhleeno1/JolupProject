@@ -6,8 +6,8 @@ using UnityEngine;
 public enum StageRouteMode
 {
     Linear,
+    SingleNode,
     Dag,
-    Tutorial,
     BossRush,
     PracticeBattle
 }

@@ -1,0 +1,82 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b5bbadd67ab046e4989959e40d6a97c9, type: 3}
+  m_Name: TutorialDefinition
+  m_EditorClassIdentifier: Assembly-CSharp::TutorialDefinition
+  playerUnitData: {fileID: 11400000, guid: 04f004db7b1f9704d985ca6c2244d458, type: 2}
+  initialEnemyData: {fileID: 11400000, guid: d4b5048be3f1c7544902df37a91ba953, type: 2}
+  replaceExistingAllies: 1
+  startBattleImmediately: 1
+  overridePlayerDeck: 1
+  fixedAttackActions:
+  - {fileID: 11400000, guid: f825664d345990840a000758e6a87320, type: 2}
+  fixedDefenseActions:
+  - {fileID: 11400000, guid: 08b95b0e7c2fc314eb369a40a77143e1, type: 2}
+  steps:
+  - stepType: 0
+    guideKey: 
+    highlightTargetKey: 
+    guideActionType: 0
+    conversationID: Talk_Tutorial_01
+    waitCondition: 2
+    allowedActions: []
+    restrictActionsToAllowed: 0
+    requiredPlannedActions: []
+    requireExactOrder: 0
+    minimumPlannedActionCount: 0
+    maximumPlannedActionCount: 0
+    advanceOnValidConfirmation: 0
+    advanceOnPlanSatisfied: 0
+  - stepType: 1
+    guideKey: 
+    highlightTargetKey: '[Scroll View] Deck View'
+    guideActionType: 0
+    conversationID: 
+    waitCondition: 0
+    allowedActions:
+    - {fileID: 11400000, guid: f825664d345990840a000758e6a87320, type: 2}
+    restrictActionsToAllowed: 1
+    requiredPlannedActions:
+    - {fileID: 11400000, guid: f825664d345990840a000758e6a87320, type: 2}
+    requireExactOrder: 0
+    minimumPlannedActionCount: 1
+    maximumPlannedActionCount: 1
+    advanceOnValidConfirmation: 0
+    advanceOnPlanSatisfied: 1
+  - stepType: 0
+    guideKey: 
+    highlightTargetKey: '[Scroll View] Deck View'
+    guideActionType: 0
+    conversationID: Talk_Tutorial_02
+    waitCondition: 0
+    allowedActions: []
+    restrictActionsToAllowed: 1
+    requiredPlannedActions: []
+    requireExactOrder: 0
+    minimumPlannedActionCount: 0
+    maximumPlannedActionCount: 0
+    advanceOnValidConfirmation: 0
+    advanceOnPlanSatisfied: 0
+  - stepType: 1
+    guideKey: 
+    highlightTargetKey: '[Scroll View] Deck View'
+    guideActionType: 2
+    conversationID: Talk_TEST_02
+    waitCondition: 0
+    allowedActions: []
+    restrictActionsToAllowed: 1
+    requiredPlannedActions: []
+    requireExactOrder: 0
+    minimumPlannedActionCount: 0
+    maximumPlannedActionCount: 0
+    advanceOnValidConfirmation: 1
+    advanceOnPlanSatisfied: 0

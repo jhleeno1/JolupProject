@@ -10,6 +10,6 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a899b87b8ec12314192ff67bab88f48a, type: 3}
-  m_Name: Run2
+  m_Name: TutorialRun
   m_EditorClassIdentifier: Assembly-CSharp::StageRunConfiguration
   routeConfiguration: {fileID: 11400000, guid: c2222222222222222222222222222222, type: 2}

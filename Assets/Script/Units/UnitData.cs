@@ -10,9 +10,10 @@ public class UnitData : ScriptableObject
 
     [Header("Rewards")]
     [Min(0)] public int goldReward;
+
+    [Header("Combat Stats")]
+    public UnitStatProfile statProfile;
     
-    public int maxHp;
-    public int fatigue;
     public int speed;
     public List<Action> attackActions = new List<Action>();
     public List<Action> defenseActions = new List<Action>();

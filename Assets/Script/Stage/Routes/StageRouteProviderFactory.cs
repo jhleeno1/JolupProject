@@ -14,10 +14,10 @@ public static class StageRouteProviderFactory
         {
             case StageRouteMode.Linear:
                 return new LinearStageRouteProvider();
+            case StageRouteMode.SingleNode:
+                return new SingleNodeRouteProvider();
             case StageRouteMode.Dag:
                 return new DagStageRouteProvider();
-            case StageRouteMode.Tutorial:
-                return new TutorialRouteProvider();
             case StageRouteMode.BossRush:
                 return new BossRushRouteProvider();
             case StageRouteMode.PracticeBattle:

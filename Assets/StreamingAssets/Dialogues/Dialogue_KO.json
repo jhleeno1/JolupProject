@@ -53,137 +53,37 @@
       "lines": [
         {
           "speaker": "???",
-          "text": "아, 아. 녹음이 되고 있나?",
+          "text": "튜토리얼 1번.",
           "spriteName": "",
           "commands": []
         },
         {
           "speaker": "???",
-          "text": "입장 전 정기 보고.",
+          "text": "행동 장착 테스트 튜토리얼.",
+          "spriteName": "",
+          "commands": []
+        }
+      ]
+    },
+    {
+      "conversationID": "Talk_Tutorial_02",
+      "lines": [
+        {
+          "speaker": "???",
+          "text": "튜토리얼 2번.",
           "spriteName": "",
           "commands": []
         },
         {
-          "speaker": "울한",
-          "text": "현장에는 교사, 울한. 현 시간부로 16관 구 아카데미 지부에 입장한다.",
-          "spriteName": "Ulhan_Standing",
-          "commands": [
-            {
-              "eventName": "ShowCharacter",
-              "eventParam": "Ulhan_Standing,Left"
-            }
-          ]
-        },
-        {
-          "speaker": "시스템",
-          "text": "",
+          "speaker": "???",
+          "text": "턴 시작 테스트 튜토리얼.",
           "spriteName": "",
-          "commands": [
-            {
-              "eventName": "FadeScreen",
-              "eventParam": "2.0"
-            }
-          ]
-        },
-        {
-          "speaker": "울한",
-          "text": "휴! 꼴이 말이 아니네. 이런 곳에서...",
-          "spriteName": "Ulhan_Standing",
           "commands": []
         },
         {
-          "speaker": "시스템",
-          "text": "",
+          "speaker": "???",
+          "text": "문구.",
           "spriteName": "",
-          "commands": [
-            {
-              "eventName": "PlaySound",
-              "eventParam": "Rustle"
-            }
-          ]
-        },
-        {
-          "speaker": "울한",
-          "text": "첫 번째 전투.",
-          "spriteName": "Ulhan_Sword",
-          "commands": [
-            {
-              "eventName": "PlaySound",
-              "eventParam": "DrawSword"
-            },
-            {
-              "eventName": "ShakeCharacter",
-              "eventParam": "Ulhan_Sword,1.0"
-            }
-          ]
-        },
-        {
-          "speaker": "학생",
-          "text": "히익! 사, 살려주세요!",
-          "spriteName": "NPC_Student",
-          "commands": [
-            {
-              "eventName": "ShowCharacter",
-              "eventParam": "NPC_Student,OffscreenRight"
-            },
-            {
-              "eventName": "MoveCharacter",
-              "eventParam": "NPC_Student,Right"
-            }
-          ]
-        },
-        {
-          "speaker": "울한",
-          "text": "학생... 이었구나. 미안. 나는 또 뭔가 다른 것인 줄 알았지.",
-          "spriteName": "Ulhan_Standing",
-          "commands": []
-        },
-        {
-          "speaker": "학생",
-          "text": "제발 여기서 내보내주세요! 너무 무서워요...",
-          "spriteName": "NPC_Student",
-          "commands": []
-        },
-        {
-          "speaker": "울한",
-          "text": "우선 진정해. 공황은 이 상황에 아무 도움도 되지 않으니까.",
-          "spriteName": "Ulhan_Standing",
-          "commands": []
-        },
-        {
-          "speaker": "울한",
-          "text": "네가 아마도 시도해 봐서 알겠지만, 지금은 이곳을 나갈 수 없어.",
-          "spriteName": "Ulhan_Standing",
-          "commands": []
-        },
-        {
-          "speaker": "울한",
-          "text": "감정의 특성 때문이지.",
-          "spriteName": "Ulhan_Standing",
-          "commands": []
-        },
-        {
-          "speaker": "울한",
-          "text": "이곳에 가득 차 있는 감정. 열등감, 경쟁심. 그리고 자책.",
-          "spriteName": "Ulhan_Standing",
-          "commands": []
-        },
-        {
-          "speaker": "울한",
-          "text": "너도 학생이니까 그런 감정을 어렴풋이 느낀 적은 있겠지.",
-          "spriteName": "Ulhan_Standing",
-          "commands": []
-        },
-        {
-          "speaker": "울한",
-          "text": "그리고 남과 자신을 비교하여 생기는 감정은 종종 누군가를 자신과 같은 위치로 '끌어당기고' 싶어 하기도 하니까.",
-          "spriteName": "Ulhan_Standing",
-          "commands": []
-        },
-        {
-          "speaker": "울한",
-          "text": "아무리 내가 교사라도 더 길게 설명하기엔 자리가 좋지 않네. 따라오렴.",
-          "spriteName": "Ulhan_Standing",
           "commands": []
         }
       ]
