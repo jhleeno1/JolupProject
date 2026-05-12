@@ -130,7 +130,7 @@ public class StageRewardFlowManagerTests
     }
 
     private StageRewardFlowManager CreateFlowManager(
-        StageManager stageManager = null,
+        IStageExecutionContext executionContext = null,
         RewardStageTable rewardStageTable = null,
         RewardPoolData fallbackRewardPool = null,
         System.Func<List<Unit>> getAliveAllies = null,
@@ -140,7 +140,7 @@ public class StageRewardFlowManagerTests
         System.Action completeCurrentNode = null)
     {
         return new StageRewardFlowManager(
-            stageManager,
+            executionContext,
             rewardStageTable,
             fallbackRewardPool,
             getAliveAllies ?? (() => new List<Unit>()),
@@ -215,7 +215,7 @@ public class StageRewardFlowManagerTests
         public bool fullHealBeforeReward;
         public RewardPoolData rewardPool;
 
-        public override RewardPoolData ResolveRewardPool(StageManager currentStageManager, int stageNumber)
+        public override RewardPoolData ResolveRewardPool(IStageExecutionContext executionContext, int stageNumber)
         {
             return rewardPool;
         }

@@ -2,20 +2,20 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-public class StageBattleFlowManager
+public class StageBattleFlowManager : IStageBattleExecutor
 {
-    private readonly StageManager stageManager;
+    private readonly IStageExecutionContext executionContext;
     private readonly System.Func<BattleManager> resolveBattleManager;
     private readonly System.Action<string> updateDebugText;
     private readonly System.Action completeCurrentNode;
 
     public StageBattleFlowManager(
-        StageManager stageManager,
+        IStageExecutionContext executionContext,
         System.Func<BattleManager> resolveBattleManager,
         System.Action<string> updateDebugText,
         System.Action completeCurrentNode)
     {
-        this.stageManager = stageManager;
+        this.executionContext = executionContext;
         this.resolveBattleManager = resolveBattleManager;
         this.updateDebugText = updateDebugText;
         this.completeCurrentNode = completeCurrentNode;
@@ -31,7 +31,7 @@ public class StageBattleFlowManager
             yield break;
         }
 
-        UnitData enemyData = nodeDefinition.ResolveEnemyData(stageManager);
+        UnitData enemyData = nodeDefinition.ResolveEnemyData(executionContext);
         if (enemyData == null)
         {
             Debug.LogWarning($"[StageManager] Enemy data is missing for node [{nodeDefinition.DisplayName}].");

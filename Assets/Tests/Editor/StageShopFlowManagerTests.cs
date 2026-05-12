@@ -166,7 +166,8 @@ public class StageShopFlowManagerTests
             () => null,
             canApplyReward ?? (_ => RewardApplicationResult.Success()),
             applyReward ?? (_ => RewardApplicationResult.Success()),
-            _ => { });
+            _ => { },
+            null);
     }
 
     private TestShopNodeDefinition CreateShopNodeDefinition(params ShopOfferData[] offers)
@@ -206,7 +207,7 @@ public class StageShopFlowManagerTests
     {
         public ShopPoolData shopPool;
 
-        public override ShopPoolData ResolveShopPool(StageManager stageManager, int stageNumber)
+        public override ShopPoolData ResolveShopPool(IStageExecutionContext executionContext, int stageNumber)
         {
             return shopPool;
         }

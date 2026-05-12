@@ -153,7 +153,7 @@ public class StageBattleFlowManagerTests
     {
         public UnitData enemyData;
 
-        public override UnitData ResolveEnemyData(StageManager currentStageManager)
+        public override UnitData ResolveEnemyData(IStageExecutionContext executionContext)
         {
             return enemyData;
         }

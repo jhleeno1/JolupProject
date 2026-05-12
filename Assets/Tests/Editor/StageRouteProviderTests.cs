@@ -27,11 +27,11 @@ public class StageRouteProviderTests
         provider.Initialize(new StageRunContext(config, 17, new TestDefinitionResolver()));
 
         StageNodeRuntimeData start = provider.GetCurrentNode();
-        provider.NotifyNodeCompleted(start.NodeUid);
+        StageRouteProgressResult result = provider.CompleteCurrentNode(start.NodeUid);
 
         Assert.That(start.IsCompleted, Is.True);
+        Assert.That(result.State, Is.EqualTo(StageRouteProgressState.EnterCurrentNode));
         Assert.That(provider.GetCurrentNode().StageNumber, Is.EqualTo(2));
-        Assert.That(provider.GetSelectableNextNodes(), Is.Empty);
     }
 
     [Test]
@@ -41,9 +41,10 @@ public class StageRouteProviderTests
         LinearStageRouteProvider provider = new LinearStageRouteProvider();
         provider.Initialize(new StageRunContext(config, 17, new TestDefinitionResolver()));
 
-        provider.NotifyNodeCompleted(provider.GetCurrentNode().NodeUid);
-        provider.NotifyNodeCompleted(provider.GetCurrentNode().NodeUid);
+        provider.CompleteCurrentNode(provider.GetCurrentNode().NodeUid);
+        StageRouteProgressResult result = provider.CompleteCurrentNode(provider.GetCurrentNode().NodeUid);
 
+        Assert.That(result.State, Is.EqualTo(StageRouteProgressState.RunCompleted));
         Assert.That(provider.IsRunCompleted, Is.True);
     }
 
@@ -89,18 +90,20 @@ public class StageRouteProviderTests
         provider.Initialize(new StageRunContext(config, 123, new TestDefinitionResolver()));
 
         StageNodeRuntimeData start = provider.GetCurrentNode();
-        Assert.That(provider.GetSelectableNextNodes(), Is.Empty);
+        IStageRouteChoiceProvider choiceProvider = provider;
+        Assert.That(choiceProvider.GetAvailableChoices(), Is.Empty);
 
-        provider.NotifyNodeCompleted(start.NodeUid);
-        IReadOnlyList<StageNodeRuntimeData> selectable = provider.GetSelectableNextNodes();
+        StageRouteProgressResult completedResult = provider.CompleteCurrentNode(start.NodeUid);
+        IReadOnlyList<StageRouteChoice> choices = choiceProvider.GetAvailableChoices();
 
-        Assert.That(selectable, Is.Not.Empty);
-        Assert.That(provider.CanSelectNode(selectable[0].NodeUid), Is.True);
+        Assert.That(completedResult.State, Is.EqualTo(StageRouteProgressState.AwaitingRouteInput));
+        Assert.That(choices, Is.Not.Empty);
+        Assert.That(choiceProvider.ChooseRoute(choices[0].ChoiceId).State, Is.EqualTo(StageRouteProgressState.EnterCurrentNode));
 
         StageNodeRuntimeData lockedNode = null;
         foreach (StageNodeRuntimeData node in provider.GetAllNodes())
         {
-            if (node.Depth > selectable[0].Depth && node.NodeType != StageNodeType.Boss)
+            if (node.Depth > choices[0].Node.Depth && node.NodeType != StageNodeType.Boss)
             {
                 lockedNode = node;
                 break;
@@ -108,7 +111,7 @@ public class StageRouteProviderTests
         }
 
         Assert.That(lockedNode, Is.Not.Null);
-        Assert.That(provider.CanSelectNode(lockedNode.NodeUid), Is.False);
+        Assert.That(choiceProvider.ChooseRoute(lockedNode.NodeUid).State, Is.EqualTo(StageRouteProgressState.None));
     }
 
     private StageRunConfiguration CreateConfig(StageRouteMode routeMode, int finalStageNumber)

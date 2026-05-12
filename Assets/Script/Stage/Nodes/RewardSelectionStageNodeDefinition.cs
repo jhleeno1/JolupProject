@@ -9,9 +9,9 @@ public class RewardSelectionStageNodeDefinition : StageNodeDefinition
     [SerializeField] private bool fullHealAlliesBeforeReward = true;
     [SerializeField] private RewardPoolData rewardPoolOverride;
 
-    public override RewardPoolData ResolveRewardPool(StageManager stageManager, int stageNumber)
+    public override RewardPoolData ResolveRewardPool(IStageExecutionContext executionContext, int stageNumber)
     {
-        return rewardPoolOverride != null ? rewardPoolOverride : base.ResolveRewardPool(stageManager, stageNumber);
+        return rewardPoolOverride != null ? rewardPoolOverride : base.ResolveRewardPool(executionContext, stageNumber);
     }
 
     public override string ResolvePopupTitle()

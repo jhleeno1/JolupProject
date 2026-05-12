@@ -1,15 +1,12 @@
 using System.Collections;
 using UnityEngine;
 
-public partial class StageManager : Singleton<StageManager>
+public partial class StageManager : Singleton<StageManager>, IStageExecutionContext, IStageBattleEnemyProvider
 {
-    // 전투 노드가 별도의 적 데이터를 넘기지 않았을 때 사용할 기본 적 데이터입니다.
     [Header("Fallback Target/Enemy Data")]
-    [Tooltip("Fallback enemy data used when a battle node does not provide its own enemy.")]
     public UnitData stageEnemyData;
     [SerializeField] private UnitData bossEnemyData;
 
-    // 보상/상점 노드에서 공통으로 사용하는 UI와 데이터 테이블입니다.
     [Header("Reward UI")]
     [SerializeField] private RewardUIManager rewardUIManager;
 
@@ -23,23 +20,92 @@ public partial class StageManager : Singleton<StageManager>
     [Header("Game Over UI")]
     [SerializeField] private GameOverUIController gameOverUIController;
 
-    // 같은 노드가 중복 완료 처리되지 않도록 예약 상태를 따로 기록합니다.
+    /// <summary>
+    /// 같은 노드가 중복 완료 처리되는 흐름을 막는 예약 상태입니다.
+    /// </summary>
     private bool nodeCompletionScheduled;
 
-    // 현재 실행 중인 스테이지 노드의 런타임 데이터입니다.
+    /// <summary>
+    /// 현재 실행 중인 스테이지 노드의 런타임 데이터입니다.
+    /// </summary>
     private StageNodeRuntimeData currentNodeData;
 
+    /// <summary>
+    /// 노드 실행 기능 서비스를 타입별로 보관하는 레지스트리입니다.
+    /// </summary>
+    private StageExecutionServiceRegistry executionServices;
+
+    /// <summary>
+    /// 일반 전투 노드가 사용할 기본 적 데이터입니다.
+    /// </summary>
     public UnitData DefaultBattleEnemyData => stageEnemyData;
+
+    /// <summary>
+    /// 보스 전투 노드가 사용할 기본 적 데이터입니다.
+    /// </summary>
     public UnitData DefaultBossEnemyData => bossEnemyData != null ? bossEnemyData : DefaultBattleEnemyData;
+
+    /// <summary>
+    /// 현재 실행 중인 노드 데이터입니다.
+    /// </summary>
     public StageNodeRuntimeData CurrentNodeData => currentNodeData;
 
-    // 노드 완료와 노드 진입을 외부 UI/진행 시스템에 알리는 이벤트입니다.
+    /// <summary>
+    /// 노드 완료 시 UI와 진행 시스템에 알리는 이벤트입니다.
+    /// </summary>
     public event System.Action OnStageFinished;
+
+    /// <summary>
+    /// 새 노드 진입 시 구독자에게 노드 데이터를 전달하는 이벤트입니다.
+    /// </summary>
     public event System.Action<StageNodeRuntimeData> OnStageNodeEntered;
+
+    /// <summary>
+    /// 싱글톤 초기화 후 기본 노드 실행 서비스를 등록합니다.
+    /// </summary>
+    protected override void Awake()
+    {
+        base.Awake();
+        InitializeExecutionServices();
+    }
+
+    /// <summary>
+    /// partial 파일들이 제공하는 기본 실행 서비스를 레지스트리에 등록합니다.
+    /// </summary>
+    private void InitializeExecutionServices()
+    {
+        executionServices = new StageExecutionServiceRegistry();
+        executionServices.Register<IStageBattleEnemyProvider>(this);
+        RegisterBattleExecutionService(executionServices);
+        RegisterRewardExecutionService(executionServices);
+        RegisterShopExecutionService(executionServices);
+    }
+
+    /// <summary>
+    /// 전투 실행 서비스를 등록하기 위한 partial 확장 지점입니다.
+    /// </summary>
+    partial void RegisterBattleExecutionService(StageExecutionServiceRegistry registry);
+
+    /// <summary>
+    /// 보상 실행 서비스를 등록하기 위한 partial 확장 지점입니다.
+    /// </summary>
+    partial void RegisterRewardExecutionService(StageExecutionServiceRegistry registry);
+
+    /// <summary>
+    /// 상점 실행 서비스를 등록하기 위한 partial 확장 지점입니다.
+    /// </summary>
+    partial void RegisterShopExecutionService(StageExecutionServiceRegistry registry);
+
+    /// <summary>
+    /// 노드 실행에 필요한 기능 서비스를 반환합니다.
+    /// </summary>
+    public T GetService<T>() where T : class
+    {
+        return executionServices != null ? executionServices.Get<T>() : null;
+    }
 
     private void OnEnable()
     {
-        // 런 전체가 클리어되면 로비로 복귀할 수 있도록 라우트 매니저 이벤트를 구독합니다.
         StageRouteManager routeManager = FindFirstObjectByType<StageRouteManager>();
         if (routeManager != null)
             routeManager.OnRunCleared += HandleRunCleared;
@@ -47,22 +113,22 @@ public partial class StageManager : Singleton<StageManager>
 
     private void OnDisable()
     {
-        // 비활성화 시 이벤트 구독을 해제해 중복 호출과 참조 누수를 방지합니다.
         StageRouteManager routeManager = FindFirstObjectByType<StageRouteManager>();
         if (routeManager != null)
             routeManager.OnRunCleared -= HandleRunCleared;
     }
 
+    /// <summary>
+    /// 전달받은 노드 데이터를 현재 노드로 등록하고 노드 정의의 실행 흐름을 시작합니다.
+    /// </summary>
     public void ExecuteNode(StageNodeRuntimeData nodeData)
     {
-        // 노드 정의가 없는 데이터는 실행할 수 없으므로 조기에 거릅니다.
         if (nodeData == null || nodeData.Definition == null)
         {
             Debug.LogWarning("[StageManager] ExecuteNode: 전달받은 노드 데이터가 올바르지 않습니다.");
             return;
         }
 
-        // 새 노드를 실행하기 전 완료 예약 상태를 초기화합니다.
         currentNodeData = nodeData;
         nodeCompletionScheduled = false;
 
@@ -70,16 +136,20 @@ public partial class StageManager : Singleton<StageManager>
         StartCoroutine(RunCurrentNode(nodeData));
     }
 
+    /// <summary>
+    /// 현재 노드의 정의가 가진 behaviour 실행 코루틴을 수행합니다.
+    /// </summary>
     private IEnumerator RunCurrentNode(StageNodeRuntimeData nodeData)
     {
-        // 실제 노드 실행은 각 StageNodeDefinition이 담당합니다.
         Debug.Log($"[StageManager] Executing Node Logic: Stage {nodeData.StageNumber}: {nodeData.DisplayName} ({nodeData.NodeType})");
         yield return nodeData.Definition.Execute(this, nodeData);
     }
 
+    /// <summary>
+    /// 현재 노드를 완료 처리하고 라우트 매니저에 완료 사실을 전달합니다.
+    /// </summary>
     public void CompleteCurrentNode()
     {
-        // 이미 완료되었거나 완료 예약 중인 노드는 다시 처리하지 않습니다.
         if (currentNodeData == null || currentNodeData.IsCompleted || nodeCompletionScheduled)
             return;
 
@@ -88,26 +158,28 @@ public partial class StageManager : Singleton<StageManager>
 
         OnStageFinished?.Invoke();
 
-        // 노드 완료 후 경로 매니저에게 다음 노드로 이동하도록 위임합니다.
         if (StageRouteManager.Instance != null)
             StageRouteManager.Instance.NotifyNodeCompleted(currentNodeData.NodeUid);
     }
 
+    /// <summary>
+    /// 전투 승리 시 노드 정의에 따라 현재 노드를 완료합니다.
+    /// </summary>
     public void StageClear()
     {
-        // 전투 클리어 후 디버그 출력과 현재 골드 상태를 갱신합니다.
         Debug.Log($"[StageManager] Stage {currentNodeData.StageNumber} battle cleared.");
         Debug.Log($"[StageManager] Gold after clearing stage {currentNodeData.StageNumber}: {GetCurrentGold()}");
         UpdateDebugText($"Stage {currentNodeData.StageNumber} Cleared!");
 
-        // 전투 클리어가 곧 노드 완료인 정의만 자동으로 다음 노드로 넘깁니다.
         if (currentNodeData != null && currentNodeData.Definition != null && currentNodeData.Definition.CompletesOnBattleClear)
             CompleteCurrentNode();
     }
 
+    /// <summary>
+    /// 전투 루프를 멈추고 게임 오버 UI를 표시합니다.
+    /// </summary>
     public void GameOver()
     {
-        // 전투 루프를 멈추고 게임 오버 UI를 찾아 표시합니다.
         UpdateDebugText("Player Dead. Game Over!");
 
         if (BattleManager.Instance != null)
@@ -126,30 +198,29 @@ public partial class StageManager : Singleton<StageManager>
             Debug.LogWarning("[StageManager] GameOverUIController was not found.");
     }
 
-    public IEnumerator ExecuteAutoAdvanceNode(StageNodeDefinition nodeDefinition, StageNodeRuntimeData nodeData)
-    {
-        // 휴식/이벤트처럼 별도 입력 없이 일정 시간 뒤 자동 진행되는 노드 처리입니다.
-        if (nodeDefinition.ShouldFullHealAlliesOnEnter())
-            BattleFlowManager.FullHealLivingAllies();
-
-        UpdateDebugText(nodeDefinition.ResolveEnterMessage(nodeData));
-        yield return new WaitForSeconds(Mathf.Max(0f, nodeDefinition.ResolveAutoAdvanceDelay()));
-
-        CompleteCurrentNode();
-    }
-
+    /// <summary>
+    /// 스테이지 진행 메시지를 전투 UI의 디버그 텍스트 영역에 전달합니다.
+    /// </summary>
     public void UpdateDebugText(string message)
     {
-        // 스테이지 진행 메시지를 전투 UI의 디버그 텍스트 영역에 전달합니다.
         if (BattleManager.Instance != null)
             BattleManager.Instance.UpdateDebugText(message);
     }
 
+    /// <summary>
+    /// 현재 런의 골드 수량을 반환합니다.
+    /// </summary>
+    private int GetCurrentGold()
+    {
+        return RunEconomyManager.Instance != null ? RunEconomyManager.Instance.CurrentGold : 0;
+    }
+
+    /// <summary>
+    /// 런 종료 이벤트를 받아 로비 상태로 복귀합니다.
+    /// </summary>
     private void HandleRunCleared()
     {
-        // 모든 노드가 끝난 런은 게임 상태를 로비로 되돌립니다.
         if (GameStateManager.Instance != null)
             GameStateManager.Instance.ReturnToLobby();
     }
 }
-

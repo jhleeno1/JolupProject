@@ -2,9 +2,9 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-public class StageRewardFlowManager
+public class StageRewardFlowManager : IStageRewardExecutor
 {
-    private readonly StageManager stageManager;
+    private readonly IStageExecutionContext executionContext;
     private readonly RewardStageTable rewardStageTable;
     private readonly RewardPoolData fallbackRewardPool;
     private readonly System.Func<List<Unit>> getAliveAllies;
@@ -16,7 +16,7 @@ public class StageRewardFlowManager
     private bool rewardSelectionCompleted;
 
     public StageRewardFlowManager(
-        StageManager stageManager,
+        IStageExecutionContext executionContext,
         RewardStageTable rewardStageTable,
         RewardPoolData fallbackRewardPool,
         System.Func<List<Unit>> getAliveAllies,
@@ -25,7 +25,7 @@ public class StageRewardFlowManager
         System.Action<string> updateDebugText,
         System.Action completeCurrentNode)
     {
-        this.stageManager = stageManager;
+        this.executionContext = executionContext;
         this.rewardStageTable = rewardStageTable;
         this.fallbackRewardPool = fallbackRewardPool;
         this.getAliveAllies = getAliveAllies;
@@ -50,7 +50,7 @@ public class StageRewardFlowManager
 
     public List<RewardData> GenerateRandomRewardOptions(StageNodeDefinition nodeDefinition, int stage)
     {
-        RewardPoolData rewardPool = nodeDefinition.ResolveRewardPool(stageManager, stage);
+        RewardPoolData rewardPool = nodeDefinition.ResolveRewardPool(executionContext, stage);
         List<RewardData> selectedOptions = new List<RewardData>();
         if (rewardPool == null)
             return selectedOptions;

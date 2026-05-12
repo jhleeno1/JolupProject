@@ -1,43 +1,41 @@
-using System.Collections;
 using UnityEngine;
 
 public partial class StageManager
 {
-    // 상점 노드의 상품 표시, 구매 가능 여부 판단, 보상 적용 흐름을 담당합니다.
+    /// <summary>
+    /// 상점형 노드 실행을 담당하는 기본 서비스입니다.
+    /// </summary>
     private StageShopFlowManager shopFlowManager;
 
-    // 상점은 보상 UI와 보상 적용 로직을 재사용하므로 RewardFlowManager 콜백을 함께 연결합니다.
+    /// <summary>
+    /// 상점 실행 서비스 인스턴스를 지연 생성해 반환합니다.
+    /// </summary>
     private StageShopFlowManager ShopFlowManager => shopFlowManager ??= new StageShopFlowManager(
         this,
         ResolveRewardUIManager,
-        RewardFlowManager.CanApplyReward,
-        RewardFlowManager.ApplyReward,
-        UpdateDebugText);
+        rewardData => GetService<IStageRewardExecutor>() != null
+            ? GetService<IStageRewardExecutor>().CanApplyReward(rewardData)
+            : RewardApplicationResult.Failure("Reward executor is missing."),
+        rewardData => GetService<IStageRewardExecutor>() != null
+            ? GetService<IStageRewardExecutor>().ApplyReward(rewardData)
+            : RewardApplicationResult.Failure("Reward executor is missing."),
+        UpdateDebugText,
+        fallbackShopPool);
 
-    public IEnumerator ExecuteShopNode(StageNodeDefinition nodeDefinition, StageNodeRuntimeData nodeData)
+    /// <summary>
+    /// 상점 노드 실행 서비스를 공통 레지스트리에 등록합니다.
+    /// </summary>
+    partial void RegisterShopExecutionService(StageExecutionServiceRegistry registry)
     {
-        // 상점 노드 실행을 전용 FlowManager에 위임합니다.
-        yield return ShopFlowManager.ExecuteShopNode(nodeDefinition, nodeData);
+        registry.Register<IStageShopExecutor>(ShopFlowManager);
     }
 
-    public ShopPoolData ResolveShopPool(int stage)
-    {
-        // 현재 구조에서는 스테이지별 테이블 대신 fallback 상점 풀을 사용합니다.
-        if (fallbackShopPool == null)
-            Debug.LogWarning($"[StageManager] No ShopPoolData is assigned for stage {stage}.");
-
-        return fallbackShopPool;
-    }
-
+    /// <summary>
+    /// 보상과 상점 노드에서 사용할 보상 UI를 반환합니다.
+    /// </summary>
     private RewardUIManager ResolveRewardUIManager()
     {
-        // 인스펙터에 지정된 UI가 없으면 씬에서 RewardUIManager를 찾아 사용합니다.
         return rewardUIManager != null ? rewardUIManager : FindFirstObjectByType<RewardUIManager>();
     }
 
-    private int GetCurrentGold()
-    {
-        // 경제 매니저가 아직 없을 수 있는 상황에서는 0골드로 안전하게 처리합니다.
-        return RunEconomyManager.Instance != null ? RunEconomyManager.Instance.CurrentGold : 0;
-    }
 }

@@ -6,7 +6,7 @@ using UnityEngine;
 public class StageManagerFacadeTests
 {
     [Test]
-    public void ResolveRewardPool_UsesFacadeDelegateAfterSplit()
+    public void RewardExecutor_ResolvesFallbackRewardPoolFromService()
     {
         GameObject stageManagerObject = new GameObject("StageManagerFacadeTests-StageManager");
         StageManager stageManager = stageManagerObject.AddComponent<StageManager>();
@@ -14,7 +14,7 @@ public class StageManagerFacadeTests
 
         SetPrivateField(stageManager, "fallbackRewardPool", fallbackPool);
 
-        RewardPoolData resolved = stageManager.ResolveRewardPool(12);
+        RewardPoolData resolved = stageManager.GetService<IStageRewardExecutor>().ResolveRewardPool(12);
 
         Assert.That(resolved, Is.SameAs(fallbackPool));
         Object.DestroyImmediate(fallbackPool);
@@ -22,7 +22,7 @@ public class StageManagerFacadeTests
     }
 
     [Test]
-    public void ExecuteAutoAdvanceNode_FullHealsLivingAlliesBeforeCompleting()
+    public void AutoAdvanceBehaviour_FullHealsLivingAlliesBeforeCompleting()
     {
         GameObject stageManagerObject = new GameObject("StageManagerFacadeTests-StageManager");
         GameObject battleManagerObject = new GameObject("StageManagerFacadeTests-BattleManager");
@@ -38,14 +38,16 @@ public class StageManagerFacadeTests
         battleManager.field.allies.Add(ally);
 
         TestAutoAdvanceNodeDefinition nodeDefinition = ScriptableObject.CreateInstance<TestAutoAdvanceNodeDefinition>();
+        AutoAdvanceStageNodeBehaviour behaviour = ScriptableObject.CreateInstance<AutoAdvanceStageNodeBehaviour>();
         StageNodeRuntimeData nodeData = new StageNodeRuntimeData(8, nodeDefinition);
 
-        DrainCoroutine(stageManager.ExecuteAutoAdvanceNode(nodeDefinition, nodeData));
+        DrainCoroutine(behaviour.Execute(stageManager, nodeDefinition, nodeData));
 
         Assert.That(ally.currentHp, Is.EqualTo(10));
         Assert.That(ally.currentFatigue, Is.EqualTo(6));
 
         Object.DestroyImmediate(nodeDefinition);
+        Object.DestroyImmediate(behaviour);
         Object.DestroyImmediate(ally.gameObject);
         Object.DestroyImmediate(battleManagerObject);
         Object.DestroyImmediate(stageManagerObject);

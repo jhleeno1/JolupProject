@@ -8,9 +8,9 @@ public class ShopStageNodeDefinition : StageNodeDefinition
     [SerializeField] private string popupMessage = "Spend gold on upgrades.";
     [SerializeField] private ShopPoolData shopPoolOverride;
 
-    public override ShopPoolData ResolveShopPool(StageManager stageManager, int stageNumber)
+    public override ShopPoolData ResolveShopPool(IStageExecutionContext executionContext, int stageNumber)
     {
-        return shopPoolOverride != null ? shopPoolOverride : base.ResolveShopPool(stageManager, stageNumber);
+        return shopPoolOverride != null ? shopPoolOverride : base.ResolveShopPool(executionContext, stageNumber);
     }
 
     public override string ResolvePopupTitle()

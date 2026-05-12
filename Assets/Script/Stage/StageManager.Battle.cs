@@ -1,26 +1,24 @@
-using System.Collections;
-
 public partial class StageManager
 {
-    // 전투 노드의 세부 진행은 전용 FlowManager에 위임합니다.
+    /// <summary>
+    /// 전투형 노드 실행을 담당하는 기본 서비스입니다.
+    /// </summary>
     private StageBattleFlowManager battleFlowManager;
 
-    // 필요한 시점에 생성해 StageManager와 BattleManager 접근 콜백을 연결합니다.
+    /// <summary>
+    /// 전투 실행 서비스 인스턴스를 지연 생성해 반환합니다.
+    /// </summary>
     private StageBattleFlowManager BattleFlowManager => battleFlowManager ??= new StageBattleFlowManager(
         this,
         () => BattleManager.Instance,
         message => UpdateDebugText(message),
         () => CompleteCurrentNode());
 
-    public IEnumerator ExecuteBattleNode(StageNodeDefinition nodeDefinition, StageNodeRuntimeData nodeData)
+    /// <summary>
+    /// 전투 노드 실행 서비스를 공통 레지스트리에 등록합니다.
+    /// </summary>
+    partial void RegisterBattleExecutionService(StageExecutionServiceRegistry registry)
     {
-        // StageNodeDefinition에서 전투 노드로 판정된 경우 호출되는 진입점입니다.
-        yield return BattleFlowManager.ExecuteBattleNode(nodeDefinition, nodeData);
-    }
-
-    public void FullHealLivingAllies()
-    {
-        // 자동 진행/보상 노드 등에서 생존 아군 회복이 필요할 때 사용하는 공용 래퍼입니다.
-        BattleFlowManager.FullHealLivingAllies();
+        registry.Register<IStageBattleExecutor>(BattleFlowManager);
     }
 }

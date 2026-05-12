@@ -2,16 +2,44 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-public class DagStageRouteProvider : IStageRouteProvider
+/// <summary>
+/// 분기형 유향 비순환 스테이지 경로를 생성하고 선택 입력으로 현재 노드를 갱신합니다.
+/// </summary>
+public class DagStageRouteProvider : IStageRouteProvider, IStageRouteChoiceProvider
 {
+    /// <summary>
+    /// 생성된 경로 노드 목록입니다.
+    /// </summary>
     private readonly List<StageNodeRuntimeData> nodes = new List<StageNodeRuntimeData>();
+
+    /// <summary>
+    /// 노드 고유 값으로 런타임 노드를 빠르게 찾기 위한 색인입니다.
+    /// </summary>
     private readonly Dictionary<string, StageNodeRuntimeData> nodeByUid = new Dictionary<string, StageNodeRuntimeData>();
+
+    /// <summary>
+    /// 경로 생성에 필요한 설정과 노드 정의 해석기입니다.
+    /// </summary>
     private StageRunContext context;
+
+    /// <summary>
+    /// 현재 실행 중인 노드의 고유 값입니다.
+    /// </summary>
     private string currentNodeUid;
+
+    /// <summary>
+    /// 런 완료 여부를 저장합니다.
+    /// </summary>
     private bool isRunCompleted;
 
+    /// <summary>
+    /// 현재 런의 모든 진행이 완료되었는지 알려줍니다.
+    /// </summary>
     public bool IsRunCompleted => isRunCompleted;
 
+    /// <summary>
+    /// 설정과 시드에 따라 분기형 경로를 생성합니다.
+    /// </summary>
     public void Initialize(StageRunContext context)
     {
         this.context = context ?? throw new ArgumentNullException(nameof(context));
@@ -22,6 +50,9 @@ public class DagStageRouteProvider : IStageRouteProvider
         GenerateRoute();
     }
 
+    /// <summary>
+    /// 현재 실행 대상 노드를 반환합니다.
+    /// </summary>
     public StageNodeRuntimeData GetCurrentNode()
     {
         return !string.IsNullOrEmpty(currentNodeUid) && nodeByUid.TryGetValue(currentNodeUid, out StageNodeRuntimeData node)
@@ -29,56 +60,70 @@ public class DagStageRouteProvider : IStageRouteProvider
             : null;
     }
 
+    /// <summary>
+    /// 생성된 모든 경로 노드를 반환합니다.
+    /// </summary>
     public IReadOnlyList<StageNodeRuntimeData> GetAllNodes()
     {
         return nodes;
     }
 
-    public IReadOnlyList<StageNodeRuntimeData> GetSelectableNextNodes()
+    /// <summary>
+    /// 현재 선택 가능한 다음 경로 선택지를 반환합니다.
+    /// </summary>
+    public IReadOnlyList<StageRouteChoice> GetAvailableChoices()
     {
         StageNodeRuntimeData current = GetCurrentNode();
         if (current == null || !current.IsCompleted)
-            return Array.Empty<StageNodeRuntimeData>();
+            return Array.Empty<StageRouteChoice>();
 
-        List<StageNodeRuntimeData> selectable = new List<StageNodeRuntimeData>();
+        List<StageRouteChoice> choices = new List<StageRouteChoice>();
         foreach (string childUid in current.ChildNodeIds)
         {
             if (nodeByUid.TryGetValue(childUid, out StageNodeRuntimeData child) && !child.IsCompleted)
-                selectable.Add(child);
+                choices.Add(new StageRouteChoice(child.NodeUid, child, child.DisplayName));
         }
 
-        return selectable;
+        return choices;
     }
 
-    public bool CanSelectNode(string nodeUid)
+    /// <summary>
+    /// 선택지 입력을 현재 노드에 반영하고 새 노드 진입 결과를 반환합니다.
+    /// </summary>
+    public StageRouteProgressResult ChooseRoute(string choiceId)
     {
-        IReadOnlyList<StageNodeRuntimeData> selectable = GetSelectableNextNodes();
-        for (int i = 0; i < selectable.Count; i++)
+        IReadOnlyList<StageRouteChoice> choices = GetAvailableChoices();
+        for (int i = 0; i < choices.Count; i++)
         {
-            if (selectable[i].NodeUid == nodeUid)
-                return true;
+            if (choices[i].ChoiceId == choiceId)
+            {
+                currentNodeUid = choices[i].Node.NodeUid;
+                return StageRouteProgressResult.EnterCurrentNode(null, choices[i].Node);
+            }
         }
 
-        return false;
+        return StageRouteProgressResult.None();
     }
 
-    public void SelectNode(string nodeUid)
-    {
-        if (!CanSelectNode(nodeUid))
-            return;
-
-        currentNodeUid = nodeUid;
-    }
-
-    public void NotifyNodeCompleted(string nodeUid)
+    /// <summary>
+    /// 현재 노드를 완료 처리하고 선택 대기 또는 런 완료 상태를 반환합니다.
+    /// </summary>
+    public StageRouteProgressResult CompleteCurrentNode(string nodeUid)
     {
         if (nodeUid != currentNodeUid || !nodeByUid.TryGetValue(nodeUid, out StageNodeRuntimeData node))
-            return;
+            return StageRouteProgressResult.None();
 
         node.MarkCompleted();
         isRunCompleted = node.NodeType == StageNodeType.Boss || node.ChildNodeIds.Count == 0;
+        if (isRunCompleted)
+            return StageRouteProgressResult.RunCompleted(node);
+
+        return StageRouteProgressResult.AwaitingRouteInput(node);
     }
 
+    /// <summary>
+    /// 분기형 경로 저장 데이터를 생성합니다.
+    /// </summary>
     public StageRouteSaveData CaptureSaveData()
     {
         return new StageRouteSaveData
@@ -90,6 +135,9 @@ public class DagStageRouteProvider : IStageRouteProvider
         };
     }
 
+    /// <summary>
+    /// 저장된 분기형 경로 상태를 복구합니다.
+    /// </summary>
     public void Restore(StageRunContext context, StageRouteSaveData saveData)
     {
         this.context = context ?? throw new ArgumentNullException(nameof(context));
@@ -108,6 +156,9 @@ public class DagStageRouteProvider : IStageRouteProvider
         isRunCompleted = current != null && current.IsCompleted && (current.NodeType == StageNodeType.Boss || current.ChildNodeIds.Count == 0);
     }
 
+    /// <summary>
+    /// 설정된 깊이와 난수 시드에 따라 전체 경로 노드를 생성합니다.
+    /// </summary>
     private void GenerateRoute()
     {
         StageRunConfiguration config = context.Config;
@@ -148,6 +199,9 @@ public class DagStageRouteProvider : IStageRouteProvider
         currentNodeUid = start.NodeUid;
     }
 
+    /// <summary>
+    /// 경로 노드를 만들고 내부 목록과 색인에 등록합니다.
+    /// </summary>
     private StageNodeRuntimeData AddNode(string uid, int stageNumber, int depth, int lane, StageNodeDefinition definition)
     {
         StageNodeRuntimeData node = new StageNodeRuntimeData(uid, stageNumber, depth, lane, definition);
@@ -156,6 +210,9 @@ public class DagStageRouteProvider : IStageRouteProvider
         return node;
     }
 
+    /// <summary>
+    /// 인접한 두 깊이의 노드를 진행 가능한 간선으로 연결합니다.
+    /// </summary>
     private static void ConnectLayers(
         IReadOnlyList<StageNodeRuntimeData> previous,
         IReadOnlyList<StageNodeRuntimeData> next,
@@ -173,12 +230,18 @@ public class DagStageRouteProvider : IStageRouteProvider
         }
     }
 
+    /// <summary>
+    /// 부모 노드와 자식 노드의 연결 정보를 서로 등록합니다.
+    /// </summary>
     private static void Connect(StageNodeRuntimeData parent, StageNodeRuntimeData child)
     {
         parent.AddChild(child.NodeUid);
         child.AddParent(parent.NodeUid);
     }
 
+    /// <summary>
+    /// 시작 노드 정의를 설정 또는 해석기에서 가져옵니다.
+    /// </summary>
     private StageNodeDefinition ResolveStart()
     {
         if (context.Config != null && context.Config.startNode != null)
@@ -187,6 +250,9 @@ public class DagStageRouteProvider : IStageRouteProvider
         return context.DefinitionResolver.ResolveStartNodeDefinition();
     }
 
+    /// <summary>
+    /// 중간 노드 정의를 설정 또는 해석기에서 가져옵니다.
+    /// </summary>
     private StageNodeDefinition ResolveMiddle(int stageNumber)
     {
         if (context.Config != null && context.Config.middleNodeTable != null)
@@ -199,6 +265,9 @@ public class DagStageRouteProvider : IStageRouteProvider
         return context.DefinitionResolver.ResolveMiddleNodeDefinition(stageNumber);
     }
 
+    /// <summary>
+    /// 보스 노드 정의를 설정 또는 해석기에서 가져옵니다.
+    /// </summary>
     private StageNodeDefinition ResolveBoss()
     {
         if (context.Config != null && context.Config.finalBossNode != null)

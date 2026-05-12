@@ -6,13 +6,17 @@ public class BattleStageNodeDefinition : StageNodeDefinition
     [Header("Battle")]
     [SerializeField] private UnitData enemyData;
 
-    public override UnitData ResolveEnemyData(StageManager stageManager)
+    public override UnitData ResolveEnemyData(IStageExecutionContext executionContext)
     {
         if (enemyData != null)
             return enemyData;
 
+        IStageBattleEnemyProvider enemyProvider = executionContext.GetService<IStageBattleEnemyProvider>();
+        if (enemyProvider == null)
+            return null;
+
         return NodeType == StageNodeType.Boss
-            ? stageManager.DefaultBossEnemyData
-            : stageManager.DefaultBattleEnemyData;
+            ? enemyProvider.DefaultBossEnemyData
+            : enemyProvider.DefaultBattleEnemyData;
     }
 }

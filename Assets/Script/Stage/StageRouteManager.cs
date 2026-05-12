@@ -8,15 +8,6 @@ public class StageRouteManager : Singleton<StageRouteManager>
     public const int StartStageNumber = 1;
     public const int FinalBossStageNumber = 9;
 
-    /// <summary>
-    /// 현재 설정된 StageRunConfiguration의 최종 스테이지 번호를 반환합니다.
-    /// 미설정 시 기본값(FinalBossStageNumber)을 사용합니다.
-    /// </summary>
-    private int EffectiveFinalStageNumber =>
-        stageRunConfiguration != null && stageRunConfiguration.finalStageNumber >= 2
-            ? stageRunConfiguration.finalStageNumber
-            : FinalBossStageNumber;
-
     [Header("Route Progress")]
     [Min(StartStageNumber)] public int currentStage = StartStageNumber;
 
@@ -119,14 +110,9 @@ public class StageRouteManager : Singleton<StageRouteManager>
         OnRouteChanged?.Invoke();
     }
 
-    private StageNodeRuntimeData CreateNodeData(int stageNumber, StageNodeDefinition definition)
-    {
-        return new StageNodeRuntimeData(stageNumber, definition);
-    }
-
     private void EnterCurrentStageNode()
     {
-        StageNodeRuntimeData nodeData = routeProvider != null ? routeProvider.GetCurrentNode() : FindNode(currentStage);
+        StageNodeRuntimeData nodeData = routeProvider != null ? routeProvider.GetCurrentNode() : null;
         if (nodeData == null)
         {
             Debug.LogWarning($"[StageRouteManager] Stage node for stage {currentStage} was not found.");
@@ -160,97 +146,75 @@ public class StageRouteManager : Singleton<StageRouteManager>
         StartCoroutine(NextStageRoutine());
     }
 
-    public StageNodeRuntimeData CurrentNode => routeProvider != null ? routeProvider.GetCurrentNode() : FindNode(currentStage);
+    /// <summary>
+    /// 현재 경로 제공자가 알려주는 실행 대상 노드입니다.
+    /// </summary>
+    public StageNodeRuntimeData CurrentNode => routeProvider != null ? routeProvider.GetCurrentNode() : null;
+
+    /// <summary>
+    /// 현재 경로 제공자가 런 완료 상태인지 알려줍니다.
+    /// </summary>
     public bool IsRunCompleted => routeProvider != null && routeProvider.IsRunCompleted;
 
-    public IReadOnlyList<StageNodeRuntimeData> GetSelectableNextNodes()
+    /// <summary>
+    /// 현재 경로 제공자가 구현한 확장 기능을 요청합니다.
+    /// </summary>
+    public T GetRouteFeature<T>() where T : class
     {
-        return routeProvider != null ? routeProvider.GetSelectableNextNodes() : System.Array.Empty<StageNodeRuntimeData>();
+        return routeProvider as T;
     }
 
-    public void SelectNode(string nodeUid)
+    /// <summary>
+    /// 경로 제공자가 계산한 진행 결과를 메인 진행 흐름에 반영합니다.
+    /// </summary>
+    public void ApplyRouteProgress(StageRouteProgressResult progressResult)
     {
-        if (routeProvider == null || !routeProvider.CanSelectNode(nodeUid))
-            return;
+        SyncGeneratedNodesFromProvider();
 
-        routeProvider.SelectNode(nodeUid);
-        EnterCurrentStageNode();
+        if (progressResult.CompletedNode != null)
+            OnNodeCompleted?.Invoke(progressResult.CompletedNode);
+
+        switch (progressResult.State)
+        {
+            case StageRouteProgressState.EnterCurrentNode:
+                OnRouteChanged?.Invoke();
+                EnterCurrentStageNode();
+                break;
+            case StageRouteProgressState.AwaitingRouteInput:
+                OnRouteChanged?.Invoke();
+                break;
+            case StageRouteProgressState.RunCompleted:
+                Debug.Log("[StageRouteManager] All stages cleared. Route End!");
+                OnRunCleared?.Invoke();
+                break;
+            case StageRouteProgressState.None:
+            default:
+                OnRouteChanged?.Invoke();
+                break;
+        }
     }
 
+    /// <summary>
+    /// 현재 노드 완료 사실을 경로 제공자에 전달하고 계산된 진행 결과를 적용합니다.
+    /// </summary>
     public void NotifyNodeCompleted(string nodeUid)
     {
         if (routeProvider == null)
-        {
-            MoveToNextNode();
             return;
-        }
 
-        StageNodeRuntimeData previousNode = routeProvider.GetCurrentNode();
-        string previousUid = previousNode != null ? previousNode.NodeUid : string.Empty;
-
-        routeProvider.NotifyNodeCompleted(nodeUid);
-        SyncGeneratedNodesFromProvider();
-
-        StageNodeRuntimeData completedNode = FindNode(nodeUid);
-        if (completedNode != null)
-            OnNodeCompleted?.Invoke(completedNode);
-
-        if (routeProvider.IsRunCompleted)
-        {
-            Debug.Log("[StageRouteManager] All stages cleared. Route End!");
-            OnRunCleared?.Invoke();
-            return;
-        }
-
-        OnRouteChanged?.Invoke();
-
-        StageNodeRuntimeData nextNode = routeProvider.GetCurrentNode();
-        if (nextNode != null && nextNode.NodeUid != previousUid && !nextNode.IsCompleted)
-            EnterCurrentStageNode();
+        ApplyRouteProgress(routeProvider.CompleteCurrentNode(nodeUid));
     }
 
+    /// <summary>
+    /// 짧은 지연 뒤 현재 노드 완료 처리를 요청합니다.
+    /// </summary>
     private IEnumerator NextStageRoutine()
     {
         yield return new WaitForSeconds(1.0f);
 
-        if (routeProvider != null)
-        {
-            StageNodeRuntimeData currentNode = routeProvider.GetCurrentNode();
-            if (currentNode != null)
-                NotifyNodeCompleted(currentNode.NodeUid);
-            yield break;
-        }
-
-        int nextStage = currentStage + 1;
-        if (nextStage > EffectiveFinalStageNumber)
-        {
-            Debug.Log("[StageRouteManager] All stages cleared. Route End!");
-            OnRunCleared?.Invoke();
-            yield break;
-        }
-
-        currentStage = nextStage;
-        EnterCurrentStageNode();
-    }
-
-    public StageNodeRuntimeData FindNode(int stageNumber)
-    {
-        for (int i = 0; i < generatedStageNodes.Count; i++)
-        {
-            if (generatedStageNodes[i] != null && generatedStageNodes[i].StageNumber == stageNumber)
-                return generatedStageNodes[i];
-        }
-        return null;
-    }
-
-    public StageNodeRuntimeData FindNode(string nodeUid)
-    {
-        for (int i = 0; i < generatedStageNodes.Count; i++)
-        {
-            if (generatedStageNodes[i] != null && generatedStageNodes[i].NodeUid == nodeUid)
-                return generatedStageNodes[i];
-        }
-        return null;
+        StageNodeRuntimeData currentNode = routeProvider != null ? routeProvider.GetCurrentNode() : null;
+        if (currentNode != null)
+            NotifyNodeCompleted(currentNode.NodeUid);
     }
 
     private void SyncGeneratedNodesFromProvider()

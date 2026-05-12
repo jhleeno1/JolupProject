@@ -3,31 +3,42 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-public class StageShopFlowManager
+public class StageShopFlowManager : IStageShopExecutor
 {
-    private readonly StageManager stageManager;
+    private readonly IStageExecutionContext executionContext;
     private readonly Func<RewardUIManager> resolveRewardUIManager;
     private readonly Func<RewardData, RewardApplicationResult> canApplyReward;
     private readonly Func<RewardData, RewardApplicationResult> applyReward;
     private readonly Action<string> updateDebugText;
+    private readonly ShopPoolData fallbackShopPool;
 
     public StageShopFlowManager(
-        StageManager stageManager,
+        IStageExecutionContext executionContext,
         Func<RewardUIManager> resolveRewardUIManager,
         Func<RewardData, RewardApplicationResult> canApplyReward,
         Func<RewardData, RewardApplicationResult> applyReward,
-        Action<string> updateDebugText)
+        Action<string> updateDebugText,
+        ShopPoolData fallbackShopPool)
     {
-        this.stageManager = stageManager;
+        this.executionContext = executionContext;
         this.resolveRewardUIManager = resolveRewardUIManager;
         this.canApplyReward = canApplyReward;
         this.applyReward = applyReward;
         this.updateDebugText = updateDebugText;
+        this.fallbackShopPool = fallbackShopPool;
+    }
+
+    public ShopPoolData ResolveShopPool(int stage)
+    {
+        if (fallbackShopPool == null)
+            Debug.LogWarning($"[StageManager] No ShopPoolData is assigned for stage {stage}.");
+
+        return fallbackShopPool;
     }
 
     public IEnumerator ExecuteShopNode(StageNodeDefinition nodeDefinition, StageNodeRuntimeData nodeData)
     {
-        ShopPoolData shopPool = nodeDefinition.ResolveShopPool(stageManager, nodeData.StageNumber);
+        ShopPoolData shopPool = nodeDefinition.ResolveShopPool(executionContext, nodeData.StageNumber);
         ShopNodeState shopState = GetOrInitializeShopState(nodeDefinition, nodeData, shopPool);
         List<ShopOfferData> shopOptions = BuildShopOptionsFromState(shopState, shopPool);
         RewardUIManager popupManager = resolveRewardUIManager();
@@ -84,7 +95,7 @@ public class StageShopFlowManager
         }
 
         yield return new WaitForSeconds(0.75f);
-        stageManager.CompleteCurrentNode();
+        executionContext.CompleteCurrentNode();
     }
 
     public ShopNodeState GetOrInitializeShopState(StageNodeDefinition nodeDefinition, StageNodeRuntimeData nodeData, ShopPoolData shopPool)
@@ -149,7 +160,7 @@ public class StageShopFlowManager
 
     private List<ShopOfferData> GenerateRandomShopOptions(StageNodeDefinition nodeDefinition, int stage)
     {
-        ShopPoolData shopPool = nodeDefinition.ResolveShopPool(stageManager, stage);
+        ShopPoolData shopPool = nodeDefinition.ResolveShopPool(executionContext, stage);
         List<ShopOfferData> selectedOptions = new List<ShopOfferData>();
 
         if (shopPool == null)
