@@ -13,4 +13,7 @@ MonoBehaviour:
   m_Name: Chapter1LinearRoute
   m_EditorClassIdentifier: Assembly-CSharp::LinearStageRouteConfiguration
   nodes:
-  - {fileID: 11400000, guid: 093a60a793b57914ba89063b3f9db8ed, type: 2}
+  - {fileID: 11400000, guid: a1000000000000000000000000000021, type: 2}
+  - {fileID: 11400000, guid: a1000000000000000000000000000022, type: 2}
+  - {fileID: 11400000, guid: a1000000000000000000000000000023, type: 2}
+  - {fileID: 11400000, guid: a1000000000000000000000000000024, type: 2}
