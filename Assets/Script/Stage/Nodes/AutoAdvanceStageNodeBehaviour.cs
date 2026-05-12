@@ -1,7 +1,6 @@
 using System.Collections;
 using UnityEngine;
 
-[CreateAssetMenu(fileName = "AutoAdvanceStageNodeBehaviour", menuName = "ScriptableData/Stage/Behaviours/Auto Advance")]
 public class AutoAdvanceStageNodeBehaviour : StageNodeBehaviour
 {
     /// <summary>

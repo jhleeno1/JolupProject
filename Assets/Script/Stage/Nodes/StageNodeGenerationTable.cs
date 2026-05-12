@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-[CreateAssetMenu(fileName = "StageNodeGenerationTable", menuName = "ScriptableData/Stage/Stage Node Generation Table")]
 public class StageNodeGenerationTable : ScriptableObject
 {
     [SerializeField] private List<WeightedStageNodeEntry> entries = new List<WeightedStageNodeEntry>();

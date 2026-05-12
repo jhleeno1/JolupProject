@@ -2,17 +2,17 @@ using System;
 using System.Collections.Generic;
 
 /// <summary>
-/// 순차 진행형 스테이지 경로를 생성하고 현재 노드 완료에 따라 다음 노드를 준비합니다.
+/// 순서형 노드 목록을 따라 진행되는 스테이지 경로를 제공합니다.
 /// </summary>
 public class LinearStageRouteProvider : IStageRouteProvider
 {
     /// <summary>
-    /// 순차 경로에 포함된 런타임 노드 목록입니다.
+    /// 라우트에 포함된 런타임 노드 목록입니다.
     /// </summary>
     private readonly List<StageNodeRuntimeData> nodes = new List<StageNodeRuntimeData>();
 
     /// <summary>
-    /// 경로 생성에 필요한 설정과 노드 정의 해석기입니다.
+    /// 라우트 생성과 저장에 사용할 실행 문맥입니다.
     /// </summary>
     private StageRunContext context;
 
@@ -22,44 +22,32 @@ public class LinearStageRouteProvider : IStageRouteProvider
     private int currentIndex;
 
     /// <summary>
-    /// 런 완료 여부를 저장합니다.
+    /// 라우트 완료 여부입니다.
     /// </summary>
     private bool isRunCompleted;
 
     /// <summary>
-    /// 현재 런의 모든 순차 노드가 완료되었는지 알려줍니다.
+    /// 라우트 완료 여부를 반환합니다.
     /// </summary>
     public bool IsRunCompleted => isRunCompleted;
 
     /// <summary>
-    /// 설정에 맞춰 순차 노드 목록을 생성하고 첫 노드를 현재 노드로 설정합니다.
+    /// 순서형 설정에 지정된 노드 목록으로 라우트를 생성합니다.
     /// </summary>
-    public void Initialize(StageRunContext context)
+    public virtual void Initialize(StageRunContext context)
     {
         this.context = context ?? throw new ArgumentNullException(nameof(context));
         nodes.Clear();
         currentIndex = 0;
         isRunCompleted = false;
 
-        StageRunConfiguration config = context.Config;
-        int finalStageNumber = config != null && config.finalStageNumber >= 2
-            ? config.finalStageNumber
-            : StageRouteManager.FinalBossStageNumber;
+        OrderedStageRouteConfiguration routeConfig = context.RouteConfiguration as OrderedStageRouteConfiguration;
+        if (routeConfig == null)
+            return;
 
-        if (config != null && config.fixedNodes != null && config.fixedNodes.Count > 0)
-        {
-            for (int i = 0; i < config.fixedNodes.Count; i++)
-                nodes.Add(CreateNode(i + 1, i, config.fixedNodes[i]));
-        }
-        else
-        {
-            nodes.Add(CreateNode(StageRouteManager.StartStageNumber, 0, ResolveStart()));
-
-            for (int stageNumber = StageRouteManager.StartStageNumber + 1; stageNumber < finalStageNumber; stageNumber++)
-                nodes.Add(CreateNode(stageNumber, stageNumber - 1, ResolveMiddle(stageNumber)));
-
-            nodes.Add(CreateNode(finalStageNumber, finalStageNumber - 1, ResolveBoss()));
-        }
+        IReadOnlyList<StageNodeDefinition> definitions = routeConfig.Nodes;
+        for (int i = 0; i < definitions.Count; i++)
+            nodes.Add(CreateNode(i + StageRouteManager.StartStageNumber, i, definitions[i]));
 
         LinkLinearNodes();
     }
@@ -76,7 +64,7 @@ public class LinearStageRouteProvider : IStageRouteProvider
     }
 
     /// <summary>
-    /// 생성된 순차 노드 목록을 반환합니다.
+    /// 생성된 모든 노드를 반환합니다.
     /// </summary>
     public IReadOnlyList<StageNodeRuntimeData> GetAllNodes()
     {
@@ -84,7 +72,7 @@ public class LinearStageRouteProvider : IStageRouteProvider
     }
 
     /// <summary>
-    /// 현재 노드를 완료 처리하고 다음 순차 노드 또는 런 완료 상태를 반환합니다.
+    /// 현재 노드를 완료 처리하고 다음 노드 또는 런 완료 상태를 반환합니다.
     /// </summary>
     public StageRouteProgressResult CompleteCurrentNode(string nodeUid)
     {
@@ -105,14 +93,14 @@ public class LinearStageRouteProvider : IStageRouteProvider
     }
 
     /// <summary>
-    /// 순차 경로 저장 데이터를 생성합니다.
+    /// 현재 순서형 라우트 상태를 저장 데이터로 생성합니다.
     /// </summary>
-    public StageRouteSaveData CaptureSaveData()
+    public virtual StageRouteSaveData CaptureSaveData()
     {
         StageNodeRuntimeData current = GetCurrentNode();
         return new StageRouteSaveData
         {
-            routeMode = StageRouteMode.Linear,
+            routeMode = ResolveRouteMode(),
             seed = context != null ? context.Seed : 0,
             currentNodeUid = current != null ? current.NodeUid : string.Empty,
             generatedNodes = new List<StageNodeRuntimeData>(nodes)
@@ -120,14 +108,17 @@ public class LinearStageRouteProvider : IStageRouteProvider
     }
 
     /// <summary>
-    /// 저장된 순차 경로 상태를 복구합니다.
+    /// 저장된 순서형 라우트 상태를 복구합니다.
     /// </summary>
-    public void Restore(StageRunContext context, StageRouteSaveData saveData)
+    public virtual void Restore(StageRunContext context, StageRouteSaveData saveData)
     {
         this.context = context ?? throw new ArgumentNullException(nameof(context));
         nodes.Clear();
         if (saveData != null && saveData.generatedNodes != null)
+        {
             nodes.AddRange(saveData.generatedNodes);
+            RebindDefinitions();
+        }
 
         currentIndex = 0;
         if (saveData != null)
@@ -146,15 +137,15 @@ public class LinearStageRouteProvider : IStageRouteProvider
     }
 
     /// <summary>
-    /// 스테이지 번호와 노드 정의로 순차 경로 노드를 생성합니다.
+    /// 스테이지 번호와 노드 정의로 순서형 런타임 노드를 생성합니다.
     /// </summary>
-    private StageNodeRuntimeData CreateNode(int stageNumber, int depth, StageNodeDefinition definition)
+    private static StageNodeRuntimeData CreateNode(int stageNumber, int depth, StageNodeDefinition definition)
     {
         return new StageNodeRuntimeData($"stage_{stageNumber}", stageNumber, depth, 0, definition);
     }
 
     /// <summary>
-    /// 생성된 순차 노드들을 진행 순서대로 연결합니다.
+    /// 생성된 순서형 노드들을 진행 순서에 따라 연결합니다.
     /// </summary>
     private void LinkLinearNodes()
     {
@@ -166,39 +157,29 @@ public class LinearStageRouteProvider : IStageRouteProvider
     }
 
     /// <summary>
-    /// 시작 노드 정의를 설정 또는 해석기에서 가져옵니다.
+    /// 복구된 노드에 현재 라우트 설정의 노드 정의를 다시 연결합니다.
     /// </summary>
-    private StageNodeDefinition ResolveStart()
+    private void RebindDefinitions()
     {
-        if (context.Config != null && context.Config.startNode != null)
-            return context.Config.startNode;
+        OrderedStageRouteConfiguration routeConfig = context.RouteConfiguration as OrderedStageRouteConfiguration;
+        if (routeConfig == null)
+            return;
 
-        return context.DefinitionResolver.ResolveStartNodeDefinition();
-    }
-
-    /// <summary>
-    /// 중간 노드 정의를 설정 또는 해석기에서 가져옵니다.
-    /// </summary>
-    private StageNodeDefinition ResolveMiddle(int stageNumber)
-    {
-        if (context.Config != null && context.Config.middleNodeTable != null)
+        foreach (StageNodeRuntimeData node in nodes)
         {
-            StageNodeDefinition configured = context.Config.middleNodeTable.GetRandomNodeForStage(stageNumber);
-            if (configured != null)
-                return configured;
+            StageNodeDefinition definition = routeConfig.FindNodeDefinition(node.NodeId);
+            if (definition != null)
+                node.BindDefinition(definition);
         }
-
-        return context.DefinitionResolver.ResolveMiddleNodeDefinition(stageNumber);
     }
 
     /// <summary>
-    /// 보스 노드 정의를 설정 또는 해석기에서 가져옵니다.
+    /// 현재 라우트 설정의 라우트 모드를 반환합니다.
     /// </summary>
-    private StageNodeDefinition ResolveBoss()
+    private StageRouteMode ResolveRouteMode()
     {
-        if (context.Config != null && context.Config.finalBossNode != null)
-            return context.Config.finalBossNode;
-
-        return context.DefinitionResolver.ResolveBossNodeDefinition();
+        return context != null && context.RouteConfiguration != null
+            ? context.RouteConfiguration.RouteMode
+            : StageRouteMode.Linear;
     }
 }

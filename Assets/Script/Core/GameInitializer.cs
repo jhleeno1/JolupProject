@@ -72,7 +72,7 @@ public class GameInitializer : MonoBehaviour
                 // 2. 스테이지/루트 상태 복구 (맵 생성 및 첫 노드 진입 트리거)
                 if (StageRouteManager.Instance != null)
                 {
-                    StageRouteManager.Instance.InitializeFromLoad(save.StageProgressData.StageData.currentStageNumber, save.StageProgressData.StageData.generatedSeed);
+                    StageRouteManager.Instance.RestoreRouteFromSaveData(save.StageProgressData.StageData.routeData);
                 }
                 // 3. 스토리 상태 복구
                 if (Global.Story.StoryManager.Instance != null)
@@ -120,4 +120,5 @@ public class GameInitializer : MonoBehaviour
             }
         }
     }
+
 }

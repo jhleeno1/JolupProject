@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// 분기형 유향 비순환 스테이지 경로를 생성하고 선택 입력으로 현재 노드를 갱신합니다.
+/// 분기형 스테이지 경로를 생성하고 선택 입력으로 현재 노드를 갱신합니다.
 /// </summary>
 public class DagStageRouteProvider : IStageRouteProvider, IStageRouteChoiceProvider
 {
@@ -18,7 +18,7 @@ public class DagStageRouteProvider : IStageRouteProvider, IStageRouteChoiceProvi
     private readonly Dictionary<string, StageNodeRuntimeData> nodeByUid = new Dictionary<string, StageNodeRuntimeData>();
 
     /// <summary>
-    /// 경로 생성에 필요한 설정과 노드 정의 해석기입니다.
+    /// 라우트 생성과 저장에 사용할 실행 문맥입니다.
     /// </summary>
     private StageRunContext context;
 
@@ -28,17 +28,17 @@ public class DagStageRouteProvider : IStageRouteProvider, IStageRouteChoiceProvi
     private string currentNodeUid;
 
     /// <summary>
-    /// 런 완료 여부를 저장합니다.
+    /// 라우트 완료 여부입니다.
     /// </summary>
     private bool isRunCompleted;
 
     /// <summary>
-    /// 현재 런의 모든 진행이 완료되었는지 알려줍니다.
+    /// 라우트 완료 여부를 반환합니다.
     /// </summary>
     public bool IsRunCompleted => isRunCompleted;
 
     /// <summary>
-    /// 설정과 시드에 따라 분기형 경로를 생성합니다.
+    /// 분기형 설정과 시드에 따라 전체 경로를 생성합니다.
     /// </summary>
     public void Initialize(StageRunContext context)
     {
@@ -88,7 +88,7 @@ public class DagStageRouteProvider : IStageRouteProvider, IStageRouteChoiceProvi
     }
 
     /// <summary>
-    /// 선택지 입력을 현재 노드에 반영하고 새 노드 진입 결과를 반환합니다.
+    /// 선택지 입력을 현재 노드에 반영하고 다음 노드 진입 결과를 반환합니다.
     /// </summary>
     public StageRouteProgressResult ChooseRoute(string choiceId)
     {
@@ -114,7 +114,7 @@ public class DagStageRouteProvider : IStageRouteProvider, IStageRouteChoiceProvi
             return StageRouteProgressResult.None();
 
         node.MarkCompleted();
-        isRunCompleted = node.NodeType == StageNodeType.Boss || node.ChildNodeIds.Count == 0;
+        isRunCompleted = node.ChildNodeIds.Count == 0;
         if (isRunCompleted)
             return StageRouteProgressResult.RunCompleted(node);
 
@@ -147,29 +147,33 @@ public class DagStageRouteProvider : IStageRouteProvider, IStageRouteChoiceProvi
         if (saveData != null && saveData.generatedNodes != null)
         {
             nodes.AddRange(saveData.generatedNodes);
+            RebindDefinitions();
             for (int i = 0; i < nodes.Count; i++)
                 nodeByUid[nodes[i].NodeUid] = nodes[i];
             currentNodeUid = saveData.currentNodeUid;
         }
 
         StageNodeRuntimeData current = GetCurrentNode();
-        isRunCompleted = current != null && current.IsCompleted && (current.NodeType == StageNodeType.Boss || current.ChildNodeIds.Count == 0);
+        isRunCompleted = current != null && current.IsCompleted && current.ChildNodeIds.Count == 0;
     }
 
     /// <summary>
-    /// 설정된 깊이와 난수 시드에 따라 전체 경로 노드를 생성합니다.
+    /// 설정의 깊이와 시드에 따라 전체 경로 노드를 생성합니다.
     /// </summary>
     private void GenerateRoute()
     {
-        StageRunConfiguration config = context.Config;
-        int finalDepth = Mathf.Max(2, config != null ? config.finalDepth : 4);
-        Vector2Int range = config != null ? config.nodesPerDepthRange : new Vector2Int(2, 3);
+        DagStageRouteConfiguration routeConfig = context.RouteConfiguration as DagStageRouteConfiguration;
+        if (routeConfig == null || routeConfig.StartNode == null || routeConfig.FinalNode == null)
+            return;
+
+        int finalDepth = Mathf.Max(2, routeConfig.FinalDepth);
+        Vector2Int range = routeConfig.NodesPerDepthRange;
         int minNodes = Mathf.Max(1, Mathf.Min(range.x, range.y));
         int maxNodes = Mathf.Max(minNodes, Mathf.Max(range.x, range.y));
-        int maxOutgoing = Mathf.Max(1, config != null ? config.maxOutgoingBranches : 2);
+        int maxOutgoing = Mathf.Max(1, routeConfig.MaxOutgoingBranches);
         System.Random random = new System.Random(context.Seed);
 
-        StageNodeRuntimeData start = AddNode("start", StageRouteManager.StartStageNumber, 0, 0, ResolveStart());
+        StageNodeRuntimeData start = AddNode("start", StageRouteManager.StartStageNumber, 0, 0, routeConfig.StartNode);
 
         List<List<StageNodeRuntimeData>> depthNodes = new List<List<StageNodeRuntimeData>>
         {
@@ -183,15 +187,18 @@ public class DagStageRouteProvider : IStageRouteProvider, IStageRouteChoiceProvi
             List<StageNodeRuntimeData> layer = new List<StageNodeRuntimeData>();
             for (int lane = 0; lane < count; lane++)
             {
-                StageNodeDefinition definition = ResolveMiddle(stageNumber);
-                layer.Add(AddNode($"d{depth}_l{lane}_{stageNumber}", stageNumber, depth, lane, definition));
+                StageNodeDefinition definition = routeConfig.GetRandomMiddleNode(stageNumber);
+                if (definition != null)
+                    layer.Add(AddNode($"d{depth}_l{lane}_{stageNumber}", stageNumber, depth, lane, definition));
                 stageNumber++;
             }
-            depthNodes.Add(layer);
+
+            if (layer.Count > 0)
+                depthNodes.Add(layer);
         }
 
-        StageNodeRuntimeData boss = AddNode("boss", stageNumber, finalDepth, 0, ResolveBoss());
-        depthNodes.Add(new List<StageNodeRuntimeData> { boss });
+        StageNodeRuntimeData final = AddNode("final", stageNumber, finalDepth, 0, routeConfig.FinalNode);
+        depthNodes.Add(new List<StageNodeRuntimeData> { final });
 
         for (int depth = 0; depth < depthNodes.Count - 1; depth++)
             ConnectLayers(depthNodes[depth], depthNodes[depth + 1], maxOutgoing, random);
@@ -211,7 +218,7 @@ public class DagStageRouteProvider : IStageRouteProvider, IStageRouteChoiceProvi
     }
 
     /// <summary>
-    /// 인접한 두 깊이의 노드를 진행 가능한 간선으로 연결합니다.
+    /// 인접한 깊이의 노드를 진행 가능한 간선으로 연결합니다.
     /// </summary>
     private static void ConnectLayers(
         IReadOnlyList<StageNodeRuntimeData> previous,
@@ -240,39 +247,19 @@ public class DagStageRouteProvider : IStageRouteProvider, IStageRouteChoiceProvi
     }
 
     /// <summary>
-    /// 시작 노드 정의를 설정 또는 해석기에서 가져옵니다.
+    /// 복구된 노드에 현재 라우트 설정의 노드 정의를 다시 연결합니다.
     /// </summary>
-    private StageNodeDefinition ResolveStart()
+    private void RebindDefinitions()
     {
-        if (context.Config != null && context.Config.startNode != null)
-            return context.Config.startNode;
+        DagStageRouteConfiguration routeConfig = context.RouteConfiguration as DagStageRouteConfiguration;
+        if (routeConfig == null)
+            return;
 
-        return context.DefinitionResolver.ResolveStartNodeDefinition();
-    }
-
-    /// <summary>
-    /// 중간 노드 정의를 설정 또는 해석기에서 가져옵니다.
-    /// </summary>
-    private StageNodeDefinition ResolveMiddle(int stageNumber)
-    {
-        if (context.Config != null && context.Config.middleNodeTable != null)
+        foreach (StageNodeRuntimeData node in nodes)
         {
-            StageNodeDefinition configured = context.Config.middleNodeTable.GetRandomNodeForStage(stageNumber);
-            if (configured != null)
-                return configured;
+            StageNodeDefinition definition = routeConfig.FindNodeDefinition(node.NodeId);
+            if (definition != null)
+                node.BindDefinition(definition);
         }
-
-        return context.DefinitionResolver.ResolveMiddleNodeDefinition(stageNumber);
-    }
-
-    /// <summary>
-    /// 보스 노드 정의를 설정 또는 해석기에서 가져옵니다.
-    /// </summary>
-    private StageNodeDefinition ResolveBoss()
-    {
-        if (context.Config != null && context.Config.finalBossNode != null)
-            return context.Config.finalBossNode;
-
-        return context.DefinitionResolver.ResolveBossNodeDefinition();
     }
 }

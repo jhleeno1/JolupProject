@@ -4,8 +4,12 @@ public static class StageRouteProviderFactory
 {
     public static IStageRouteProvider Create(StageRunConfiguration config)
     {
-        StageRouteMode routeMode = config != null ? config.routeMode : StageRouteMode.Linear;
+        StageRouteMode routeMode = config != null ? config.RouteMode : StageRouteMode.Linear;
+        return Create(routeMode);
+    }
 
+    public static IStageRouteProvider Create(StageRouteMode routeMode)
+    {
         switch (routeMode)
         {
             case StageRouteMode.Linear:
@@ -19,7 +23,7 @@ public static class StageRouteProviderFactory
             case StageRouteMode.PracticeBattle:
                 return new PracticeBattleRouteProvider();
             default:
-                throw new ArgumentOutOfRangeException(nameof(config.routeMode), routeMode, null);
+                throw new ArgumentOutOfRangeException(nameof(routeMode), routeMode, null);
         }
     }
 }

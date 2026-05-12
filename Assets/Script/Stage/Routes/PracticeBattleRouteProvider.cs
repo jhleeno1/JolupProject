@@ -2,17 +2,17 @@ using System;
 using System.Collections.Generic;
 
 /// <summary>
-/// 단일 연습 전투 노드를 제공하는 경로 구현입니다.
+/// 연습 전투에 사용할 단일 스테이지 경로를 제공합니다.
 /// </summary>
 public class PracticeBattleRouteProvider : IStageRouteProvider
 {
     /// <summary>
-    /// 연습 전투 경로에 포함된 노드 목록입니다.
+    /// 연습 전투 런을 구성하는 하나의 런타임 노드 목록입니다.
     /// </summary>
     private readonly List<StageNodeRuntimeData> nodes = new List<StageNodeRuntimeData>();
 
     /// <summary>
-    /// 경로 생성에 필요한 설정과 노드 정의 해석기입니다.
+    /// 라우트 생성과 저장에 사용할 실행 문맥입니다.
     /// </summary>
     private StageRunContext context;
 
@@ -22,7 +22,7 @@ public class PracticeBattleRouteProvider : IStageRouteProvider
     private bool isRunCompleted;
 
     /// <summary>
-    /// 연습 전투 런 완료 여부를 알려줍니다.
+    /// 연습 전투 완료 여부를 반환합니다.
     /// </summary>
     public bool IsRunCompleted => isRunCompleted;
 
@@ -35,14 +35,9 @@ public class PracticeBattleRouteProvider : IStageRouteProvider
         nodes.Clear();
         isRunCompleted = false;
 
-        StageNodeDefinition definition = null;
-        if (context.Config != null && context.Config.fixedNodes != null && context.Config.fixedNodes.Count > 0)
-            definition = context.Config.fixedNodes[0];
-
-        if (definition == null)
-            definition = context.DefinitionResolver.ResolveMiddleNodeDefinition(StageRouteManager.StartStageNumber);
-
-        nodes.Add(new StageNodeRuntimeData("practice_battle", StageRouteManager.StartStageNumber, 0, 0, definition));
+        StageNodeDefinition definition = ResolveNodeDefinition();
+        if (definition != null)
+            nodes.Add(new StageNodeRuntimeData("practice_battle", StageRouteManager.StartStageNumber, 0, 0, definition));
     }
 
     /// <summary>
@@ -54,7 +49,7 @@ public class PracticeBattleRouteProvider : IStageRouteProvider
     }
 
     /// <summary>
-    /// 연습 전투 경로의 모든 노드를 반환합니다.
+    /// 연습 전투 런에 포함된 모든 노드를 반환합니다.
     /// </summary>
     public IReadOnlyList<StageNodeRuntimeData> GetAllNodes()
     {
@@ -76,7 +71,7 @@ public class PracticeBattleRouteProvider : IStageRouteProvider
     }
 
     /// <summary>
-    /// 연습 전투 경로 저장 데이터를 생성합니다.
+    /// 연습 전투 경로 저장용 데이터를 생성합니다.
     /// </summary>
     public StageRouteSaveData CaptureSaveData()
     {
@@ -91,16 +86,35 @@ public class PracticeBattleRouteProvider : IStageRouteProvider
     }
 
     /// <summary>
-    /// 저장된 연습 전투 경로 상태를 복구합니다.
+    /// 저장된 연습 전투 경로 상태를 현재 실행 문맥으로 복구합니다.
     /// </summary>
     public void Restore(StageRunContext context, StageRouteSaveData saveData)
     {
         this.context = context ?? throw new ArgumentNullException(nameof(context));
         nodes.Clear();
-        if (saveData != null && saveData.generatedNodes != null)
-            nodes.AddRange(saveData.generatedNodes);
+
+        if (saveData != null && saveData.generatedNodes != null && saveData.generatedNodes.Count > 0)
+        {
+            nodes.Add(saveData.generatedNodes[0]);
+            StageNodeDefinition definition = ResolveNodeDefinition();
+            if (definition != null)
+                nodes[0].BindDefinition(definition);
+        }
+        else
+        {
+            Initialize(context);
+        }
 
         StageNodeRuntimeData current = GetCurrentNode();
         isRunCompleted = current != null && current.IsCompleted;
+    }
+
+    /// <summary>
+    /// 연습 전투 설정에 지정된 노드 정의를 반환합니다.
+    /// </summary>
+    private StageNodeDefinition ResolveNodeDefinition()
+    {
+        SingleNodeStageRouteConfiguration routeConfig = context.RouteConfiguration as SingleNodeStageRouteConfiguration;
+        return routeConfig != null ? routeConfig.Node : null;
     }
 }

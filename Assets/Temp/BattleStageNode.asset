@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BattleStageNodeDefinition
   nodeId: stage_node
   displayName: "\uD29C\uD1A0\uB9AC\uC5BC\uB178\uB4DC01"
-  nodeType: 8
+  nodeType: 1
   behaviour: {fileID: 11400000, guid: 572833d6ff45d6b4ba6fb130d00e923c, type: 2}
-  completesOnBattleClear: 0
+  completesOnBattleClear: 1
   enemyData: {fileID: 11400000, guid: d4b5048be3f1c7544902df37a91ba953, type: 2}

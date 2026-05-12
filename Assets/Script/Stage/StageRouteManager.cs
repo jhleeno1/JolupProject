@@ -1,58 +1,104 @@
 using System.Collections;
 using System.Collections.Generic;
-using System.Reflection;
 using UnityEngine;
 
+/// <summary>
+/// 현재 런의 라우트 제공자를 초기화하고 노드 진입 흐름을 중계하는 매니저입니다.
+/// </summary>
 public class StageRouteManager : Singleton<StageRouteManager>
 {
+    /// <summary>
+    /// 런에서 첫 노드가 사용하는 기본 스테이지 번호입니다.
+    /// </summary>
     public const int StartStageNumber = 1;
-    public const int FinalBossStageNumber = 9;
 
+    /// <summary>
+    /// 현재 실행 중인 노드의 스테이지 번호입니다.
+    /// </summary>
     [Header("Route Progress")]
     [Min(StartStageNumber)] public int currentStage = StartStageNumber;
 
+    /// <summary>
+    /// 현재 런에 사용할 최상위 설정 에셋입니다.
+    /// </summary>
     [Header("Stage Run Config")]
     [SerializeField] private StageRunConfiguration stageRunConfiguration;
+
+    /// <summary>
+    /// 새 런 생성 시 무작위 시드를 사용할지 여부입니다.
+    /// </summary>
     [SerializeField] private bool useRandomSeed = true;
+
+    /// <summary>
+    /// 고정 시드 모드에서 사용할 시드 값입니다.
+    /// </summary>
     [SerializeField] private int fixedSeed = 12345;
 
+    /// <summary>
+    /// 현재 라우트 제공자가 생성한 런타임 노드 목록입니다.
+    /// </summary>
     private readonly List<StageNodeRuntimeData> generatedStageNodes = new List<StageNodeRuntimeData>();
+
+    /// <summary>
+    /// 현재 런 생성에 사용된 시드 값입니다.
+    /// </summary>
     private int generatedSeed;
+
+    /// <summary>
+    /// 현재 런의 라우트 진행 규칙을 제공하는 객체입니다.
+    /// </summary>
     private IStageRouteProvider routeProvider;
 
-    private AutoAdvanceStageNodeBehaviour runtimeAutoAdvanceBehaviour;
-    private BattleStageNodeBehaviour runtimeBattleBehaviour;
-    private ShopStageNodeBehaviour runtimeShopBehaviour;
-    private RewardSelectionStageNodeBehaviour runtimeRewardBehaviour;
-    
-    private SimpleStageNodeDefinition runtimeStartNodeDefinition;
-    private BattleStageNodeDefinition runtimeBattleNodeDefinition;
-    private BattleStageNodeDefinition runtimeEliteBattleNodeDefinition;
-    private ShopStageNodeDefinition runtimeShopNodeDefinition;
-    private RewardSelectionStageNodeDefinition runtimeUpgradeNodeDefinition;
-    private RewardSelectionStageNodeDefinition runtimeRewardNodeDefinition;
-    private SimpleStageNodeDefinition runtimeRestNodeDefinition;
-    private RewardSelectionStageNodeDefinition runtimeSpecialEventNodeDefinition;
-    private BattleStageNodeDefinition runtimeBossNodeDefinition;
-
+    /// <summary>
+    /// 현재 라우트 제공자가 생성한 런타임 노드 목록을 반환합니다.
+    /// </summary>
     public IReadOnlyList<StageNodeRuntimeData> GeneratedStageNodes => generatedStageNodes;
+
+    /// <summary>
+    /// 현재 런 생성에 사용된 시드 값을 반환합니다.
+    /// </summary>
     public int GeneratedSeed => generatedSeed;
+
+    /// <summary>
+    /// 현재 런에 연결된 최상위 설정 에셋을 반환합니다.
+    /// </summary>
     public StageRunConfiguration CurrentRunConfiguration => stageRunConfiguration;
 
+    /// <summary>
+    /// 라우트가 생성되었을 때 호출되는 이벤트입니다.
+    /// </summary>
     public event System.Action<IReadOnlyList<StageNodeRuntimeData>> OnStageRouteGenerated;
+
+    /// <summary>
+    /// 라우트 표시 상태가 변경되었을 때 호출되는 이벤트입니다.
+    /// </summary>
     public event System.Action OnRouteChanged;
+
+    /// <summary>
+    /// 현재 실행 대상 노드가 변경되었을 때 호출되는 이벤트입니다.
+    /// </summary>
     public event System.Action<StageNodeRuntimeData> OnCurrentNodeChanged;
+
+    /// <summary>
+    /// 노드 완료가 라우트에 반영되었을 때 호출되는 이벤트입니다.
+    /// </summary>
     public event System.Action<StageNodeRuntimeData> OnNodeCompleted;
+
+    /// <summary>
+    /// 현재 런이 완료되었을 때 호출되는 이벤트입니다.
+    /// </summary>
     public event System.Action OnRunCleared;
 
+    /// <summary>
+    /// 싱글톤 기반 초기화를 수행합니다.
+    /// </summary>
     protected override void Awake()
     {
         base.Awake();
     }
 
     /// <summary>
-    /// 로비에서 맵을 선택했을 때, 해당 맵의 구성을 주입합니다.
-    /// InitializeNewRun() 호출 전에 실행해야 합니다.
+    /// 로비에서 선택한 런 설정을 현재 라우트 매니저에 지정합니다.
     /// </summary>
     public void SetRunConfiguration(StageRunConfiguration config)
     {
@@ -60,6 +106,9 @@ public class StageRouteManager : Singleton<StageRouteManager>
         Debug.Log($"[StageRouteManager] Run configuration set to: {(config != null ? config.name : "null")}");
     }
 
+    /// <summary>
+    /// 새 런 상태를 초기화하고 첫 노드에 진입합니다.
+    /// </summary>
     public void InitializeNewRun()
     {
         Debug.Log("[StageRouteManager] 새 게임: 맵 뼈대를 처음부터 생성합니다.");
@@ -69,21 +118,46 @@ public class StageRouteManager : Singleton<StageRouteManager>
         EnterCurrentStageNode();
     }
 
-    public void InitializeFromLoad(int loadStageNumber, int seed)
+    /// <summary>
+    /// 현재 경로 제공자의 진행 상태를 저장 데이터로 캡처합니다.
+    /// </summary>
+    public StageRouteSaveData CaptureRouteSaveData()
     {
-        Debug.Log($"[StageRouteManager] 세이브 파일 로드: Stage {loadStageNumber} 루트 복구중...");
-        currentStage = loadStageNumber;
-        
-        fixedSeed = seed;
-        bool prevRandom = useRandomSeed;
-        useRandomSeed = false; 
+        return routeProvider != null ? routeProvider.CaptureSaveData() : new StageRouteSaveData();
+    }
 
-        BuildStageRun();
+    /// <summary>
+    /// 저장된 경로 상태를 현재 실행 문맥으로 복구하고 현재 노드에 진입합니다.
+    /// </summary>
+    public void RestoreRouteFromSaveData(StageRouteSaveData saveData)
+    {
+        if (saveData == null || saveData.generatedNodes == null || saveData.generatedNodes.Count == 0)
+        {
+            InitializeNewRun();
+            return;
+        }
 
-        useRandomSeed = prevRandom; 
+        Debug.Log($"[StageRouteManager] 세이브 파일 로드: {saveData.routeMode} 루트 복구중...");
+
+        generatedStageNodes.Clear();
+        generatedSeed = saveData.seed;
+        fixedSeed = saveData.seed;
+
+        routeProvider = StageRouteProviderFactory.Create(saveData.routeMode);
+        routeProvider.Restore(new StageRunContext(stageRunConfiguration, generatedSeed), saveData);
+        SyncGeneratedNodesFromProvider();
+
+        StageNodeRuntimeData currentNode = routeProvider.GetCurrentNode();
+        currentStage = currentNode != null ? currentNode.StageNumber : StartStageNumber;
+
+        OnStageRouteGenerated?.Invoke(generatedStageNodes);
+        OnRouteChanged?.Invoke();
         EnterCurrentStageNode();
     }
 
+    /// <summary>
+    /// 새 런에 포함되는 보조 진행 상태를 초기화합니다.
+    /// </summary>
     private void ResetRunState()
     {
         if (RunEconomyManager.Instance != null)
@@ -93,6 +167,9 @@ public class StageRouteManager : Singleton<StageRouteManager>
             RunShopStateRepository.Instance.ResetRun();
     }
 
+    /// <summary>
+    /// 현재 런 설정에 맞는 라우트 제공자를 생성하고 라우트 노드를 준비합니다.
+    /// </summary>
     private void BuildStageRun()
     {
         generatedStageNodes.Clear();
@@ -102,7 +179,7 @@ public class StageRouteManager : Singleton<StageRouteManager>
         Random.InitState(generatedSeed);
 
         routeProvider = StageRouteProviderFactory.Create(stageRunConfiguration);
-        routeProvider.Initialize(new StageRunContext(stageRunConfiguration, generatedSeed, new ManagerDefinitionResolver(this)));
+        routeProvider.Initialize(new StageRunContext(stageRunConfiguration, generatedSeed));
         SyncGeneratedNodesFromProvider();
 
         Random.state = previousState;
@@ -110,6 +187,9 @@ public class StageRouteManager : Singleton<StageRouteManager>
         OnRouteChanged?.Invoke();
     }
 
+    /// <summary>
+    /// 현재 라우트 제공자가 가리키는 노드에 진입합니다.
+    /// </summary>
     private void EnterCurrentStageNode()
     {
         StageNodeRuntimeData nodeData = routeProvider != null ? routeProvider.GetCurrentNode() : null;
@@ -141,6 +221,9 @@ public class StageRouteManager : Singleton<StageRouteManager>
         }
     }
 
+    /// <summary>
+    /// 짧은 지연 뒤 현재 노드 완료 처리를 요청합니다.
+    /// </summary>
     public void MoveToNextNode()
     {
         StartCoroutine(NextStageRoutine());
@@ -206,7 +289,7 @@ public class StageRouteManager : Singleton<StageRouteManager>
     }
 
     /// <summary>
-    /// 짧은 지연 뒤 현재 노드 완료 처리를 요청합니다.
+    /// 지연 뒤 현재 노드 완료 처리를 요청하는 코루틴입니다.
     /// </summary>
     private IEnumerator NextStageRoutine()
     {
@@ -217,260 +300,13 @@ public class StageRouteManager : Singleton<StageRouteManager>
             NotifyNodeCompleted(currentNode.NodeUid);
     }
 
+    /// <summary>
+    /// 라우트 제공자의 노드 목록을 매니저의 읽기 전용 목록에 동기화합니다.
+    /// </summary>
     private void SyncGeneratedNodesFromProvider()
     {
         generatedStageNodes.Clear();
         if (routeProvider != null)
             generatedStageNodes.AddRange(routeProvider.GetAllNodes());
     }
-
-    #region Fallback Node Resolution
-    
-    private StageNodeDefinition ResolveStartNodeDefinition()
-    {
-        if (stageRunConfiguration != null && stageRunConfiguration.startNode != null)
-            return stageRunConfiguration.startNode;
-        return GetRuntimeStartNodeDefinition();
-    }
-
-    private StageNodeDefinition ResolveBossNodeDefinition()
-    {
-        if (stageRunConfiguration != null && stageRunConfiguration.finalBossNode != null)
-            return stageRunConfiguration.finalBossNode;
-        return GetRuntimeBossNodeDefinition();
-    }
-
-    private StageNodeDefinition ResolveMiddleNodeDefinition(int stageNumber)
-    {
-        if (stageRunConfiguration != null && stageRunConfiguration.middleNodeTable != null)
-        {
-            StageNodeDefinition configuredNode = stageRunConfiguration.middleNodeTable.GetRandomNodeForStage(stageNumber);
-            if (configuredNode != null) return configuredNode;
-        }
-        return GetFallbackRandomNodeDefinition(stageNumber);
-    }
-
-    private StageNodeDefinition GetFallbackRandomNodeDefinition(int stageNumber)
-    {
-        List<WeightedFallbackNode> candidates = new List<WeightedFallbackNode>
-        {
-            new WeightedFallbackNode(GetRuntimeBattleNodeDefinition(), 40),
-            new WeightedFallbackNode(GetRuntimeShopNodeDefinition(), 10),
-            new WeightedFallbackNode(GetRuntimeUpgradeNodeDefinition(), 15),
-            new WeightedFallbackNode(GetRuntimeRewardNodeDefinition(), 15),
-            new WeightedFallbackNode(GetRuntimeRestNodeDefinition(), 10),
-            new WeightedFallbackNode(GetRuntimeEliteBattleNodeDefinition(), stageNumber >= 4 ? 7 : 0),
-            new WeightedFallbackNode(GetRuntimeSpecialEventNodeDefinition(), 3)
-        };
-
-        int totalWeight = 0;
-        foreach (var c in candidates) totalWeight += Mathf.Max(0, c.Weight);
-        if (totalWeight <= 0) return GetRuntimeBattleNodeDefinition();
-
-        int roll = Random.Range(0, totalWeight);
-        int accumulated = 0;
-        foreach (var c in candidates)
-        {
-            accumulated += Mathf.Max(0, c.Weight);
-            if (roll < accumulated) return c.Definition;
-        }
-        return GetRuntimeBattleNodeDefinition();
-    }
-
-    // -------------------------------------------------------------
-    // Runtime Behaviour / Definition Generators
-    // -------------------------------------------------------------
-
-    private AutoAdvanceStageNodeBehaviour GetRuntimeAutoAdvanceBehaviour()
-    {
-        if (runtimeAutoAdvanceBehaviour == null) runtimeAutoAdvanceBehaviour = ScriptableObject.CreateInstance<AutoAdvanceStageNodeBehaviour>();
-        return runtimeAutoAdvanceBehaviour;
-    }
-
-    private BattleStageNodeBehaviour GetRuntimeBattleBehaviour()
-    {
-        if (runtimeBattleBehaviour == null) runtimeBattleBehaviour = ScriptableObject.CreateInstance<BattleStageNodeBehaviour>();
-        return runtimeBattleBehaviour;
-    }
-
-    private RewardSelectionStageNodeBehaviour GetRuntimeRewardBehaviour()
-    {
-        if (runtimeRewardBehaviour == null) runtimeRewardBehaviour = ScriptableObject.CreateInstance<RewardSelectionStageNodeBehaviour>();
-        return runtimeRewardBehaviour;
-    }
-
-    private ShopStageNodeBehaviour GetRuntimeShopBehaviour()
-    {
-        if (runtimeShopBehaviour == null) runtimeShopBehaviour = ScriptableObject.CreateInstance<ShopStageNodeBehaviour>();
-        return runtimeShopBehaviour;
-    }
-
-    private SimpleStageNodeDefinition GetRuntimeStartNodeDefinition()
-    {
-        if (runtimeStartNodeDefinition == null)
-        {
-            runtimeStartNodeDefinition = ScriptableObject.CreateInstance<SimpleStageNodeDefinition>();
-            ApplyNodeDefinitionFields(runtimeStartNodeDefinition, "start", "Start", StageNodeType.Start, GetRuntimeAutoAdvanceBehaviour(), false);
-            ApplySerializedField(runtimeStartNodeDefinition, "enterMessage", "Run started.");
-            ApplySerializedField(runtimeStartNodeDefinition, "autoAdvanceDelay", 0.75f);
-            ApplySerializedField(runtimeStartNodeDefinition, "fullHealAlliesOnEnter", true);
-        }
-        return runtimeStartNodeDefinition;
-    }
-
-    private BattleStageNodeDefinition GetRuntimeBattleNodeDefinition()
-    {
-        if (runtimeBattleNodeDefinition == null)
-        {
-            runtimeBattleNodeDefinition = ScriptableObject.CreateInstance<BattleStageNodeDefinition>();
-            ApplyNodeDefinitionFields(runtimeBattleNodeDefinition, "battle", "Battle", StageNodeType.Battle, GetRuntimeBattleBehaviour(), true);
-        }
-        return runtimeBattleNodeDefinition;
-    }
-
-    private BattleStageNodeDefinition GetRuntimeEliteBattleNodeDefinition()
-    {
-        if (runtimeEliteBattleNodeDefinition == null)
-        {
-            runtimeEliteBattleNodeDefinition = ScriptableObject.CreateInstance<BattleStageNodeDefinition>();
-            ApplyNodeDefinitionFields(runtimeEliteBattleNodeDefinition, "elite_battle", "Elite Battle", StageNodeType.EliteBattle, GetRuntimeBattleBehaviour(), true);
-        }
-        return runtimeEliteBattleNodeDefinition;
-    }
-
-    private ShopStageNodeDefinition GetRuntimeShopNodeDefinition()
-    {
-        if (runtimeShopNodeDefinition == null)
-        {
-            runtimeShopNodeDefinition = ScriptableObject.CreateInstance<ShopStageNodeDefinition>();
-            ApplyNodeDefinitionFields(runtimeShopNodeDefinition, "shop", "Shop", StageNodeType.Shop, GetRuntimeShopBehaviour(), false);
-            ApplySerializedField(runtimeShopNodeDefinition, "popupTitle", "Shop");
-            ApplySerializedField(runtimeShopNodeDefinition, "popupMessage", "Spend gold on one or more upgrades.");
-        }
-        return runtimeShopNodeDefinition;
-    }
-
-    private RewardSelectionStageNodeDefinition GetRuntimeUpgradeNodeDefinition()
-    {
-        if (runtimeUpgradeNodeDefinition == null)
-        {
-            runtimeUpgradeNodeDefinition = ScriptableObject.CreateInstance<RewardSelectionStageNodeDefinition>();
-            ApplyNodeDefinitionFields(runtimeUpgradeNodeDefinition, "upgrade", "Upgrade", StageNodeType.Upgrade, GetRuntimeRewardBehaviour(), false);
-            ApplySerializedField(runtimeUpgradeNodeDefinition, "popupTitle", "Upgrade");
-            ApplySerializedField(runtimeUpgradeNodeDefinition, "popupMessage", "Choose one upgrade reward.");
-            ApplySerializedField(runtimeUpgradeNodeDefinition, "fullHealAlliesBeforeReward", false);
-        }
-        return runtimeUpgradeNodeDefinition;
-    }
-
-    private RewardSelectionStageNodeDefinition GetRuntimeRewardNodeDefinition()
-    {
-        if (runtimeRewardNodeDefinition == null)
-        {
-            runtimeRewardNodeDefinition = ScriptableObject.CreateInstance<RewardSelectionStageNodeDefinition>();
-            ApplyNodeDefinitionFields(runtimeRewardNodeDefinition, "reward", "Reward", StageNodeType.Reward, GetRuntimeRewardBehaviour(), false);
-            ApplySerializedField(runtimeRewardNodeDefinition, "popupTitle", "Reward");
-            ApplySerializedField(runtimeRewardNodeDefinition, "popupMessage", "Choose one reward.");
-            ApplySerializedField(runtimeRewardNodeDefinition, "fullHealAlliesBeforeReward", false);
-        }
-        return runtimeRewardNodeDefinition;
-    }
-
-    private SimpleStageNodeDefinition GetRuntimeRestNodeDefinition()
-    {
-        if (runtimeRestNodeDefinition == null)
-        {
-            runtimeRestNodeDefinition = ScriptableObject.CreateInstance<SimpleStageNodeDefinition>();
-            ApplyNodeDefinitionFields(runtimeRestNodeDefinition, "rest", "Rest", StageNodeType.Rest, GetRuntimeAutoAdvanceBehaviour(), false);
-            ApplySerializedField(runtimeRestNodeDefinition, "enterMessage", "Rest node entered. Allies recovered.");
-            ApplySerializedField(runtimeRestNodeDefinition, "autoAdvanceDelay", 1f);
-            ApplySerializedField(runtimeRestNodeDefinition, "fullHealAlliesOnEnter", true);
-        }
-        return runtimeRestNodeDefinition;
-    }
-
-    private RewardSelectionStageNodeDefinition GetRuntimeSpecialEventNodeDefinition()
-    {
-        if (runtimeSpecialEventNodeDefinition == null)
-        {
-            runtimeSpecialEventNodeDefinition = ScriptableObject.CreateInstance<RewardSelectionStageNodeDefinition>();
-            ApplyNodeDefinitionFields(runtimeSpecialEventNodeDefinition, "special_event", "Special Event", StageNodeType.SpecialEvent, GetRuntimeRewardBehaviour(), false);
-            ApplySerializedField(runtimeSpecialEventNodeDefinition, "popupTitle", "Special Event");
-            ApplySerializedField(runtimeSpecialEventNodeDefinition, "popupMessage", "Choose one special event reward.");
-            ApplySerializedField(runtimeSpecialEventNodeDefinition, "fullHealAlliesBeforeReward", false);
-        }
-        return runtimeSpecialEventNodeDefinition;
-    }
-
-    private BattleStageNodeDefinition GetRuntimeBossNodeDefinition()
-    {
-        if (runtimeBossNodeDefinition == null)
-        {
-            runtimeBossNodeDefinition = ScriptableObject.CreateInstance<BattleStageNodeDefinition>();
-            ApplyNodeDefinitionFields(runtimeBossNodeDefinition, "boss", "Boss", StageNodeType.Boss, GetRuntimeBattleBehaviour(), true);
-        }
-        return runtimeBossNodeDefinition;
-    }
-
-    private static void ApplyNodeDefinitionFields(StageNodeDefinition definition, string nodeId, string displayName, StageNodeType nodeType, StageNodeBehaviour behaviour, bool completesOnBattleClear)
-    {
-        ApplySerializedField(definition, "nodeId", nodeId);
-        ApplySerializedField(definition, "displayName", displayName);
-        ApplySerializedField(definition, "nodeType", nodeType);
-        ApplySerializedField(definition, "behaviour", behaviour);
-        ApplySerializedField(definition, "completesOnBattleClear", completesOnBattleClear);
-    }
-
-    private static void ApplySerializedField(object target, string fieldName, object value)
-    {
-        System.Type currentType = target.GetType();
-        while (currentType != null)
-        {
-            FieldInfo fieldInfo = currentType.GetField(fieldName, BindingFlags.Instance | BindingFlags.NonPublic);
-            if (fieldInfo != null)
-            {
-                fieldInfo.SetValue(target, value);
-                return;
-            }
-            currentType = currentType.BaseType;
-        }
-    }
-
-    private readonly struct WeightedFallbackNode
-    {
-        public WeightedFallbackNode(StageNodeDefinition definition, int weight)
-        {
-            Definition = definition;
-            Weight = weight;
-        }
-
-        public StageNodeDefinition Definition { get; }
-        public int Weight { get; }
-    }
-
-    private sealed class ManagerDefinitionResolver : IStageNodeDefinitionResolver
-    {
-        private readonly StageRouteManager owner;
-
-        public ManagerDefinitionResolver(StageRouteManager owner)
-        {
-            this.owner = owner;
-        }
-
-        public StageNodeDefinition ResolveStartNodeDefinition()
-        {
-            return owner.ResolveStartNodeDefinition();
-        }
-
-        public StageNodeDefinition ResolveMiddleNodeDefinition(int stageNumber)
-        {
-            return owner.ResolveMiddleNodeDefinition(stageNumber);
-        }
-
-        public StageNodeDefinition ResolveBossNodeDefinition()
-        {
-            return owner.ResolveBossNodeDefinition();
-        }
-    }
-    #endregion
 }

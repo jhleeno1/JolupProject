@@ -22,7 +22,6 @@ namespace Game.Save
         public StageSaveData StageData = new StageSaveData();
         public InventorySaveData InventoryData = new InventorySaveData();
         public PlayerDeckSaveData DeckData = new PlayerDeckSaveData();
-        public MapSaveData MapData = new MapSaveData();
         public EconomySaveData EconomyData = new EconomySaveData();
         public ShopSaveData ShopData = new ShopSaveData();
     }
@@ -30,10 +29,7 @@ namespace Game.Save
     [Serializable]
     public class StageSaveData
     {
-        public int currentStage = 1;
-        public int generatedSeed;
-        public List<StageNodeRuntimeData> generatedNodes = new List<StageNodeRuntimeData>();
-        public int currentStageNumber = 1;
+        public StageRouteSaveData routeData = new StageRouteSaveData();
     }
 
     [Serializable]
@@ -81,12 +77,6 @@ namespace Game.Save
     {
         public int deckSlotIndex;
         public string equippedInventoryActionInstanceId;
-    }
-
-    [Serializable]
-    public class MapSaveData
-    {
-        public int currentMapStageIndex;
     }
 
     [Serializable]

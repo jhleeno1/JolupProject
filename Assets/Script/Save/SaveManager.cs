@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using UnityEngine;
 using Game.Save;
 
@@ -54,13 +53,7 @@ public class SaveManager : Singleton<SaveManager>
         // 1. Stage Data (상태 접근)
         if (StageRouteManager.Instance != null)
         {
-            data.StageProgressData.StageData.currentStage = StageRouteManager.Instance.currentStage;
-            data.StageProgressData.StageData.generatedSeed = StageRouteManager.Instance.GeneratedSeed;
-            // 현재 노드 위치 식별
-            data.StageProgressData.StageData.currentStageNumber = StageRouteManager.Instance.currentStage;
-                
-            // 만들어진 노드들 복사
-            data.StageProgressData.StageData.generatedNodes.AddRange(StageRouteManager.Instance.GeneratedStageNodes);
+            data.StageProgressData.StageData.routeData = StageRouteManager.Instance.CaptureRouteSaveData();
         }
 
         // 2. Inventory Data (상태 접근)
@@ -69,13 +62,6 @@ public class SaveManager : Singleton<SaveManager>
             data.StageProgressData.InventoryData = InventoryManager.Instance.ExportSaveData();
         }
 
-        // 3. Map Data
-        if (MapManager.Instance != null)
-        {
-            // 현재 MapManager는 단순히 Stage 번호 기반 연산이지만, 
-            // 확장을 고려하여 스테이지 정보를 함께 저장합니다.
-            data.StageProgressData.MapData.currentMapStageIndex = data.StageProgressData.StageData.currentStage;
-        }
 
         // 4. Story Data
         if (Global.Story.StoryManager.Instance != null)

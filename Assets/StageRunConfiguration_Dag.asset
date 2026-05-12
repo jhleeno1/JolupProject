@@ -12,14 +12,4 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a899b87b8ec12314192ff67bab88f48a, type: 3}
   m_Name: StageRunConfiguration_Dag
   m_EditorClassIdentifier: Assembly-CSharp::StageRunConfiguration
-  routeMode: 1
-  finalStageNumber: 25
-  startNode: {fileID: 0}
-  finalBossNode: {fileID: 0}
-  middleNodeTable: {fileID: 0}
-  finalDepth: 10
-  nodesPerDepthRange: {x: 2, y: 3}
-  maxOutgoingBranches: 2
-  maxIncomingBranches: 2
-  allowPathMerge: 1
-  fixedNodes: []
+  routeConfiguration: {fileID: 11400000, guid: c3333333333333333333333333333333, type: 2}

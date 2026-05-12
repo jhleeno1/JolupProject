@@ -1,7 +1,6 @@
 using System.Collections;
 using UnityEngine;
 
-[CreateAssetMenu(fileName = "BattleStageNodeBehaviour", menuName = "ScriptableData/Stage/Behaviours/Battle")]
 public class BattleStageNodeBehaviour : StageNodeBehaviour
 {
     /// <summary>
