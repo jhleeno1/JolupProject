@@ -225,7 +225,7 @@ public class StageShopExecutor : IStageShopExecutor
 
         for (int i = 0; i < selectCount; i++)
         {
-            int randomIndex = DrawWeightedOfferIndex(candidateOffers);
+            int randomIndex = WeightedRandomSelector.DrawIndex(candidateOffers, shopOffer => shopOffer != null ? shopOffer.Weight : 0);
             if (randomIndex < 0)
                 break;
 
@@ -248,39 +248,6 @@ public class StageShopExecutor : IStageShopExecutor
             return true;
 
         return RunShopStateRepository.Instance == null || !RunShopStateRepository.Instance.HasOfferAppearedThisRun(shopOffer.OfferId);
-    }
-
-    /// <summary>
-    /// 가중치에 따라 상품 후보 인덱스를 선택합니다.
-    /// </summary>
-    private static int DrawWeightedOfferIndex(List<ShopOfferData> candidateOffers)
-    {
-        int totalWeight = 0;
-        for (int i = 0; i < candidateOffers.Count; i++)
-        {
-            ShopOfferData shopOffer = candidateOffers[i];
-            if (shopOffer != null)
-                totalWeight += shopOffer.Weight;
-        }
-
-        if (totalWeight <= 0)
-            return -1;
-
-        int randomValue = UnityEngine.Random.Range(0, totalWeight);
-        int cumulativeWeight = 0;
-
-        for (int i = 0; i < candidateOffers.Count; i++)
-        {
-            ShopOfferData shopOffer = candidateOffers[i];
-            if (shopOffer == null || shopOffer.Weight <= 0)
-                continue;
-
-            cumulativeWeight += shopOffer.Weight;
-            if (randomValue < cumulativeWeight)
-                return i;
-        }
-
-        return -1;
     }
 
     /// <summary>

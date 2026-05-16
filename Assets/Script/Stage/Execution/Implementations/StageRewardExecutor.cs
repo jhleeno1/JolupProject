@@ -104,26 +104,51 @@ public class StageRewardExecutor : IStageRewardExecutor
         if (rewardPool == null)
             return selectedOptions;
 
-        List<RewardData> candidateRewards = new List<RewardData>();
-        if (rewardPool.rewards != null)
-        {
-            foreach (RewardData rewardData in rewardPool.rewards)
-            {
-                if (rewardData != null)
-                    candidateRewards.Add(rewardData);
-            }
-        }
+        List<WeightedRewardEntry> candidateRewards = BuildRewardCandidates(rewardPool);
 
         int drawCount = rewardPool.drawCount > 0 ? rewardPool.drawCount : 3;
         int selectCount = Mathf.Min(drawCount, candidateRewards.Count);
         for (int i = 0; i < selectCount; i++)
         {
-            int randomIndex = Random.Range(0, candidateRewards.Count);
-            selectedOptions.Add(candidateRewards[randomIndex]);
-            candidateRewards.RemoveAt(randomIndex);
+            int randomIndex = WeightedRandomSelector.DrawIndex(candidateRewards, entry => entry.Weight);
+            if (randomIndex < 0)
+                break;
+
+            RewardData selectedReward = candidateRewards[randomIndex].Reward;
+            selectedOptions.Add(selectedReward);
+            candidateRewards.RemoveAll(entry => entry == null || entry.Reward == selectedReward);
         }
 
         return selectedOptions;
+    }
+
+    private static List<WeightedRewardEntry> BuildRewardCandidates(RewardPoolData rewardPool)
+    {
+        List<WeightedRewardEntry> candidateRewards = new List<WeightedRewardEntry>();
+        if (rewardPool == null)
+            return candidateRewards;
+
+        if (rewardPool.weightedRewards != null && rewardPool.weightedRewards.Count > 0)
+        {
+            foreach (WeightedRewardEntry entry in rewardPool.weightedRewards)
+            {
+                if (entry != null && entry.IsValid)
+                    candidateRewards.Add(entry);
+            }
+
+            return candidateRewards;
+        }
+
+        if (rewardPool.rewards == null)
+            return candidateRewards;
+
+        foreach (RewardData rewardData in rewardPool.rewards)
+        {
+            if (rewardData != null)
+                candidateRewards.Add(new WeightedRewardEntry(rewardData, 1));
+        }
+
+        return candidateRewards;
     }
 
     /// <summary>
