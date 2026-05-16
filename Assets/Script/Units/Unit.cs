@@ -233,21 +233,12 @@ public class Unit : MonoBehaviour
         plannedAttackActions.Clear();
         if (attackActions.Count == 0) return;
 
-        int tempFatigue = currentFatigue;
-        while (tempFatigue > 0)
+        while (true)
         {
             DeckAction randomAction = attackActions[Random.Range(0, attackActions.Count)];
-            if (tempFatigue >= randomAction.currentCombatCost)
-            {
-                ActionInstance instance = CreateActionInstance(randomAction);
-                plannedAttackActions.Add(instance);
-                instance.TriggerOnEquipped(this, plannedAttackActions.Count - 1); // 장착 효과 발동
-                tempFatigue -= randomAction.currentCombatCost;
-            }
-            else
-            {
-                break; // 남은 피로도로 사용할 수 있는 코스트의 행동이 없을 때 루프 종료
-            }
+            bool equipped = EquipAction(randomAction);
+            if (!equipped)
+                break;
         }
     }
     // 테스트용: 타겟으로 지정되었을 때 피로도 한도 내에서 랜덤으로 수비 행동을 채움
@@ -256,21 +247,12 @@ public class Unit : MonoBehaviour
         plannedDefenseActions.Clear();
         if (defenseActions.Count == 0) return;
 
-        int tempFatigue = currentFatigue;
-        while (tempFatigue > 0)
+        while (true)
         {
             DeckAction randomAction = defenseActions[Random.Range(0, defenseActions.Count)];
-            if (tempFatigue >= randomAction.currentCombatCost)
-            {
-                ActionInstance instance = CreateActionInstance(randomAction);
-                plannedDefenseActions.Add(instance);
-                instance.TriggerOnEquipped(this, plannedDefenseActions.Count - 1); // 장착 효과 발동
-                tempFatigue -= randomAction.currentCombatCost;
-            }
-            else
-            {
+            bool equipped = EquipAction(randomAction);
+            if (!equipped)
                 break;
-            }
         }
     }
 

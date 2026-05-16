@@ -381,6 +381,9 @@ public class BattleUIManager : Singleton<BattleUIManager>
         // 공격 턴이면 공격 행동 목록을, 수비 턴이면 수비 행동 목록을 가져옵니다.
         List<DeckAction> actionsToShow = isAttackTurn ? playerUnit.attackActions : playerUnit.defenseActions;
 
+        // 덱 UI 생성 직후 고정 액션 설명창에 표시할 첫 번째 덱 버튼입니다.
+        DeckActionButton firstDeckButton = null;
+
         foreach (DeckAction action in actionsToShow)
         {
             GameObject btnObj = Instantiate(deckActionButtonPrefab, deckContentObject);
@@ -388,9 +391,14 @@ public class BattleUIManager : Singleton<BattleUIManager>
             if (deckBtn != null)
             {
                 deckBtn.Setup(action, playerUnit);
+                if (firstDeckButton == null)
+                    firstDeckButton = deckBtn;
                 deckBtn.OnActionSelected += (a) => UpdatePlannedActionsUI(playerUnit, enemyUnit, isAttackTurn);
             }
         }
+
+        if (firstDeckButton != null)
+            firstDeckButton.ShowFixedActionInfo();
 
         UpdatePlannedActionsUI(playerUnit, enemyUnit, isAttackTurn);
     }
@@ -430,8 +438,8 @@ public class BattleUIManager : Singleton<BattleUIManager>
 
         if (dividerContent != null && dividerPrefab != null)
         {
-            int maxActions = Mathf.Max(playerPlanned.Count, enemyPlanned.Count);
-            int dividerCount = maxActions > 0 ? maxActions - 1 : 0;
+            // 내 유닛과 적 유닛의 예정 행동이 서로 대응되는 수만큼 Divider를 생성합니다.
+            int dividerCount = Mathf.Min(playerPlanned.Count, enemyPlanned.Count);
 
             for (int i = 0; i < dividerCount; i++)
             {
@@ -451,6 +459,9 @@ public class BattleUIManager : Singleton<BattleUIManager>
         if (onDefenseIndicator != null) onDefenseIndicator.SetActive(false);
 
         ClearVSInfoUI();
+
+        // 덱 UI가 정리되는 시점에 고정 액션 설명창도 함께 정리합니다.
+        HideActionInfo();
     }
 
     private void ClearVSInfoUI()
@@ -515,6 +526,10 @@ public class BattleUIManager : Singleton<BattleUIManager>
 
     public void ShowActionInfo(string name, string desc, Sprite icon)
     {
+        // 씬 연결 누락 상황에서도 고정 설명창 이미지를 프리팹 자식 구조에서 회수합니다.
+        if (actionInfoImage == null)
+            actionInfoImage = FindActionInfoImage();
+
         if (actionInfoNameText != null) actionInfoNameText.text = name;
         if (actionInfoDescText != null) actionInfoDescText.text = desc;
 
@@ -549,5 +564,26 @@ public class BattleUIManager : Singleton<BattleUIManager>
             if (actionInfoDescText != null) actionInfoDescText.gameObject.SetActive(false);
             if (actionInfoImage != null) actionInfoImage.gameObject.SetActive(false);
         }
+    }
+
+    /// <summary>
+    /// 고정 액션 설명창 아래에 배치된 액션 이미지 컴포넌트를 이름 기준으로 찾습니다.
+    /// </summary>
+    /// <returns>고정 설명창에서 사용할 액션 이미지 컴포넌트입니다.</returns>
+    private Image FindActionInfoImage()
+    {
+        if (actionInfoPanel == null)
+            return null;
+
+        foreach (Transform child in actionInfoPanel.GetComponentsInChildren<Transform>(true))
+        {
+            if ((child.name == "[Image] Action Image" || child.name == "[Image] ActionImage") &&
+                child.TryGetComponent(out Image image))
+            {
+                return image;
+            }
+        }
+
+        return null;
     }
 }
