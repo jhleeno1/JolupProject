@@ -17,6 +17,11 @@ public class GameInitializer : MonoBehaviour
     [SerializeField] private UnitData allyUnitData;
     [SerializeField] private ActionDatabase actionDatabase;
 
+    /// <summary>
+    /// 전투 UI 레이아웃 상태 전환을 초기화할 컨트롤러입니다.
+    /// </summary>
+    [SerializeField] private BattleUILayoutStateController battleUILayoutStateController;
+
     // Start()에서의 자동 실행을 제거하였습니다.
     // 이제 InitializeGame()은 로비(LobbyUIController)에서 맵 선택 시 명시적으로 호출됩니다.
 
@@ -27,6 +32,11 @@ public class GameInitializer : MonoBehaviour
         if (CameraManager.Instance != null)
         {
             CameraManager.Instance.Initialize();
+        }
+
+        if (battleUILayoutStateController != null)
+        {
+            battleUILayoutStateController.Initialize();
         }
 
         // 0. 전투/플레이어 기본 세팅 (새 게임이든 로드든 플레이어 캐릭터는 씬에 존재해야 함)

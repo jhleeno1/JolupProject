@@ -12,13 +12,27 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b0319df89addc6c418a68b20aa618d30, type: 3}
   m_Name: DefaultCameraProfile
   m_EditorClassIdentifier: Assembly-CSharp::DefaultCameraProfile
+  actionSetupPose:
+    isEnabled: 1
+    localPosition: {x: 0, y: -1, z: -10}
+    localEulerAngles: {x: 0, y: 0, z: 0}
+    orthographicSize: 5
+    fieldOfView: 60
+    transitionDuration: 0.2
+  visualPlaybackPose:
+    isEnabled: 1
+    localPosition: {x: 0, y: 2, z: -7}
+    localEulerAngles: {x: 0, y: 0, z: 0}
+    orthographicSize: 5
+    fieldOfView: 60
+    transitionDuration: 0.2
   focusZoomFactor: 0.85
   focusDuration: 0.4
-  resetDuration: 0.5
+  resetDuration: 0
   attackShakeDuration: 0.1
   attackShakeMagnitude: 0.05
-  hitShakeDuration: 0.3
-  hitShakeMagnitude: 0.2
+  hitShakeDuration: 0.2
+  hitShakeMagnitude: 0.4
   enableImpactTeleport: 1
   teleportPositionRange: 1
   teleportRotationRange: 1
