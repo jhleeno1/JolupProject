@@ -10,6 +10,32 @@ using TMPro;
 public class PlannedActionButton : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
 {
     /// <summary>
+    /// 예정 행동 버튼이 비주얼 재생 중 표현할 상태입니다.
+    /// </summary>
+    public enum VisualState
+    {
+        /// <summary>
+        /// 기본 예정 행동 표시 상태입니다.
+        /// </summary>
+        Default,
+
+        /// <summary>
+        /// 현재 비주얼에서 실행 중인 행동 표시 상태입니다.
+        /// </summary>
+        Current,
+
+        /// <summary>
+        /// 현재 비주얼에서 실행이 완료된 행동 표시 상태입니다.
+        /// </summary>
+        Completed,
+
+        /// <summary>
+        /// 현재 비주얼에서 실행을 대기 중인 행동 표시 상태입니다.
+        /// </summary>
+        Waiting
+    }
+
+    /// <summary>
     /// 버튼 내부에 표시할 액션 이름 텍스트입니다.
     /// </summary>
     [Header("UI 컴포넌트")]
@@ -46,6 +72,31 @@ public class PlannedActionButton : MonoBehaviour, IPointerEnterHandler, IPointer
     private static readonly Color EnemyEdgeColor = new Color(0.57861626f, 0f, 0f, 1f);
 
     /// <summary>
+    /// 비주얼 재생 중 현재 실행 중인 행동을 나타내는 테두리 색상입니다.
+    /// </summary>
+    private static readonly Color CurrentEdgeColor = new Color(1f, 0.82f, 0.25f, 1f);
+
+    /// <summary>
+    /// 비주얼 재생 중 실행 완료된 행동을 나타내는 테두리 색상입니다.
+    /// </summary>
+    private static readonly Color CompletedEdgeColor = new Color(0.35f, 0.85f, 0.55f, 1f);
+
+    /// <summary>
+    /// 비주얼 재생 중 실행 대기 행동을 나타내는 투명도입니다.
+    /// </summary>
+    private const float WaitingAlpha = 0.35f;
+
+    /// <summary>
+    /// 비주얼 재생 중 실행 완료 행동을 나타내는 투명도입니다.
+    /// </summary>
+    private const float CompletedAlpha = 0.65f;
+
+    /// <summary>
+    /// 비주얼 재생 중 현재 실행 행동을 나타내는 크기 배율입니다.
+    /// </summary>
+    private const float CurrentScaleMultiplier = 1.12f;
+
+    /// <summary>
     /// 현재 버튼에 바인딩된 예정 액션 인스턴스입니다.
     /// </summary>
     private ActionInstance currentActionInstance;
@@ -56,9 +107,34 @@ public class PlannedActionButton : MonoBehaviour, IPointerEnterHandler, IPointer
     private Unit ownerUnit;
 
     /// <summary>
+    /// 현재 버튼이 플레이어 입력을 받을 수 있는지 나타내는 값입니다.
+    /// </summary>
+    private bool isActionInteractable;
+
+    /// <summary>
+    /// 기본 상태에서 사용할 테두리 색상입니다.
+    /// </summary>
+    private Color defaultEdgeColor = Color.white;
+
+    /// <summary>
+    /// 기본 상태에서 사용할 RectTransform 크기입니다.
+    /// </summary>
+    private Vector3 defaultLocalScale = Vector3.one;
+
+    /// <summary>
+    /// 비주얼 재생 상태에서 취소 입력을 잠그는 값입니다.
+    /// </summary>
+    private bool isVisualLocked;
+
+    /// <summary>
     /// 예정 액션 취소 이후 상위 UI가 후속 표시 갱신을 수행하도록 호출하는 콜백입니다.
     /// </summary>
     private System.Action onCancelCallback;
+
+    /// <summary>
+    /// 현재 버튼에 연결된 예정 행동 인스턴스입니다.
+    /// </summary>
+    public ActionInstance CurrentActionInstance => currentActionInstance;
 
     /// <summary>
     /// 버튼 참조와 프리팹 자식 UI 참조를 초기화합니다.
@@ -66,6 +142,7 @@ public class PlannedActionButton : MonoBehaviour, IPointerEnterHandler, IPointer
     private void Awake()
     {
         if (actionButton == null) actionButton = GetComponent<Button>();
+        defaultLocalScale = transform.localScale;
         BindMissingReferences();
     }
 
@@ -81,6 +158,7 @@ public class PlannedActionButton : MonoBehaviour, IPointerEnterHandler, IPointer
         currentActionInstance = actionInstance;
         ownerUnit = owner;
         onCancelCallback = onCancel;
+        isActionInteractable = isInteractable;
 
         Action baseAct = actionInstance != null ? actionInstance.baseAction : null;
         string actionName = GetActionName(baseAct);
@@ -95,7 +173,10 @@ public class PlannedActionButton : MonoBehaviour, IPointerEnterHandler, IPointer
         }
 
         if (edgeImage != null)
+        {
+            defaultEdgeColor = isInteractable ? PlayerEdgeColor : EnemyEdgeColor;
             edgeImage.color = isInteractable ? PlayerEdgeColor : EnemyEdgeColor;
+        }
 
         if (actionButton != null)
         {
@@ -103,6 +184,90 @@ public class PlannedActionButton : MonoBehaviour, IPointerEnterHandler, IPointer
             actionButton.onClick.RemoveAllListeners();
             actionButton.onClick.AddListener(HandleCancelClick);
         }
+
+        SetVisualState(VisualState.Default);
+    }
+
+    /// <summary>
+    /// 비주얼 재생 흐름에 맞춰 예정 행동 버튼의 표시 상태를 전환합니다.
+    /// </summary>
+    /// <param name="visualState">적용할 비주얼 표시 상태입니다.</param>
+    public void SetVisualState(VisualState visualState)
+    {
+        isVisualLocked = visualState != VisualState.Default;
+
+        if (edgeImage != null)
+            edgeImage.color = ResolveEdgeColor(visualState);
+
+        SetGraphicAlpha(actionNameText, ResolveAlpha(visualState));
+        SetGraphicAlpha(actionImage, ResolveAlpha(visualState));
+        SetGraphicAlpha(edgeImage, 1f);
+        ApplyScale(visualState);
+
+        if (actionButton != null)
+            actionButton.interactable = isActionInteractable;
+    }
+
+    /// <summary>
+    /// 비주얼 표시 상태에 맞는 테두리 색상을 반환합니다.
+    /// </summary>
+    /// <param name="visualState">조회할 비주얼 표시 상태입니다.</param>
+    /// <returns>버튼 테두리에 적용할 색상입니다.</returns>
+    private Color ResolveEdgeColor(VisualState visualState)
+    {
+        switch (visualState)
+        {
+            case VisualState.Current:
+                return CurrentEdgeColor;
+            case VisualState.Completed:
+                return CompletedEdgeColor;
+            default:
+                return defaultEdgeColor;
+        }
+    }
+
+    /// <summary>
+    /// 비주얼 표시 상태에 맞는 본문 투명도를 반환합니다.
+    /// </summary>
+    /// <param name="visualState">조회할 비주얼 표시 상태입니다.</param>
+    /// <returns>버튼 본문 그래픽에 적용할 투명도입니다.</returns>
+    private float ResolveAlpha(VisualState visualState)
+    {
+        switch (visualState)
+        {
+            case VisualState.Waiting:
+                return WaitingAlpha;
+            case VisualState.Completed:
+                return CompletedAlpha;
+            default:
+                return 1f;
+        }
+    }
+
+    /// <summary>
+    /// 비주얼 표시 상태에 맞는 버튼 크기를 적용합니다.
+    /// </summary>
+    /// <param name="visualState">적용할 비주얼 표시 상태입니다.</param>
+    private void ApplyScale(VisualState visualState)
+    {
+        transform.localScale = visualState == VisualState.Current
+            ? defaultLocalScale * CurrentScaleMultiplier
+            : defaultLocalScale;
+    }
+
+    /// <summary>
+    /// UI 그래픽의 투명도를 설정합니다.
+    /// </summary>
+    /// <param name="graphic">투명도를 적용할 그래픽입니다.</param>
+    /// <param name="alpha">적용할 투명도입니다.</param>
+    private void SetGraphicAlpha(Graphic graphic, float alpha)
+    {
+        if (graphic == null)
+            return;
+
+        Color color = graphic.color;
+        color.a = alpha;
+        graphic.color = color;
     }
 
     /// <summary>
@@ -110,6 +275,9 @@ public class PlannedActionButton : MonoBehaviour, IPointerEnterHandler, IPointer
     /// </summary>
     private void HandleCancelClick()
     {
+        if (isVisualLocked)
+            return;
+
         if (currentActionInstance != null && ownerUnit != null)
         {
             ownerUnit.UnequipAction(currentActionInstance);

@@ -52,6 +52,26 @@ public class BattleUIManager : Singleton<BattleUIManager>
 
     private System.Func<bool> currentExecuteAction;
 
+    /// <summary>
+    /// 플레이어 측 예정 행동 버튼 목록입니다.
+    /// </summary>
+    private readonly List<PlannedActionButton> playerPlannedActionButtons = new List<PlannedActionButton>();
+
+    /// <summary>
+    /// 적 측 예정 행동 버튼 목록입니다.
+    /// </summary>
+    private readonly List<PlannedActionButton> enemyPlannedActionButtons = new List<PlannedActionButton>();
+
+    /// <summary>
+    /// 플레이어 측 예정 행동 버튼을 외부 표시 컨트롤러가 조회할 때 사용하는 목록입니다.
+    /// </summary>
+    public IReadOnlyList<PlannedActionButton> PlayerPlannedActionButtons => playerPlannedActionButtons;
+
+    /// <summary>
+    /// 적 측 예정 행동 버튼을 외부 표시 컨트롤러가 조회할 때 사용하는 목록입니다.
+    /// </summary>
+    public IReadOnlyList<PlannedActionButton> EnemyPlannedActionButtons => enemyPlannedActionButtons;
+
     private void OnEnable()
     {
         Global.Core.InputManager.OnStartGame += OnStartGameInput;
@@ -424,6 +444,7 @@ public class BattleUIManager : Singleton<BattleUIManager>
                 if (btn != null)
                 {
                     btn.Setup(a, playerUnit, true, () => UpdatePlannedActionsUI(playerUnit, enemyUnit, isAttackTurn));
+                    playerPlannedActionButtons.Add(btn);
                 }
             }
         }
@@ -437,6 +458,7 @@ public class BattleUIManager : Singleton<BattleUIManager>
                 if (btn != null)
                 {
                     btn.Setup(a, enemyUnit, false, null);
+                    enemyPlannedActionButtons.Add(btn);
                 }
             }
         }
@@ -451,6 +473,16 @@ public class BattleUIManager : Singleton<BattleUIManager>
 
     public void ClearDeckUI()
     {
+        ClearDeckSelectionUI();
+        ClearVSInfoUI();
+        HideActionInfo();
+    }
+
+    /// <summary>
+    /// 덱 선택 영역과 턴 진행 표시를 정리합니다.
+    /// </summary>
+    public void ClearDeckSelectionUI()
+    {
         if (deckContentObject != null)
         {
             foreach (Transform child in deckContentObject) Destroy(child.gameObject);
@@ -458,17 +490,34 @@ public class BattleUIManager : Singleton<BattleUIManager>
 
         if (onAttackIndicator != null) onAttackIndicator.SetActive(false);
         if (onDefenseIndicator != null) onDefenseIndicator.SetActive(false);
-
-        ClearVSInfoUI();
-
-        // 덱 UI가 정리되는 시점에 고정 액션 설명창도 함께 정리합니다.
-        HideActionInfo();
     }
 
-    private void ClearVSInfoUI()
+    /// <summary>
+    /// 예정 행동과 행동 대응선 UI를 정리합니다.
+    /// </summary>
+    public void ClearVSInfoUI()
     {
         ClearPlannedActionButtons();
         ClearDividers();
+    }
+
+    /// <summary>
+    /// 현재 표시 중인 예정 행동 버튼 전체에 비주얼 표시 상태를 적용합니다.
+    /// </summary>
+    /// <param name="visualState">적용할 비주얼 표시 상태입니다.</param>
+    public void SetAllPlannedActionButtonVisualState(PlannedActionButton.VisualState visualState)
+    {
+        foreach (PlannedActionButton button in playerPlannedActionButtons)
+        {
+            if (button != null)
+                button.SetVisualState(visualState);
+        }
+
+        foreach (PlannedActionButton button in enemyPlannedActionButtons)
+        {
+            if (button != null)
+                button.SetVisualState(visualState);
+        }
     }
 
     /// <summary>
@@ -476,6 +525,9 @@ public class BattleUIManager : Singleton<BattleUIManager>
     /// </summary>
     private void ClearPlannedActionButtons()
     {
+        playerPlannedActionButtons.Clear();
+        enemyPlannedActionButtons.Clear();
+
         if (playerActionContent != null)
             foreach (Transform child in playerActionContent) Destroy(child.gameObject);
         if (enemyActionContent != null)
@@ -618,7 +670,8 @@ public class BattleUIManager : Singleton<BattleUIManager>
 
     private void HandlePlayerActionFinished()
     {
-        ClearDeckUI();
+        ClearDeckSelectionUI();
+        SetAllPlannedActionButtonVisualState(PlannedActionButton.VisualState.Waiting);
         HideExecuteButton();
     }
 

@@ -22,6 +22,11 @@ public class GameInitializer : MonoBehaviour
     /// </summary>
     [SerializeField] private BattleUILayoutStateController battleUILayoutStateController;
 
+    /// <summary>
+    /// 비주얼 재생 중 예정 행동 UI 표시를 초기화할 컨트롤러입니다.
+    /// </summary>
+    [SerializeField] private BattlePlannedActionVisualController battlePlannedActionVisualController;
+
     // Start()에서의 자동 실행을 제거하였습니다.
     // 이제 InitializeGame()은 로비(LobbyUIController)에서 맵 선택 시 명시적으로 호출됩니다.
 
@@ -37,6 +42,11 @@ public class GameInitializer : MonoBehaviour
         if (battleUILayoutStateController != null)
         {
             battleUILayoutStateController.Initialize();
+        }
+
+        if (battlePlannedActionVisualController != null)
+        {
+            battlePlannedActionVisualController.Initialize();
         }
 
         // 0. 전투/플레이어 기본 세팅 (새 게임이든 로드든 플레이어 캐릭터는 씬에 존재해야 함)

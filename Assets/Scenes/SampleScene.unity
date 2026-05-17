@@ -20086,6 +20086,7 @@ GameObject:
   - component: {fileID: 1247086439}
   - component: {fileID: 1247086442}
   - component: {fileID: 1861562293}
+  - component: {fileID: 1861562294}
   m_Layer: 5
   m_Name: '[Canvas] Ingame UI Canvas'
   m_TagString: Untagged
@@ -26216,6 +26217,7 @@ MonoBehaviour:
   allyUnitData: {fileID: 11400000, guid: 04f004db7b1f9704d985ca6c2244d458, type: 2}
   actionDatabase: {fileID: 11400000, guid: b18d3c9309e4a874ba8ef366ec38ba89, type: 2}
   battleUILayoutStateController: {fileID: 1861562293}
+  battlePlannedActionVisualController: {fileID: 1861562294}
 --- !u!114 &1861562292
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -26296,6 +26298,19 @@ MonoBehaviour:
       alpha: 1
       transitionDuration: 0.25
       animatorTrigger:
+--- !u!114 &1861562294
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1247086437}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4a9260801d71a0d4ca5ce22bb322f122, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::BattlePlannedActionVisualController
+  logVisualStateChanges: 1
 --- !u!1 &1867672243
 GameObject:
   m_ObjectHideFlags: 0
