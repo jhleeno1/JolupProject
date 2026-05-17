@@ -16,11 +16,6 @@ public class DeckActionButton : MonoBehaviour, IPointerEnterHandler, IPointerExi
     public TMP_Text actionNameText;
 
     /// <summary>
-    /// 버튼 내부에 표시할 액션 요약 설명 텍스트입니다.
-    /// </summary>
-    public TMP_Text actionSimpleDescriptionText;
-
-    /// <summary>
     /// 버튼 내부에 표시할 액션 이미지입니다.
     /// </summary>
     public Image actionImage;
@@ -87,9 +82,6 @@ public class DeckActionButton : MonoBehaviour, IPointerEnterHandler, IPointerExi
 
         if (actionNameText != null)
             actionNameText.text = actionName;
-
-        if (actionSimpleDescriptionText != null)
-            actionSimpleDescriptionText.text = GetSimpleDescription(description);
 
         if (actionImage != null)
         {
@@ -202,28 +194,12 @@ public class DeckActionButton : MonoBehaviour, IPointerEnterHandler, IPointerExi
     }
 
     /// <summary>
-    /// 버튼 내부에 맞는 첫 줄 요약 설명을 추출합니다.
-    /// </summary>
-    /// <param name="description">액션 상세 설명입니다.</param>
-    /// <returns>버튼에 표시할 요약 설명입니다.</returns>
-    private static string GetSimpleDescription(string description)
-    {
-        if (string.IsNullOrWhiteSpace(description))
-            return string.Empty;
-
-        int lineBreak = description.IndexOf('\n');
-        return lineBreak >= 0 ? description.Substring(0, lineBreak).Trim() : description.Trim();
-    }
-
-    /// <summary>
     /// 프리팹에 배치된 자식 UI 오브젝트를 이름 기준으로 연결합니다.
     /// </summary>
     private void BindMissingReferences()
     {
         if (actionNameText == null)
             actionNameText = FindComponentInChildrenByName<TMP_Text>("[Text] Action Name");
-        if (actionSimpleDescriptionText == null)
-            actionSimpleDescriptionText = FindComponentInChildrenByName<TMP_Text>("[Text] Action Simple Description");
         if (actionImage == null)
             actionImage = FindComponentInChildrenByName<Image>("[Image] ActionImage");
         if (actionImage == null)

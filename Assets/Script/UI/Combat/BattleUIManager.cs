@@ -403,9 +403,14 @@ public class BattleUIManager : Singleton<BattleUIManager>
         UpdatePlannedActionsUI(playerUnit, enemyUnit, isAttackTurn);
     }
 
+    #region Planned Action UI
+
+    /// <summary>
+    /// 현재 턴의 예정 행동 UI를 갱신하고 행동 대응선 수량을 예정 행동 대응 수에 맞춥니다.
+    /// </summary>
     public void UpdatePlannedActionsUI(Unit playerUnit, Unit enemyUnit, bool isAttackTurn)
     {
-        ClearVSInfoUI();
+        ClearPlannedActionButtons();
 
         List<ActionInstance> playerPlanned = isAttackTurn ? playerUnit.plannedAttackActions : playerUnit.plannedDefenseActions;
         List<ActionInstance> enemyPlanned = isAttackTurn ? enemyUnit.plannedDefenseActions : enemyUnit.plannedAttackActions;
@@ -440,11 +445,7 @@ public class BattleUIManager : Singleton<BattleUIManager>
         {
             // 내 유닛과 적 유닛의 예정 행동이 서로 대응되는 수만큼 Divider를 생성합니다.
             int dividerCount = Mathf.Min(playerPlanned.Count, enemyPlanned.Count);
-
-            for (int i = 0; i < dividerCount; i++)
-            {
-                Instantiate(dividerPrefab, dividerContent);
-            }
+            SyncDividerUI(dividerCount);
         }
     }
 
@@ -466,13 +467,110 @@ public class BattleUIManager : Singleton<BattleUIManager>
 
     private void ClearVSInfoUI()
     {
+        ClearPlannedActionButtons();
+        ClearDividers();
+    }
+
+    /// <summary>
+    /// 예정 행동 버튼 영역만 정리하여 버튼 갱신 흐름을 분리합니다.
+    /// </summary>
+    private void ClearPlannedActionButtons()
+    {
         if (playerActionContent != null)
             foreach (Transform child in playerActionContent) Destroy(child.gameObject);
         if (enemyActionContent != null)
             foreach (Transform child in enemyActionContent) Destroy(child.gameObject);
-        if (dividerContent != null)
-            foreach (Transform child in dividerContent) Destroy(child.gameObject);
     }
+
+    /// <summary>
+    /// 행동 대응선 수량을 현재 예정 행동 대응 수와 맞춥니다.
+    /// </summary>
+    private void SyncDividerUI(int dividerCount)
+    {
+        if (dividerContent == null || dividerPrefab == null)
+            return;
+
+        while (dividerContent.childCount < dividerCount)
+        {
+            SpawnDivider();
+        }
+
+        while (dividerContent.childCount > dividerCount)
+        {
+            ReturnDivider(dividerContent.GetChild(dividerContent.childCount - 1).gameObject);
+        }
+    }
+
+    /// <summary>
+    /// 모든 행동 대응선을 풀로 반환하여 예정 행동 UI 종료 상태를 만듭니다.
+    /// </summary>
+    private void ClearDividers()
+    {
+        if (dividerContent != null)
+        {
+            for (int i = dividerContent.childCount - 1; i >= 0; i--)
+            {
+                ReturnDivider(dividerContent.GetChild(i).gameObject);
+            }
+        }
+    }
+
+    /// <summary>
+    /// 행동 대응선 프리팹을 풀에서 가져와 예정 행동 UI에 배치합니다.
+    /// </summary>
+    private GameObject SpawnDivider()
+    {
+        GameObject dividerObj;
+        if (PoolManager.Instance != null)
+            dividerObj = PoolManager.Instance.Spawn(dividerPrefab, Vector3.zero, dividerContent, 0f);
+        else
+            dividerObj = Instantiate(dividerPrefab, dividerContent);
+
+        NormalizeDividerTransform(dividerObj);
+        return dividerObj;
+    }
+
+    /// <summary>
+    /// 사용이 끝난 행동 대응선을 풀로 반환하거나 씬에서 정리합니다.
+    /// </summary>
+    private void ReturnDivider(GameObject dividerObj)
+    {
+        if (dividerObj == null)
+            return;
+
+        if (PoolManager.Instance != null && dividerPrefab != null)
+            PoolManager.Instance.ReturnToPool(dividerObj, dividerPrefab.name);
+        else
+            Destroy(dividerObj);
+    }
+
+    /// <summary>
+    /// 풀에서 재사용된 행동 대응선의 UI 계층과 RectTransform 값을 현재 컨텐츠 기준으로 정렬합니다.
+    /// </summary>
+    private void NormalizeDividerTransform(GameObject dividerObj)
+    {
+        if (dividerObj == null)
+            return;
+
+        Transform dividerTransform = dividerObj.transform;
+        dividerTransform.SetParent(dividerContent, false);
+        dividerTransform.SetAsLastSibling();
+
+        if (dividerTransform is RectTransform rectTransform)
+        {
+            rectTransform.anchoredPosition = Vector2.zero;
+            rectTransform.localRotation = Quaternion.identity;
+            rectTransform.localScale = Vector3.one;
+        }
+        else
+        {
+            dividerTransform.localPosition = Vector3.zero;
+            dividerTransform.localRotation = Quaternion.identity;
+            dividerTransform.localScale = Vector3.one;
+        }
+    }
+
+    #endregion
 
     /// <summary>
     /// Shows the execute button with an action that completes on click.
