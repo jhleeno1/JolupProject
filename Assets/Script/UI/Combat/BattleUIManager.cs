@@ -51,6 +51,7 @@ public class BattleUIManager : Singleton<BattleUIManager>
     private bool isInVisualPlayback = false;
 
     private System.Func<bool> currentExecuteAction;
+    private bool isInitialized;
 
     /// <summary>
     /// 플레이어 측 예정 행동 버튼 목록입니다.
@@ -118,8 +119,14 @@ public class BattleUIManager : Singleton<BattleUIManager>
         base.Awake();
     }
 
-    void Start()
+    public void Initialize()
     {
+        if (isInitialized)
+        {
+            ResetUIState();
+            return;
+        }
+
         if (BattleManager.Instance != null)
         {
             BattleManager.Instance.OnBattleStarted += TrackUnitsFromField;
@@ -136,9 +143,17 @@ public class BattleUIManager : Singleton<BattleUIManager>
                 vm.OnVisualStatusUpdate += HandleVisualStatusUpdate;
             }
         }
+
+        ResetUIState();
+        isInitialized = true;
     }
 
     void OnDestroy()
+    {
+        Uninitialize();
+    }
+
+    public void Uninitialize()
     {
         if (BattleManager.Instance != null)
         {
@@ -156,8 +171,26 @@ public class BattleUIManager : Singleton<BattleUIManager>
             }
         }
 
+        ClearTrackedUnits();
+        isInitialized = false;
+    }
+
+    public void ResetUIState()
+    {
+        isInVisualPlayback = false;
+        currentExecuteAction = null;
+        ClearTrackedUnits();
+        ClearDeckUI();
+        HideExecuteButton();
+    }
+
+    private void ClearTrackedUnits()
+    {
         if (currentAlly != null) currentAlly.OnStatusChanged -= HandleAllyStatusChanged;
         if (currentEnemy != null) currentEnemy.OnStatusChanged -= HandleEnemyStatusChanged;
+
+        currentAlly = null;
+        currentEnemy = null;
     }
 
     private void TrackUnitsFromField()

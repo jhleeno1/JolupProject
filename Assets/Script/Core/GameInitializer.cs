@@ -27,6 +27,8 @@ public class GameInitializer : MonoBehaviour
     /// </summary>
     [SerializeField] private BattlePlannedActionVisualController battlePlannedActionVisualController;
 
+    [SerializeField] private BattleUIManager battleUIManager;
+
     // Start()에서의 자동 실행을 제거하였습니다.
     // 이제 InitializeGame()은 로비(LobbyUIController)에서 맵 선택 시 명시적으로 호출됩니다.
 
@@ -42,6 +44,12 @@ public class GameInitializer : MonoBehaviour
         if (battleUILayoutStateController != null)
         {
             battleUILayoutStateController.Initialize();
+        }
+
+        BattleUIManager resolvedBattleUIManager = battleUIManager != null ? battleUIManager : BattleUIManager.Instance;
+        if (resolvedBattleUIManager != null)
+        {
+            resolvedBattleUIManager.Initialize();
         }
 
         if (battlePlannedActionVisualController != null)
