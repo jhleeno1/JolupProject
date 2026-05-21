@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a9e29fb69ec6a3649aa983817639d6e8, type: 3}
+  m_Name: VisualData_Boss
+  m_EditorClassIdentifier: Assembly-CSharp::UnitVisualData
+  effectDuration: 2
+  effectParentToUnit: 0
+  idleSprites: []
+  idleEffects: []
+  attackSprites:
+  - {fileID: 21300000, guid: 308c1c86b0159874aaece134b627c229, type: 3}
+  - {fileID: 21300000, guid: 3df82db7c010038409222b95f9193e1c, type: 3}
+  attackEffects: []
+  useAttackPosAnim: 1
+  attackPosOffset: {x: 0.5, y: 0, z: 0}
+  attackPosDuration: 0.15
+  hitSprites:
+  - {fileID: 21300000, guid: 1e11880abbf37d84bb7c335c6c04450c, type: 3}
+  hitEffects: []
+  useHitPosAnim: 1
+  hitPosOffset: {x: -0.3, y: 0, z: 0}
+  hitPosDuration: 0.1
+  defendSprites:
+  - {fileID: 21300000, guid: dada8d975e62dc24bb9216d43cbcc2cf, type: 3}
+  - {fileID: 21300000, guid: 6aef3ae906779984ebfaf8d773547fd6, type: 3}
+  - {fileID: 21300000, guid: a1d244ee19e4ce548b610f473d766003, type: 3}
+  defendEffects: []
+  useDefendPosAnim: 0
+  defendPosOffset: {x: 0, y: -0.1, z: 0}
+  defendPosDuration: 0.15

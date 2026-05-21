@@ -458,6 +458,54 @@ public class BattleManager : Singleton<BattleManager>
             return $"{unit.unitName} HP {unit.currentHp}/{unit.maxHp}, 피로도 {unit.currentFatigue}/{unit.maxFatigue}, FLOW {Mathf.Max(0, unit.currentFlow)}";
         }
 
+        // 턴 종료 시점에 다시 전달할 행동별 효과 문맥 목록입니다.
+        List<ActionEffectContext> turnFinishedEffectContexts = new List<ActionEffectContext>();
+
+        // 단일 행동의 액션 이펙트를 지정된 발동 시점에 맞춰 실행합니다.
+        void TriggerActionEffectTiming(ActionEffect.TriggerTiming timing, Unit owner, Unit opponent, ActionInstance selfAction, ActionInstance opposingAction)
+        {
+            if (selfAction == null)
+                return;
+
+            ActionEffectContext context = new ActionEffectContext
+            {
+                timing = timing,
+                owner = owner,
+                opponent = opponent,
+                selfAction = selfAction,
+                opposingAction = opposingAction,
+                actionIndex = actionIndex,
+                turnResult = result
+            };
+
+            selfAction.TriggerEffects(timing, context);
+        }
+
+        // 같은 공방 순서에 참여한 공격 행동과 방어 행동의 액션 이펙트를 동일한 방식으로 실행합니다.
+        void TriggerActionPairEffectTiming(ActionEffect.TriggerTiming timing, ActionInstance attackAction, ActionInstance defenseAction)
+        {
+            TriggerActionEffectTiming(timing, activeUnit, target, attackAction, defenseAction);
+            TriggerActionEffectTiming(timing, target, activeUnit, defenseAction, attackAction);
+        }
+
+        // 턴 종료 시점 효과 실행을 위해 현재 행동 문맥을 저장합니다.
+        void RegisterTurnFinishedContext(Unit owner, Unit opponent, ActionInstance selfAction, ActionInstance opposingAction)
+        {
+            if (selfAction == null)
+                return;
+
+            turnFinishedEffectContexts.Add(new ActionEffectContext
+            {
+                timing = ActionEffect.TriggerTiming.OnTurnFinished,
+                owner = owner,
+                opponent = opponent,
+                selfAction = selfAction,
+                opposingAction = opposingAction,
+                actionIndex = actionIndex,
+                turnResult = result
+            });
+        }
+
         // 예정된 공격 행동 목록 순차적 실행
         while (actionIndex < activeUnit.plannedAttackActions.Count)
         {
@@ -499,7 +547,10 @@ public class BattleManager : Singleton<BattleManager>
                 break;
             }
 
+            TriggerActionEffectTiming(ActionEffect.TriggerTiming.OnActionPrepared, activeUnit, target, atkInstance, null);
+
             // 실행 시점 효과 발동
+            TriggerActionEffectTiming(ActionEffect.TriggerTiming.OnActionStarted, activeUnit, target, atkInstance, null);
             atkInstance.TriggerOnExecuted(activeUnit, actionIndex);
             atkInstance.isExecuted = true;
             atkInstance.lastUseCost = attackUseCost;
@@ -529,6 +580,8 @@ public class BattleManager : Singleton<BattleManager>
                 defenseUseCost = rules.ActionUseCostRule.CalculateUseCost(plannedDef, target, defenseUseIndex);
                 if (target.currentFatigue >= defenseUseCost)
                 {
+                    TriggerActionEffectTiming(ActionEffect.TriggerTiming.OnActionPrepared, target, activeUnit, plannedDef, atkInstance);
+                    TriggerActionEffectTiming(ActionEffect.TriggerTiming.OnActionStarted, target, activeUnit, plannedDef, atkInstance);
                     plannedDef.TriggerOnExecuted(target, actionIndex); // 수비 행동 실행 시 효과 발동
                     plannedDef.isExecuted = true;
                     target.SpendFatigue(defenseUseCost);
@@ -576,25 +629,51 @@ public class BattleManager : Singleton<BattleManager>
                 result.events.Add(evtNoDef);
             }
 
+            TriggerActionPairEffectTiming(ActionEffect.TriggerTiming.BeforeOpposedAction, atkInstance, defInstance);
+
+            if (defInstance != null && defInstance.baseAction.type == ActionType.Defend)
+                defValue = defInstance.currentValue;
+
             if (atkInstance.currentValue > defValue)
             {
                 flowFormula = rules.FlowRule.GetDebugFormula(atkInstance.currentValue, defValue);
                 // 공격 성공: 수비 값을 뺀 만큼 데미지 적용
                 int finalDamage = atkInstance.currentValue - defValue;
                 Debug.Log($"공격이 수비를 뚫었습니다! ({atkInstance.currentValue} > {defValue}) 예상 피해: {finalDamage}");
-                target.TakeDamage(finalDamage);
-
-                var evtDmg = new VisualEvent(VisualEventType.DamageDealt,
-                    $"Attack succeeds! [{target.unitName}] takes {finalDamage} damage.")
+                bool shouldDealOpposedActionDamage = atkInstance.baseAction == null || atkInstance.baseAction.dealsOpposedActionDamage;
+                if (shouldDealOpposedActionDamage)
                 {
-                    sourceUnit = activeUnit,
-                    targetUnit = target,
-                    value = finalDamage,
-                    atkValue = atkInstance.currentValue,
-                    defValue = defValue
-                };
-                SnapshotUnits(evtDmg);
-                result.events.Add(evtDmg);
+                    CombatEffectContext damageContext = new CombatEffectContext
+                    {
+                        timing = CombatEffectTiming.BeforeDamageApplied,
+                        damageSourceType = DamageSourceType.OpposedAction,
+                        sourceUnit = activeUnit,
+                        targetUnit = target,
+                        sourceAction = atkInstance,
+                        targetAction = defInstance,
+                        actionIndex = actionIndex,
+                        damageAmount = finalDamage,
+                        originalDamageAmount = finalDamage,
+                        turnResult = result
+                    };
+
+                    target.TakeDamage(damageContext);
+
+                    if (damageContext.damageAmount > 0 && !damageContext.isDamageCancelled)
+                    {
+                        var evtDmg = new VisualEvent(VisualEventType.DamageDealt,
+                            $"Attack succeeds! [{target.unitName}] takes {damageContext.damageAmount} damage.")
+                        {
+                            sourceUnit = activeUnit,
+                            targetUnit = target,
+                            value = damageContext.damageAmount,
+                            atkValue = atkInstance.currentValue,
+                            defValue = defValue
+                        };
+                        SnapshotUnits(evtDmg);
+                        result.events.Add(evtDmg);
+                    }
+                }
             }
             else if (defValue > atkInstance.currentValue)
             {
@@ -637,6 +716,8 @@ public class BattleManager : Singleton<BattleManager>
                 result.events.Add(evtDraw);
             }
 
+            TriggerActionPairEffectTiming(ActionEffect.TriggerTiming.AfterOpposedAction, atkInstance, defInstance);
+
             // 액션 처리가 끝난 직후 이벤트 발생 (공격 후 발동되는 유물 등을 위함)
             OnActionExecuted?.Invoke(activeUnit, target, atkInstance);
 
@@ -652,6 +733,10 @@ public class BattleManager : Singleton<BattleManager>
                 $"- 방어자 현재: {GetUnitDebugStats(target)}");
 
             Debug.Log($"[공방 후 상태] {activeUnit.unitName}: {activeUnit.Status} / {target.unitName}: {target.Status}");
+
+            TriggerActionPairEffectTiming(ActionEffect.TriggerTiming.OnActionFinished, atkInstance, defInstance);
+            RegisterTurnFinishedContext(activeUnit, target, atkInstance, defInstance);
+            RegisterTurnFinishedContext(target, activeUnit, defInstance, atkInstance);
 
             // 흐름이 0 이하로 떨어지면 남은 피로도와 상관없이 턴 종료
             if (activeUnit.currentFlow <= 0)
@@ -673,6 +758,11 @@ public class BattleManager : Singleton<BattleManager>
             result.events.Add(evtCycle);
 
             actionIndex++;
+        }
+
+        foreach (ActionEffectContext context in turnFinishedEffectContexts)
+        {
+            context.selfAction.TriggerEffects(ActionEffect.TriggerTiming.OnTurnFinished, context);
         }
 
         return result;
