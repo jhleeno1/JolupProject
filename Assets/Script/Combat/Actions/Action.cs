@@ -44,6 +44,12 @@ public class Action : ScriptableObject
     public int value; // 공격일 땐 공격 값(데미지), 방어일 땐 수비 값
     public int cost = 1; // 행동을 사용할 때 소모되는 피로도 코스트
 
+    /// <summary>
+    /// 기본 공방 결과에서 이 행동이 체력 피해를 발생시키는지 나타냅니다.
+    /// 행동별 전투 성격을 데이터로 제어하기 위한 값입니다.
+    /// </summary>
+    public bool dealsOpposedActionDamage = true;
+
     [TextArea(2, 5)]
     public string description;
 

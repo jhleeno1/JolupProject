@@ -12,6 +12,11 @@ public class BattleCameraController : MonoBehaviour
     [Tooltip("전투 중 상시 동작할 기본 카메라 프로필입니다.")]
     public CameraProfileBase defaultProfile;
 
+    /// <summary>
+    /// 비주얼 재생 시작과 종료 이벤트를 전달하는 매니저 참조입니다.
+    /// </summary>
+    private BattleVisualManager _battleVisualManager;
+
     // 특별 모션이 실행 중일 때는 기본 카메라 연출 이벤트를 무시하기 위한 플래그
     private bool _isSpecialMotionPlaying = false;
 
@@ -41,6 +46,14 @@ public class BattleCameraController : MonoBehaviour
             BattleManager.Instance.OnTargetSelected += HandleTargetSelected;
             BattleManager.Instance.OnTurnEnded += HandleTurnEnded;
             BattleManager.Instance.OnBattleEnded += HandleBattleEnded;
+            BattleManager.Instance.OnPlayerActionRequest += HandlePlayerActionRequest;
+
+            _battleVisualManager = BattleManager.Instance.VisualManager;
+            if (_battleVisualManager != null)
+            {
+                _battleVisualManager.OnVisualsStarted += HandleVisualsStarted;
+                _battleVisualManager.OnVisualsEnded += HandleVisualsEnded;
+            }
         }
     }
 
@@ -52,6 +65,46 @@ public class BattleCameraController : MonoBehaviour
             BattleManager.Instance.OnTargetSelected -= HandleTargetSelected;
             BattleManager.Instance.OnTurnEnded -= HandleTurnEnded;
             BattleManager.Instance.OnBattleEnded -= HandleBattleEnded;
+            BattleManager.Instance.OnPlayerActionRequest -= HandlePlayerActionRequest;
+        }
+
+        if (_battleVisualManager != null)
+        {
+            _battleVisualManager.OnVisualsStarted -= HandleVisualsStarted;
+            _battleVisualManager.OnVisualsEnded -= HandleVisualsEnded;
+        }
+    }
+
+    /// <summary>
+    /// 플레이어 행동 선택 상태에 맞는 카메라 기준 상태를 적용합니다.
+    /// </summary>
+    private void HandlePlayerActionRequest(Unit playerUnit, Unit enemyUnit, bool isAttackTurn)
+    {
+        if (!_isSpecialMotionPlaying)
+        {
+            defaultProfile?.OnActionSetupStarted();
+        }
+    }
+
+    /// <summary>
+    /// 비주얼 재생 상태에 맞는 카메라 기준 상태를 적용합니다.
+    /// </summary>
+    private void HandleVisualsStarted()
+    {
+        if (!_isSpecialMotionPlaying)
+        {
+            defaultProfile?.OnVisualPlaybackStarted();
+        }
+    }
+
+    /// <summary>
+    /// 비주얼 재생 종료 후 이어질 상태에 맞는 카메라 기준 상태를 적용합니다.
+    /// </summary>
+    private void HandleVisualsEnded()
+    {
+        if (!_isSpecialMotionPlaying)
+        {
+            defaultProfile?.OnVisualPlaybackEnded();
         }
     }
 

@@ -2,41 +2,48 @@ using UnityEngine;
 using System;
 using System.Collections.Generic;
 
+/// <summary>
+/// 유닛이 보유한 상태이상 목록과 상태이상 이벤트 전달을 관리합니다.
+/// 상태이상 추가, 제거, 턴 반응, 전투 문맥 반응을 한 곳에서 처리합니다.
+/// </summary>
 [System.Serializable]
 public class UnitStatusEffects
 {
+    /// <summary>이 상태이상 목록을 보유한 유닛입니다.</summary>
     private Unit owner;
     
-    // 현재 보유 중인 상태이상 목록 (다형성 활용)
+    /// <summary>현재 보유 중인 상태이상 목록입니다.</summary>
     public List<StatusEffect> activeEffects = new List<StatusEffect>();
 
-    // 상태이상이 추가되거나 변경될 때 호출되는 이벤트
+    /// <summary>상태이상이 추가, 제거, 변경될 때 호출되는 이벤트입니다.</summary>
     public event System.Action OnStatusEffectChanged;
 
+    /// <summary>
+    /// 상태이상 목록을 보유할 유닛을 지정하여 컨테이너를 생성합니다.
+    /// </summary>
     public UnitStatusEffects(Unit owner)
     {
         this.owner = owner;
     }
 
-    // 다형성을 이용해 하위 클래스 인스턴스(StatusEffect_Poison 등)를 넘겨받음
+    /// <summary>
+    /// 새 상태이상을 추가하고 같은 타입의 상태이상이 있으면 수치를 병합합니다.
+    /// </summary>
     public void AddEffect(StatusEffect newEffect)
     {
         if (newEffect.stacks <= 0) return;
 
         Type effectType = newEffect.GetType();
         
-        // 같은 타입(클래스)의 상태이상이 이미 있는지 확인
         StatusEffect existing = activeEffects.Find(e => e.GetType() == effectType);
 
         if (existing != null)
         {
-            // 있으면 스택 병합
             existing.AddStacks(newEffect.stacks);
             Debug.Log($"{owner.unitName}의 {existing.effectName} 상태이상이 {newEffect.stacks}만큼 증가하여 {existing.stacks}스택이 되었습니다.");
         }
         else
         {
-            // 없으면 새로 추가
             activeEffects.Add(newEffect);
             Debug.Log($"{owner.unitName}에게 {newEffect.effectName} 상태이상이 {newEffect.stacks}만큼 부여되었습니다.");
         }
@@ -44,7 +51,9 @@ public class UnitStatusEffects
         OnStatusEffectChanged?.Invoke();
     }
 
-    // 상태이상 타입명을 이용한 제거
+    /// <summary>
+    /// 상태이상 타입과 수치를 지정하여 상태이상을 감소시키거나 제거합니다.
+    /// </summary>
     public void RemoveEffect(Type effectType, int amount = -1)
     {
         StatusEffect existing = activeEffects.Find(e => e.GetType() == effectType);
@@ -64,17 +73,26 @@ public class UnitStatusEffects
         }
     }
 
+    /// <summary>
+    /// 지정한 상태이상 타입의 현재 수치를 반환합니다.
+    /// </summary>
     public int GetEffectStacks(Type effectType)
     {
         StatusEffect existing = activeEffects.Find(e => e.GetType() == effectType);
         return existing != null ? existing.stacks : 0;
     }
 
+    /// <summary>
+    /// 지정한 상태이상 타입이 현재 적용되어 있는지 반환합니다.
+    /// </summary>
     public bool HasEffect(Type effectType)
     {
         return activeEffects.Exists(e => e.GetType() == effectType);
     }
 
+    /// <summary>
+    /// 현재 보유한 모든 상태이상을 제거합니다.
+    /// </summary>
     public void ClearAllEffects()
     {
         activeEffects.Clear();
@@ -82,17 +100,20 @@ public class UnitStatusEffects
         OnStatusEffectChanged?.Invoke();
     }
 
-    // 이벤트
-    
+    /// <summary>
+    /// 보유한 상태이상에 턴 시작 반응을 전달합니다.
+    /// </summary>
     public void OnTurnStart()
     {
-        // 순회 중 리스트 변경(예: 타이머 만료로 인한 삭제)을 대비하여 ToArray() 사용
         foreach (var effect in activeEffects.ToArray())
         {
             effect.OnTurnStart(owner);
         }
     }
 
+    /// <summary>
+    /// 보유한 상태이상에 턴 종료 반응을 전달합니다.
+    /// </summary>
     public void OnTurnEnd()
     {
         foreach (var effect in activeEffects.ToArray())
@@ -101,11 +122,29 @@ public class UnitStatusEffects
         }
     }
 
+    /// <summary>
+    /// 보유한 상태이상에 기존 피해 반응을 전달합니다.
+    /// </summary>
     public void OnTakeDamage(int damage)
     {
         foreach (var effect in activeEffects.ToArray())
         {
             effect.OnTakeDamage(owner, damage);
+        }
+    }
+
+    /// <summary>
+    /// 보유한 상태이상에 전투 효과 문맥을 전달합니다.
+    /// 상태이상은 문맥을 통해 피해량, 행동값, 결과 기록 등을 조정할 수 있습니다.
+    /// </summary>
+    public void TriggerEffects(CombatEffectContext context)
+    {
+        if (context == null)
+            return;
+
+        foreach (var effect in activeEffects.ToArray())
+        {
+            effect.OnEffectTrigger(context);
         }
     }
 }

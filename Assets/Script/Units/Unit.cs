@@ -233,21 +233,12 @@ public class Unit : MonoBehaviour
         plannedAttackActions.Clear();
         if (attackActions.Count == 0) return;
 
-        int tempFatigue = currentFatigue;
-        while (tempFatigue > 0)
+        while (true)
         {
             DeckAction randomAction = attackActions[Random.Range(0, attackActions.Count)];
-            if (tempFatigue >= randomAction.currentCombatCost)
-            {
-                ActionInstance instance = CreateActionInstance(randomAction);
-                plannedAttackActions.Add(instance);
-                instance.TriggerOnEquipped(this, plannedAttackActions.Count - 1); // 장착 효과 발동
-                tempFatigue -= randomAction.currentCombatCost;
-            }
-            else
-            {
-                break; // 남은 피로도로 사용할 수 있는 코스트의 행동이 없을 때 루프 종료
-            }
+            bool equipped = EquipAction(randomAction);
+            if (!equipped)
+                break;
         }
     }
     // 테스트용: 타겟으로 지정되었을 때 피로도 한도 내에서 랜덤으로 수비 행동을 채움
@@ -256,21 +247,12 @@ public class Unit : MonoBehaviour
         plannedDefenseActions.Clear();
         if (defenseActions.Count == 0) return;
 
-        int tempFatigue = currentFatigue;
-        while (tempFatigue > 0)
+        while (true)
         {
             DeckAction randomAction = defenseActions[Random.Range(0, defenseActions.Count)];
-            if (tempFatigue >= randomAction.currentCombatCost)
-            {
-                ActionInstance instance = CreateActionInstance(randomAction);
-                plannedDefenseActions.Add(instance);
-                instance.TriggerOnEquipped(this, plannedDefenseActions.Count - 1); // 장착 효과 발동
-                tempFatigue -= randomAction.currentCombatCost;
-            }
-            else
-            {
+            bool equipped = EquipAction(randomAction);
+            if (!equipped)
                 break;
-            }
         }
     }
 
@@ -382,7 +364,59 @@ public class Unit : MonoBehaviour
 
     public void TakeDamage(int damage)
     {
-        if (damage <= 0 || isDead) return;
+        ActionEffectContext actionEffectContext = ActionEffectContext.Current;
+        if (actionEffectContext != null)
+        {
+            CombatEffectContext effectDamageContext = new CombatEffectContext
+            {
+                timing = CombatEffectTiming.BeforeDamageApplied,
+                damageSourceType = DamageSourceType.ActionEffect,
+                sourceUnit = actionEffectContext.owner,
+                targetUnit = this,
+                sourceAction = actionEffectContext.selfAction,
+                targetAction = actionEffectContext.opposingAction,
+                actionIndex = actionEffectContext.actionIndex,
+                damageAmount = damage,
+                originalDamageAmount = damage,
+                turnResult = actionEffectContext.turnResult
+            };
+
+            TakeDamage(effectDamageContext);
+            return;
+        }
+
+        CombatEffectContext context = new CombatEffectContext
+        {
+            timing = CombatEffectTiming.BeforeDamageApplied,
+            damageSourceType = DamageSourceType.Other,
+            targetUnit = this,
+            damageAmount = damage,
+            originalDamageAmount = damage
+        };
+
+        TakeDamage(context);
+    }
+
+    /// <summary>
+    /// 전투 효과 문맥을 기반으로 피해를 적용합니다.
+    /// 상태이상은 문맥을 통해 피해량과 처리 흐름을 조정할 수 있습니다.
+    /// </summary>
+    public void TakeDamage(CombatEffectContext context)
+    {
+        if (context == null || isDead)
+            return;
+
+        context.targetUnit = context.targetUnit != null ? context.targetUnit : this;
+        context.originalDamageAmount = context.originalDamageAmount > 0 ? context.originalDamageAmount : context.damageAmount;
+        context.timing = CombatEffectTiming.BeforeDamageApplied;
+
+        context.sourceUnit?.statusEffects?.TriggerEffects(context);
+        if (context.sourceUnit != this)
+            statusEffects?.TriggerEffects(context);
+
+        int damage = Mathf.Max(0, context.damageAmount);
+        if (damage <= 0 || context.isDamageCancelled)
+            return;
 
         statusEffects?.OnTakeDamage(damage);
 
@@ -406,6 +440,12 @@ public class Unit : MonoBehaviour
         Debug.Log($"{unitName}은(는) {damage}의 피해를 입었다! {Status}");
         OnHit?.Invoke();
         CheckDeath();
+
+        context.damageAmount = damage;
+        context.timing = CombatEffectTiming.AfterDamageApplied;
+        context.sourceUnit?.statusEffects?.TriggerEffects(context);
+        if (context.sourceUnit != this)
+            statusEffects?.TriggerEffects(context);
     }
 
     // 지정한 수치만큼 체력을 회복하는 함수

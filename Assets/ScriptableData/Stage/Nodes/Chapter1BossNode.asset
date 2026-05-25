@@ -17,4 +17,4 @@ MonoBehaviour:
   nodeType: 8
   behaviour: {fileID: 11400000, guid: a1000000000000000000000000000011, type: 2}
   completesOnBattleClear: 1
-  enemyData: {fileID: 11400000, guid: d4b5048be3f1c7544902df37a91ba953, type: 2}
+  enemyData: {fileID: 11400000, guid: 9d53895339a06064e8d78c7d4c3cbbb7, type: 2}

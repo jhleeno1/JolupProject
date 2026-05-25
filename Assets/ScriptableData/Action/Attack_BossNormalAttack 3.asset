@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4734fce6e5d7d1341ab084f71a3aad27, type: 3}
+  m_Name: Attack_BossNormalAttack 3
+  m_EditorClassIdentifier: Assembly-CSharp::Action
+  actionId: 
+  actionName: "\uB4DC\uB7EC\uB09C \uBCF8\uC131"
+  icon: {fileID: 0}
+  type: 0
+  value: 10
+  cost: 2
+  dealsOpposedActionDamage: 1
+  description: "\uC774 \uD589\uB3D9\uC758 \uAC12\uB9CC\uD07C \uD53C\uD574\uB97C \uC900\uB2E4."
+  effects: []

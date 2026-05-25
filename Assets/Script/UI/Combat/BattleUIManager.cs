@@ -51,6 +51,27 @@ public class BattleUIManager : Singleton<BattleUIManager>
     private bool isInVisualPlayback = false;
 
     private System.Func<bool> currentExecuteAction;
+    private bool isInitialized;
+
+    /// <summary>
+    /// 플레이어 측 예정 행동 버튼 목록입니다.
+    /// </summary>
+    private readonly List<PlannedActionButton> playerPlannedActionButtons = new List<PlannedActionButton>();
+
+    /// <summary>
+    /// 적 측 예정 행동 버튼 목록입니다.
+    /// </summary>
+    private readonly List<PlannedActionButton> enemyPlannedActionButtons = new List<PlannedActionButton>();
+
+    /// <summary>
+    /// 플레이어 측 예정 행동 버튼을 외부 표시 컨트롤러가 조회할 때 사용하는 목록입니다.
+    /// </summary>
+    public IReadOnlyList<PlannedActionButton> PlayerPlannedActionButtons => playerPlannedActionButtons;
+
+    /// <summary>
+    /// 적 측 예정 행동 버튼을 외부 표시 컨트롤러가 조회할 때 사용하는 목록입니다.
+    /// </summary>
+    public IReadOnlyList<PlannedActionButton> EnemyPlannedActionButtons => enemyPlannedActionButtons;
 
     private void OnEnable()
     {
@@ -98,8 +119,14 @@ public class BattleUIManager : Singleton<BattleUIManager>
         base.Awake();
     }
 
-    void Start()
+    public void Initialize()
     {
+        if (isInitialized)
+        {
+            ResetUIState();
+            return;
+        }
+
         if (BattleManager.Instance != null)
         {
             BattleManager.Instance.OnBattleStarted += TrackUnitsFromField;
@@ -116,9 +143,17 @@ public class BattleUIManager : Singleton<BattleUIManager>
                 vm.OnVisualStatusUpdate += HandleVisualStatusUpdate;
             }
         }
+
+        ResetUIState();
+        isInitialized = true;
     }
 
     void OnDestroy()
+    {
+        Uninitialize();
+    }
+
+    public void Uninitialize()
     {
         if (BattleManager.Instance != null)
         {
@@ -136,8 +171,26 @@ public class BattleUIManager : Singleton<BattleUIManager>
             }
         }
 
+        ClearTrackedUnits();
+        isInitialized = false;
+    }
+
+    public void ResetUIState()
+    {
+        isInVisualPlayback = false;
+        currentExecuteAction = null;
+        ClearTrackedUnits();
+        ClearDeckUI();
+        HideExecuteButton();
+    }
+
+    private void ClearTrackedUnits()
+    {
         if (currentAlly != null) currentAlly.OnStatusChanged -= HandleAllyStatusChanged;
         if (currentEnemy != null) currentEnemy.OnStatusChanged -= HandleEnemyStatusChanged;
+
+        currentAlly = null;
+        currentEnemy = null;
     }
 
     private void TrackUnitsFromField()
@@ -381,6 +434,9 @@ public class BattleUIManager : Singleton<BattleUIManager>
         // 공격 턴이면 공격 행동 목록을, 수비 턴이면 수비 행동 목록을 가져옵니다.
         List<DeckAction> actionsToShow = isAttackTurn ? playerUnit.attackActions : playerUnit.defenseActions;
 
+        // 덱 UI 생성 직후 고정 액션 설명창에 표시할 첫 번째 덱 버튼입니다.
+        DeckActionButton firstDeckButton = null;
+
         foreach (DeckAction action in actionsToShow)
         {
             GameObject btnObj = Instantiate(deckActionButtonPrefab, deckContentObject);
@@ -388,16 +444,26 @@ public class BattleUIManager : Singleton<BattleUIManager>
             if (deckBtn != null)
             {
                 deckBtn.Setup(action, playerUnit);
+                if (firstDeckButton == null)
+                    firstDeckButton = deckBtn;
                 deckBtn.OnActionSelected += (a) => UpdatePlannedActionsUI(playerUnit, enemyUnit, isAttackTurn);
             }
         }
 
+        if (firstDeckButton != null)
+            firstDeckButton.ShowFixedActionInfo();
+
         UpdatePlannedActionsUI(playerUnit, enemyUnit, isAttackTurn);
     }
 
+    #region Planned Action UI
+
+    /// <summary>
+    /// 현재 턴의 예정 행동 UI를 갱신하고 행동 대응선 수량을 예정 행동 대응 수에 맞춥니다.
+    /// </summary>
     public void UpdatePlannedActionsUI(Unit playerUnit, Unit enemyUnit, bool isAttackTurn)
     {
-        ClearVSInfoUI();
+        ClearPlannedActionButtons();
 
         List<ActionInstance> playerPlanned = isAttackTurn ? playerUnit.plannedAttackActions : playerUnit.plannedDefenseActions;
         List<ActionInstance> enemyPlanned = isAttackTurn ? enemyUnit.plannedDefenseActions : enemyUnit.plannedAttackActions;
@@ -411,6 +477,7 @@ public class BattleUIManager : Singleton<BattleUIManager>
                 if (btn != null)
                 {
                     btn.Setup(a, playerUnit, true, () => UpdatePlannedActionsUI(playerUnit, enemyUnit, isAttackTurn));
+                    playerPlannedActionButtons.Add(btn);
                 }
             }
         }
@@ -424,23 +491,30 @@ public class BattleUIManager : Singleton<BattleUIManager>
                 if (btn != null)
                 {
                     btn.Setup(a, enemyUnit, false, null);
+                    enemyPlannedActionButtons.Add(btn);
                 }
             }
         }
 
         if (dividerContent != null && dividerPrefab != null)
         {
-            int maxActions = Mathf.Max(playerPlanned.Count, enemyPlanned.Count);
-            int dividerCount = maxActions > 0 ? maxActions - 1 : 0;
-
-            for (int i = 0; i < dividerCount; i++)
-            {
-                Instantiate(dividerPrefab, dividerContent);
-            }
+            // 내 유닛과 적 유닛의 예정 행동이 서로 대응되는 수만큼 Divider를 생성합니다.
+            int dividerCount = Mathf.Min(playerPlanned.Count, enemyPlanned.Count);
+            SyncDividerUI(dividerCount);
         }
     }
 
     public void ClearDeckUI()
+    {
+        ClearDeckSelectionUI();
+        ClearVSInfoUI();
+        HideActionInfo();
+    }
+
+    /// <summary>
+    /// 덱 선택 영역과 턴 진행 표시를 정리합니다.
+    /// </summary>
+    public void ClearDeckSelectionUI()
     {
         if (deckContentObject != null)
         {
@@ -449,19 +523,139 @@ public class BattleUIManager : Singleton<BattleUIManager>
 
         if (onAttackIndicator != null) onAttackIndicator.SetActive(false);
         if (onDefenseIndicator != null) onDefenseIndicator.SetActive(false);
-
-        ClearVSInfoUI();
     }
 
-    private void ClearVSInfoUI()
+    /// <summary>
+    /// 예정 행동과 행동 대응선 UI를 정리합니다.
+    /// </summary>
+    public void ClearVSInfoUI()
     {
+        ClearPlannedActionButtons();
+        ClearDividers();
+    }
+
+    /// <summary>
+    /// 현재 표시 중인 예정 행동 버튼 전체에 비주얼 표시 상태를 적용합니다.
+    /// </summary>
+    /// <param name="visualState">적용할 비주얼 표시 상태입니다.</param>
+    public void SetAllPlannedActionButtonVisualState(PlannedActionButton.VisualState visualState)
+    {
+        foreach (PlannedActionButton button in playerPlannedActionButtons)
+        {
+            if (button != null)
+                button.SetVisualState(visualState);
+        }
+
+        foreach (PlannedActionButton button in enemyPlannedActionButtons)
+        {
+            if (button != null)
+                button.SetVisualState(visualState);
+        }
+    }
+
+    /// <summary>
+    /// 예정 행동 버튼 영역만 정리하여 버튼 갱신 흐름을 분리합니다.
+    /// </summary>
+    private void ClearPlannedActionButtons()
+    {
+        playerPlannedActionButtons.Clear();
+        enemyPlannedActionButtons.Clear();
+
         if (playerActionContent != null)
             foreach (Transform child in playerActionContent) Destroy(child.gameObject);
         if (enemyActionContent != null)
             foreach (Transform child in enemyActionContent) Destroy(child.gameObject);
-        if (dividerContent != null)
-            foreach (Transform child in dividerContent) Destroy(child.gameObject);
     }
+
+    /// <summary>
+    /// 행동 대응선 수량을 현재 예정 행동 대응 수와 맞춥니다.
+    /// </summary>
+    private void SyncDividerUI(int dividerCount)
+    {
+        if (dividerContent == null || dividerPrefab == null)
+            return;
+
+        while (dividerContent.childCount < dividerCount)
+        {
+            SpawnDivider();
+        }
+
+        while (dividerContent.childCount > dividerCount)
+        {
+            ReturnDivider(dividerContent.GetChild(dividerContent.childCount - 1).gameObject);
+        }
+    }
+
+    /// <summary>
+    /// 모든 행동 대응선을 풀로 반환하여 예정 행동 UI 종료 상태를 만듭니다.
+    /// </summary>
+    private void ClearDividers()
+    {
+        if (dividerContent != null)
+        {
+            for (int i = dividerContent.childCount - 1; i >= 0; i--)
+            {
+                ReturnDivider(dividerContent.GetChild(i).gameObject);
+            }
+        }
+    }
+
+    /// <summary>
+    /// 행동 대응선 프리팹을 풀에서 가져와 예정 행동 UI에 배치합니다.
+    /// </summary>
+    private GameObject SpawnDivider()
+    {
+        GameObject dividerObj;
+        if (PoolManager.Instance != null)
+            dividerObj = PoolManager.Instance.Spawn(dividerPrefab, Vector3.zero, dividerContent, 0f);
+        else
+            dividerObj = Instantiate(dividerPrefab, dividerContent);
+
+        NormalizeDividerTransform(dividerObj);
+        return dividerObj;
+    }
+
+    /// <summary>
+    /// 사용이 끝난 행동 대응선을 풀로 반환하거나 씬에서 정리합니다.
+    /// </summary>
+    private void ReturnDivider(GameObject dividerObj)
+    {
+        if (dividerObj == null)
+            return;
+
+        if (PoolManager.Instance != null && dividerPrefab != null)
+            PoolManager.Instance.ReturnToPool(dividerObj, dividerPrefab.name);
+        else
+            Destroy(dividerObj);
+    }
+
+    /// <summary>
+    /// 풀에서 재사용된 행동 대응선의 UI 계층과 RectTransform 값을 현재 컨텐츠 기준으로 정렬합니다.
+    /// </summary>
+    private void NormalizeDividerTransform(GameObject dividerObj)
+    {
+        if (dividerObj == null)
+            return;
+
+        Transform dividerTransform = dividerObj.transform;
+        dividerTransform.SetParent(dividerContent, false);
+        dividerTransform.SetAsLastSibling();
+
+        if (dividerTransform is RectTransform rectTransform)
+        {
+            rectTransform.anchoredPosition = Vector2.zero;
+            rectTransform.localRotation = Quaternion.identity;
+            rectTransform.localScale = Vector3.one;
+        }
+        else
+        {
+            dividerTransform.localPosition = Vector3.zero;
+            dividerTransform.localRotation = Quaternion.identity;
+            dividerTransform.localScale = Vector3.one;
+        }
+    }
+
+    #endregion
 
     /// <summary>
     /// Shows the execute button with an action that completes on click.
@@ -509,12 +703,17 @@ public class BattleUIManager : Singleton<BattleUIManager>
 
     private void HandlePlayerActionFinished()
     {
-        ClearDeckUI();
+        ClearDeckSelectionUI();
+        SetAllPlannedActionButtonVisualState(PlannedActionButton.VisualState.Waiting);
         HideExecuteButton();
     }
 
     public void ShowActionInfo(string name, string desc, Sprite icon)
     {
+        // 씬 연결 누락 상황에서도 고정 설명창 이미지를 프리팹 자식 구조에서 회수합니다.
+        if (actionInfoImage == null)
+            actionInfoImage = FindActionInfoImage();
+
         if (actionInfoNameText != null) actionInfoNameText.text = name;
         if (actionInfoDescText != null) actionInfoDescText.text = desc;
 
@@ -549,5 +748,26 @@ public class BattleUIManager : Singleton<BattleUIManager>
             if (actionInfoDescText != null) actionInfoDescText.gameObject.SetActive(false);
             if (actionInfoImage != null) actionInfoImage.gameObject.SetActive(false);
         }
+    }
+
+    /// <summary>
+    /// 고정 액션 설명창 아래에 배치된 액션 이미지 컴포넌트를 이름 기준으로 찾습니다.
+    /// </summary>
+    /// <returns>고정 설명창에서 사용할 액션 이미지 컴포넌트입니다.</returns>
+    private Image FindActionInfoImage()
+    {
+        if (actionInfoPanel == null)
+            return null;
+
+        foreach (Transform child in actionInfoPanel.GetComponentsInChildren<Transform>(true))
+        {
+            if ((child.name == "[Image] Action Image" || child.name == "[Image] ActionImage") &&
+                child.TryGetComponent(out Image image))
+            {
+                return image;
+            }
+        }
+
+        return null;
     }
 }

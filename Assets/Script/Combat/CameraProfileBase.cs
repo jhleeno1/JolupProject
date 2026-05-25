@@ -8,6 +8,20 @@ using UnityEngine;
 public abstract class CameraProfileBase : ScriptableObject
 {
     /// <summary>
+    /// 행동 선택 상태에 맞는 카메라 기준 상태를 적용합니다.
+    /// </summary>
+    public abstract void OnActionSetupStarted();
+
+    /// <summary>
+    /// 비주얼 재생 상태에 맞는 카메라 기준 상태를 적용합니다.
+    /// </summary>
+    public abstract void OnVisualPlaybackStarted();
+
+    /// <summary>
+    /// 비주얼 재생 종료 후 이어질 상태에 맞는 카메라 기준 상태를 적용합니다.
+    /// </summary>
+    public abstract void OnVisualPlaybackEnded();
+    /// <summary>
     /// 턴이 시작될 때 카메라가 수행할 연출.
     /// </summary>
     public abstract void OnTurnStarted(Unit activeUnit);
