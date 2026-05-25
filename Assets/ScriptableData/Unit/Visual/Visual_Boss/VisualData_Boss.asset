@@ -14,6 +14,77 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::UnitVisualData
   effectDuration: 2
   effectParentToUnit: 0
+  idleMotion:
+    enabled: 1
+    motionMode: 1
+    sprites: []
+    visualPrefab: {fileID: 6836143685726982822, guid: f8034a0ccb128b843934d106a63be6bd, type: 3}
+    visualLocalPosition: {x: 0, y: 0, z: 0}
+    visualLocalEulerAngles: {x: 0, y: 0, z: 0}
+    visualLocalScale: {x: 1, y: 1, z: 1}
+    animatorController: {fileID: 9100000, guid: e0b5cfe935683654cbdd40ace01e1220, type: 2}
+    animatorStateName: Idle
+    animatorTriggerName: 
+    effects: []
+    usePositionAnimation: 0
+    positionOffset: {x: 0, y: 0, z: 0}
+    positionDuration: 0.15
+    useIdleBreathingAnimation: 1
+  attackMotion:
+    enabled: 1
+    motionMode: 0
+    sprites:
+    - {fileID: 21300000, guid: 308c1c86b0159874aaece134b627c229, type: 3}
+    - {fileID: 21300000, guid: 3df82db7c010038409222b95f9193e1c, type: 3}
+    visualPrefab: {fileID: 0}
+    visualLocalPosition: {x: 0, y: 0, z: 0}
+    visualLocalEulerAngles: {x: 0, y: 0, z: 0}
+    visualLocalScale: {x: 1, y: 1, z: 1}
+    animatorController: {fileID: 0}
+    animatorStateName: 
+    animatorTriggerName: 
+    effects:
+    - {fileID: 7126122175810991318, guid: bba49bbc3b6679a49b0ed3b2bbd6b081, type: 3}
+    usePositionAnimation: 0
+    positionOffset: {x: 0, y: 0, z: 0}
+    positionDuration: 0.15
+    useIdleBreathingAnimation: 1
+  hitMotion:
+    enabled: 1
+    motionMode: 0
+    sprites:
+    - {fileID: 21300000, guid: 1e11880abbf37d84bb7c335c6c04450c, type: 3}
+    visualPrefab: {fileID: 0}
+    visualLocalPosition: {x: 0, y: 0, z: 0}
+    visualLocalEulerAngles: {x: 0, y: 0, z: 0}
+    visualLocalScale: {x: 1, y: 1, z: 1}
+    animatorController: {fileID: 0}
+    animatorStateName: 
+    animatorTriggerName: 
+    effects: []
+    usePositionAnimation: 0
+    positionOffset: {x: 0, y: 0, z: 0}
+    positionDuration: 0.15
+    useIdleBreathingAnimation: 1
+  defendMotion:
+    enabled: 1
+    motionMode: 0
+    sprites:
+    - {fileID: 21300000, guid: dada8d975e62dc24bb9216d43cbcc2cf, type: 3}
+    - {fileID: 21300000, guid: 6aef3ae906779984ebfaf8d773547fd6, type: 3}
+    - {fileID: 21300000, guid: a1d244ee19e4ce548b610f473d766003, type: 3}
+    visualPrefab: {fileID: 0}
+    visualLocalPosition: {x: 0, y: 0, z: 0}
+    visualLocalEulerAngles: {x: 0, y: 0, z: 0}
+    visualLocalScale: {x: 1, y: 1, z: 1}
+    animatorController: {fileID: 0}
+    animatorStateName: 
+    animatorTriggerName: 
+    effects: []
+    usePositionAnimation: 0
+    positionOffset: {x: 0, y: 0, z: 0}
+    positionDuration: 0.15
+    useIdleBreathingAnimation: 1
   idleSprites: []
   idleEffects: []
   attackSprites:

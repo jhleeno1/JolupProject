@@ -17,7 +17,8 @@ MonoBehaviour:
   icon: {fileID: 0}
   type: 0
   value: 1
-  cost: 1
+  cost: 0
   dealsOpposedActionDamage: 1
   description: 
-  effects: []
+  effects:
+  - {fileID: 11400000, guid: 43725e62a03826e4e80ecd3b73b6178d, type: 2}

@@ -20,7 +20,7 @@ Material:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: Universal Render Pipeline_2D_Sprite-Unlit-Default
+  m_Name: "\uBD88\uD22C\uBA85\uC2A4\uD504\uB77C\uC774\uD2B8"
   m_Shader: {fileID: 4800000, guid: 99bd26bbe74b7b14489dccdf2f62cc4c, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0

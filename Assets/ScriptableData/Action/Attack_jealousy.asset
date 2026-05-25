@@ -17,7 +17,7 @@ MonoBehaviour:
   icon: {fileID: 0}
   type: 0
   value: 10
-  cost: 2
+  cost: 0
   dealsOpposedActionDamage: 1
   description: "\uC774 \uD589\uB3D9\uACFC \uD569\uC744 \uB9DE\uB304 \uD589\uB3D9\uAC12\uACFC
     \uC774 \uD589\uB3D9\uAC12\uC758 \uCC28\uC774 * 10% \uB9CC\uD07C\uC758 \uC0C1\uB300\uC758

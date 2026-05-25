@@ -12,11 +12,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 71e79c550605d4f4793112e4d04d0cd5, type: 3}
   m_Name: "Enemy_\uC9C8\uD22C 1"
   m_EditorClassIdentifier: Assembly-CSharp::UnitData
-  unitName: 
-  visualData: {fileID: 0}
+  unitName: "\uC9C8\uD22C\uC758 \uAD34\uC218"
+  visualData: {fileID: 11400000, guid: 7b4faf19a09acaf49acddb79738d2a6e, type: 2}
   goldReward: 666
+  hiddenPassives:
+  - {fileID: 11400000, guid: 3673ce68a812bc04798cc5c632d057b9, type: 2}
   statProfile: {fileID: 11400000, guid: c61fe5c2808823f41ace0dd8f8d1630e, type: 2}
+  actionPattern: {fileID: 11400000, guid: 73b0e9eaf282228478e24834faaa9b45, type: 2}
   speed: 10
   attackActions:
+  - {fileID: 11400000, guid: c769b70e5ec8bde4ab7b6bf01faaa66e, type: 2}
+  - {fileID: 11400000, guid: 21a672d95bb542947a6bb86ffbdc4554, type: 2}
+  - {fileID: 11400000, guid: e441d3d50e0782942909bf807f00803f, type: 2}
+  - {fileID: 11400000, guid: 22a2b6af04646f446bbf68979e9d23f9, type: 2}
   - {fileID: 11400000, guid: 89dcaf3ac8751a649ad4d83029a179ad, type: 2}
   defenseActions: []
