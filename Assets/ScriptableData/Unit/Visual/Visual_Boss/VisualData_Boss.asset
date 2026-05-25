@@ -31,7 +31,7 @@ MonoBehaviour:
     positionDuration: 0.15
     useIdleBreathingAnimation: 1
   attackMotion:
-    enabled: 1
+    enabled: 0
     motionMode: 0
     sprites:
     - {fileID: 21300000, guid: 308c1c86b0159874aaece134b627c229, type: 3}
@@ -90,9 +90,10 @@ MonoBehaviour:
   attackSprites:
   - {fileID: 21300000, guid: 308c1c86b0159874aaece134b627c229, type: 3}
   - {fileID: 21300000, guid: 3df82db7c010038409222b95f9193e1c, type: 3}
-  attackEffects: []
+  attackEffects:
+  - {fileID: 7126122175810991318, guid: bba49bbc3b6679a49b0ed3b2bbd6b081, type: 3}
   useAttackPosAnim: 1
-  attackPosOffset: {x: 0.5, y: 0, z: 0}
+  attackPosOffset: {x: -0.5, y: 0, z: 0}
   attackPosDuration: 0.15
   hitSprites:
   - {fileID: 21300000, guid: 1e11880abbf37d84bb7c335c6c04450c, type: 3}
