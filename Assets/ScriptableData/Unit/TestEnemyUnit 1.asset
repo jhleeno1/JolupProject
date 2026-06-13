@@ -13,10 +13,11 @@ MonoBehaviour:
   m_Name: TestEnemyUnit 1
   m_EditorClassIdentifier: Assembly-CSharp::UnitData
   unitName: "\uD14C\uC2A4\uD2B8\uC6A9\uC801\uAD702"
-  visualData: {fileID: 11400000, guid: 9879bcc1dd95563498d7431fee51683c, type: 2}
+  visualData: {fileID: 11400000, guid: 867ac9ee0ce08fd4a9b7f420a53d8644, type: 2}
   goldReward: 10
-  maxHp: 9999
-  fatigue: 50
+  hiddenPassives: []
+  statProfile: {fileID: 0}
+  actionPattern: {fileID: 0}
   speed: 10
   attackActions:
   - {fileID: 11400000, guid: f825664d345990840a000758e6a87320, type: 2}
