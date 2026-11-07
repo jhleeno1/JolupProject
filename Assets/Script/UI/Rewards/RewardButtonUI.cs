@@ -17,6 +17,11 @@ public class RewardButtonUI : MonoBehaviour
     private Action<ShopOfferData> onClickShopOffer;
     private bool isShopMode;
 
+    public TMP_Text TitleText => titleText;
+    public TMP_Text DescriptionText => descriptionText;
+    public Image IconImage => iconImage;
+    public Button SelectButton => selectButton;
+
     private void Awake()
     {
         if (selectButton == null)
