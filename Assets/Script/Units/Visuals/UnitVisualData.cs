@@ -65,6 +65,17 @@ public class UnitVisualMotionData
 
     /// <summary>Idle 상태에서 기본 호흡 모션을 함께 사용할지 여부입니다.</summary>
     public bool useIdleBreathingAnimation = true;
+
+    [Tooltip("이 모션을 표시한 뒤 자동으로 대기로 복귀합니다.")]
+    public bool returnToIdle = false;
+
+    [Min(0.01f)] public float displayDuration = 0.2f;
+
+    [Tooltip("스프라이트의 높이와 발 위치를 대기 프리팹에 맞춥니다. 원본 이미지는 왼쪽을 향해야 합니다.")]
+    public bool fitSpriteToIdlePrefab = false;
+
+    [Tooltip("위치 오프셋의 X를 상대 방향 기준으로 적용합니다. 양수는 전진, 음수는 후퇴입니다.")]
+    public bool positionRelativeToOpponent = false;
 }
 
 /// <summary>
@@ -92,6 +103,12 @@ public class UnitVisualData : ScriptableObject
 
     /// <summary>Hit 상태에서 사용할 확장 모션 데이터입니다.</summary>
     public UnitVisualMotionData hitMotion = new UnitVisualMotionData();
+
+    [Tooltip("피격 표현 후 자동으로 Idle 상태로 복귀합니다.")]
+    public bool returnToIdleAfterHit = false;
+
+    [Min(0.01f)]
+    public float hitDisplayDuration = 0.2f;
 
     /// <summary>Defend 상태에서 사용할 확장 모션 데이터입니다.</summary>
     public UnitVisualMotionData defendMotion = new UnitVisualMotionData();

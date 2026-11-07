@@ -62,6 +62,11 @@ public class UnitVisual : MonoBehaviour
     /// <summary>위치 왕복 모션 코루틴 참조입니다.</summary>
     protected Coroutine posAnimCoroutine;
 
+    private Coroutine stateReturnCoroutine;
+    private SpriteRenderer reactionRenderer;
+    private Bounds idleLocalBounds;
+    private bool hasIdleBounds;
+
     /// <summary>스프라이트 렌더러의 초기 활성화 상태입니다.</summary>
     protected bool initialSpriteRendererEnabled;
 
@@ -158,15 +163,36 @@ public class UnitVisual : MonoBehaviour
         }
 
         ResetTransformPose();
+        if (reactionRenderer != null)
+            reactionRenderer.gameObject.SetActive(false);
 
         UnitVisualMotionData motion = GetMotionData(state);
         if (motion != null && motion.enabled)
         {
             PlayMotionData(state, motion);
-            return;
+        }
+        else
+        {
+            PlayLegacyState(state);
         }
 
-        PlayLegacyState(state);
+        if (state == UnitVisualState.Hit && visualData.returnToIdleAfterHit)
+            stateReturnCoroutine = StartCoroutine(ReturnToIdleAfter(state, visualData.hitDisplayDuration));
+        else if (state != UnitVisualState.Idle && motion != null && motion.enabled && motion.returnToIdle)
+            stateReturnCoroutine = StartCoroutine(ReturnToIdleAfter(state, motion.displayDuration));
+    }
+
+    private IEnumerator ReturnToIdleAfter(UnitVisualState state, float duration)
+    {
+        yield return new WaitForSeconds(Mathf.Max(0.01f, duration));
+        stateReturnCoroutine = null;
+        if (currentState == state)
+            SetState(UnitVisualState.Idle);
+    }
+
+    protected virtual void OnDisable()
+    {
+        StopStateCoroutines();
     }
 
     /// <summary>
@@ -194,6 +220,7 @@ public class UnitVisual : MonoBehaviour
         GameObject prefab = GetVisualPrefabForMotion(motion);
         if (activeVisualPrefabSource == prefab && visualPrefabInstance != null)
         {
+            visualPrefabInstance.SetActive(true);
             ResolveActiveVisualComponents();
             return;
         }
@@ -317,6 +344,12 @@ public class UnitVisual : MonoBehaviour
     /// </summary>
     protected virtual void StopStateCoroutines()
     {
+        if (stateReturnCoroutine != null)
+        {
+            StopCoroutine(stateReturnCoroutine);
+            stateReturnCoroutine = null;
+        }
+
         if (idleCoroutine != null)
         {
             StopCoroutine(idleCoroutine);
@@ -364,6 +397,12 @@ public class UnitVisual : MonoBehaviour
     /// </summary>
     protected virtual void PlayMotionData(UnitVisualState state, UnitVisualMotionData motion)
     {
+        if (motion.motionMode == UnitVisualMotionMode.Sprite && motion.fitSpriteToIdlePrefab)
+        {
+            PlayFittedSprite(state, motion);
+            return;
+        }
+
         PrepareVisualPrefabForMotion(motion);
 
         switch (motion.motionMode)
@@ -384,6 +423,100 @@ public class UnitVisual : MonoBehaviour
 
         SpawnRandomEffect(motion.effects, state.ToString());
         PlayOptionalMotionAnimations(state, motion.usePositionAnimation, motion.positionOffset, motion.positionDuration, motion.useIdleBreathingAnimation);
+    }
+
+    // 일반 적에서만 선택적으로 사용합니다. 기존 대기 프리팹과 Animator를 보존합니다.
+    private void PlayFittedSprite(UnitVisualState state, UnitVisualMotionData motion)
+    {
+        if (visualPrefabInstance == null)
+            PrepareVisualPrefabForMotion(visualData.idleMotion);
+
+        if (visualPrefabInstance != null && visualPrefabInstance.activeSelf)
+        {
+            hasIdleBounds = false;
+            foreach (SpriteRenderer renderer in visualPrefabInstance.GetComponentsInChildren<SpriteRenderer>())
+            {
+                if (!renderer.enabled || renderer.sprite == null) continue;
+                Bounds bounds = renderer.bounds;
+                for (int corner = 0; corner < 8; corner++)
+                {
+                    Vector3 point = visualRoot.InverseTransformPoint(bounds.center + Vector3.Scale(bounds.extents,
+                        new Vector3((corner & 1) == 0 ? -1 : 1, (corner & 2) == 0 ? -1 : 1, (corner & 4) == 0 ? -1 : 1)));
+                    if (!hasIdleBounds) { idleLocalBounds = new Bounds(point, Vector3.zero); hasIdleBounds = true; }
+                    else idleLocalBounds.Encapsulate(point);
+                }
+            }
+            visualPrefabInstance.SetActive(false);
+        }
+
+        if (reactionRenderer == null)
+        {
+            GameObject reaction = new GameObject("Reaction Sprite");
+            reaction.layer = gameObject.layer;
+            reaction.transform.SetParent(visualRoot, false);
+            reactionRenderer = reaction.AddComponent<SpriteRenderer>();
+            if (defaultSpriteRenderer != null)
+            {
+                reactionRenderer.sharedMaterial = defaultSpriteRenderer.sharedMaterial;
+                reactionRenderer.sortingLayerID = defaultSpriteRenderer.sortingLayerID;
+                reactionRenderer.sortingOrder = defaultSpriteRenderer.sortingOrder;
+            }
+        }
+        if (defaultSpriteRenderer != null) defaultSpriteRenderer.enabled = false;
+        reactionRenderer.gameObject.SetActive(true);
+        spriteRenderer = reactionRenderer;
+        SetRandomSprite(motion.sprites, state.ToString());
+
+        Vector3 localForward = visualRoot.InverseTransformVector(GetOpponentDirection());
+        reactionRenderer.flipX = localForward.x > 0f;
+        Transform reactionTransform = reactionRenderer.transform;
+        reactionTransform.localScale = Vector3.one;
+        reactionTransform.localPosition = Vector3.zero;
+        if (hasIdleBounds && reactionRenderer.sprite != null)
+        {
+            // Tight mesh vertices exclude transparent margins in the supplied PNG.
+            Vector2[] vertices = reactionRenderer.sprite.vertices;
+            Bounds spriteBounds = reactionRenderer.sprite.bounds;
+            if (vertices.Length > 0)
+            {
+                spriteBounds = new Bounds(vertices[0], Vector3.zero);
+                foreach (Vector2 vertex in vertices) spriteBounds.Encapsulate(vertex);
+            }
+            float scale = idleLocalBounds.size.y / Mathf.Max(0.001f, spriteBounds.size.y);
+            reactionTransform.localScale = Vector3.one * scale;
+            float centerX = spriteBounds.center.x * (reactionRenderer.flipX ? -1f : 1f);
+            reactionTransform.localPosition = new Vector3(idleLocalBounds.center.x - centerX * scale,
+                idleLocalBounds.min.y - spriteBounds.min.y * scale, idleLocalBounds.center.z);
+        }
+
+        Vector3 offset = motion.positionOffset;
+        if (motion.positionRelativeToOpponent)
+        {
+            Vector3 worldOffset = GetOpponentDirection() * offset.x + Vector3.up * offset.y + Vector3.forward * offset.z;
+            offset = transform.parent != null ? transform.parent.InverseTransformVector(worldOffset) : worldOffset;
+        }
+        float duration = motion.returnToIdle ? Mathf.Min(motion.positionDuration, motion.displayDuration) : motion.positionDuration;
+        PlayOptionalMotionAnimations(state, motion.usePositionAnimation, offset, duration, false);
+        SpawnRandomEffect(motion.effects, state.ToString());
+    }
+
+    private Vector3 GetOpponentDirection()
+    {
+        bool enemy = attachedUnit == null || attachedUnit.unitType == Unit.UnitType.Enemy;
+        Unit nearest = null;
+        float distance = float.PositiveInfinity;
+        if (attachedUnit != null && BattleManager.Instance != null)
+        {
+            List<Unit> opponents = enemy ? BattleManager.Instance.field.allies : BattleManager.Instance.field.enemies;
+            foreach (Unit opponent in opponents)
+            {
+                if (opponent == null || !opponent.gameObject.activeInHierarchy) continue;
+                float candidate = (opponent.transform.position - attachedUnit.transform.position).sqrMagnitude;
+                if (candidate < distance) { distance = candidate; nearest = opponent; }
+            }
+        }
+        float deltaX = nearest != null ? nearest.transform.position.x - attachedUnit.transform.position.x : 0f;
+        return Vector3.right * (Mathf.Abs(deltaX) > 0.001f ? Mathf.Sign(deltaX) : (enemy ? -1f : 1f));
     }
 
     /// <summary>

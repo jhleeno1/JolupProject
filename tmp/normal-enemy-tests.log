@@ -1,0 +1,27 @@
+[Licensing::Module] Trying to connect to existing licensing client channel...
+Built from '6000.3/staging' branch; Version is '6000.3.11f1 (3000ef702840) revision 3145967'; Using compiler version '194234433'; Build Type 'Release'
+[Licensing::IpcConnector] Successfully connected to: "LicenseClient-seong" at "2026-11-07T20:46:07.3255185Z"
+OS: 'Windows 11  (10.0.26200) Core' Language: 'ko' Physical Memory: 31860 MB
+BatchMode: 1, IsHumanControllingUs: 0, StartBugReporterOnCrash: 0, Is64bit: 1
+System  architecture: x64
+Process architecture: x64
+Date: 2026-11-07T20:46:07Z
+
+COMMAND LINE ARGUMENTS:
+C:\Program Files\Unity\Hub\Editor\6000.3.11f1\Editor\Unity.com
+-batchmode
+-nographics
+-projectPath
+C:/Users/seong/Capstone/JolupProject
+-runTests
+-testPlatform
+EditMode
+-testFilter
+NormalEnemyVisualTests
+-testResults
+C:/Users/seong/Capstone/JolupProject/tmp/normal-enemy-tests.xml
+-logFile
+C:/Users/seong/Capstone/JolupProject/tmp/normal-enemy-tests.log
+Successfully changed project path to: C:/Users/seong/Capstone/JolupProject
+C:/Users/seong/Capstone/JolupProject
+Exiting without the bug reporter. Application will terminate with return code 1
