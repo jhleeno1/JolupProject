@@ -12,6 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a9e29fb69ec6a3649aa983817639d6e8, type: 3}
   m_Name: UnitVisual_NormalEnemy
   m_EditorClassIdentifier: Assembly-CSharp::UnitVisualData
+  returnToIdleAfterHit: 1
+  hitDisplayDuration: 1
   effectDuration: 2
   effectParentToUnit: 0
   idleMotion:
@@ -31,9 +33,10 @@ MonoBehaviour:
     positionDuration: 0.15
     useIdleBreathingAnimation: 0
   attackMotion:
-    enabled: 0
+    enabled: 1
     motionMode: 0
-    sprites: []
+    sprites:
+    - {fileID: 21300000, guid: 2a6f7b89e5a248468d398d58e9362884, type: 3}
     visualPrefab: {fileID: 0}
     visualLocalPosition: {x: 0, y: 0, z: 0}
     visualLocalEulerAngles: {x: 0, y: 0, z: 0}
@@ -42,14 +45,19 @@ MonoBehaviour:
     animatorStateName: 
     animatorTriggerName: 
     effects: []
-    usePositionAnimation: 0
-    positionOffset: {x: 0, y: 0, z: 0}
-    positionDuration: 0.15
-    useIdleBreathingAnimation: 1
+    usePositionAnimation: 1
+    positionOffset: {x: 0.3, y: 0, z: 0}
+    positionDuration: 0.2
+    useIdleBreathingAnimation: 0
+    returnToIdle: 1
+    displayDuration: 0.2
+    positionRelativeToOpponent: 1
+    fitSpriteToIdlePrefab: 1
   hitMotion:
-    enabled: 0
+    enabled: 1
     motionMode: 0
-    sprites: []
+    sprites:
+    - {fileID: 21300000, guid: 2a6f7b89e5a248468d398d58e9362884, type: 3}
     visualPrefab: {fileID: 0}
     visualLocalPosition: {x: 0, y: 0, z: 0}
     visualLocalEulerAngles: {x: 0, y: 0, z: 0}
@@ -61,11 +69,13 @@ MonoBehaviour:
     usePositionAnimation: 0
     positionOffset: {x: 0, y: 0, z: 0}
     positionDuration: 0.15
-    useIdleBreathingAnimation: 1
+    useIdleBreathingAnimation: 0
+    fitSpriteToIdlePrefab: 1
   defendMotion:
-    enabled: 0
+    enabled: 1
     motionMode: 0
-    sprites: []
+    sprites:
+    - {fileID: 21300000, guid: 2a6f7b89e5a248468d398d58e9362884, type: 3}
     visualPrefab: {fileID: 0}
     visualLocalPosition: {x: 0, y: 0, z: 0}
     visualLocalEulerAngles: {x: 0, y: 0, z: 0}
@@ -74,32 +84,32 @@ MonoBehaviour:
     animatorStateName: 
     animatorTriggerName: 
     effects: []
-    usePositionAnimation: 0
-    positionOffset: {x: 0, y: 0, z: 0}
-    positionDuration: 0.15
-    useIdleBreathingAnimation: 1
+    usePositionAnimation: 1
+    positionOffset: {x: -0.15, y: 0, z: 0}
+    positionDuration: 0.2
+    useIdleBreathingAnimation: 0
+    returnToIdle: 1
+    displayDuration: 0.2
+    positionRelativeToOpponent: 1
+    fitSpriteToIdlePrefab: 1
   idleSprites:
   - {fileID: 21300000, guid: d8470c13342c8bd479af382b1714f73b, type: 3}
   idleEffects: []
   attackSprites:
-  - {fileID: 21300000, guid: 2864ecae156afbd41ba4957e2ae409db, type: 3}
-  - {fileID: 21300000, guid: 59223ae4c00e6de49a7a7d1d7f44c5b9, type: 3}
+  - {fileID: 21300000, guid: 2a6f7b89e5a248468d398d58e9362884, type: 3}
   attackEffects:
   - {fileID: 8190632720943753776, guid: 17e0541ec0bf3a44c9745b2fce01160b, type: 3}
   useAttackPosAnim: 1
   attackPosOffset: {x: 0.5, y: 0, z: 0}
   attackPosDuration: 1
   hitSprites:
-  - {fileID: 21300000, guid: 5a39dafaa638d9f4a9031f78d9bdb618, type: 3}
-  - {fileID: 21300000, guid: a7b1381c034a5aa479d9e9502f8a0dec, type: 3}
-  - {fileID: 21300000, guid: 82552e4bf498a3b46bcc1997fa8376e2, type: 3}
+  - {fileID: 21300000, guid: 2a6f7b89e5a248468d398d58e9362884, type: 3}
   hitEffects: []
   useHitPosAnim: 1
   hitPosOffset: {x: -0.3, y: 0, z: 0}
   hitPosDuration: 1
   defendSprites:
-  - {fileID: 21300000, guid: 52f4ccc18a74d2e439a6ceb80f0c4ccb, type: 3}
-  - {fileID: 21300000, guid: 0c1aae7227b5c9149b3d87c54aa01008, type: 3}
+  - {fileID: 21300000, guid: 2a6f7b89e5a248468d398d58e9362884, type: 3}
   defendEffects: []
   useDefendPosAnim: 1
   defendPosOffset: {x: 0, y: -0.1, z: 0}
