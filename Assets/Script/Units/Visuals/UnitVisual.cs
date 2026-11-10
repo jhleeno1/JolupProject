@@ -47,6 +47,8 @@ public class UnitVisual : MonoBehaviour
     /// <summary>상태별 비주얼 리소스와 재생 설정 데이터입니다.</summary>
     protected UnitVisualData visualData;
 
+    public bool DefendOnResultOnly => visualData != null && visualData.defendOnResultOnly;
+
     /// <summary>현재 적용 중인 비주얼 상태입니다.</summary>
     protected UnitVisualState currentState = UnitVisualState.Idle;
 

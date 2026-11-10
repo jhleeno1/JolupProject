@@ -677,6 +677,16 @@ public class BattleManager : Singleton<BattleManager>
             }
             else if (defValue > atkInstance.currentValue)
             {
+                var evtDefenseSucceeded = new VisualEvent(VisualEventType.DefenseSucceeded)
+                {
+                    sourceUnit = activeUnit,
+                    targetUnit = target,
+                    atkValue = atkInstance.currentValue,
+                    defValue = defValue
+                };
+                SnapshotUnits(evtDefenseSucceeded);
+                result.events.Add(evtDefenseSucceeded);
+
                 // 수비 성공: 전투 규칙에 따라 공격자의 흐름 차감
                 flowDamage = rules.FlowRule.CalculateFlowLoss(atkInstance.currentValue, defValue);
                 flowFormula = rules.FlowRule.GetDebugFormula(atkInstance.currentValue, defValue);

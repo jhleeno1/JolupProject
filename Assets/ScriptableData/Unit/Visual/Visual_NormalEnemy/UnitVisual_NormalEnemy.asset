@@ -36,7 +36,7 @@ MonoBehaviour:
     enabled: 1
     motionMode: 0
     sprites:
-    - {fileID: 21300000, guid: 2a6f7b89e5a248468d398d58e9362884, type: 3}
+    - {fileID: 21300000, guid: ce3cc8162b5640e9b3069a815fe7a671, type: 3}
     visualPrefab: {fileID: 0}
     visualLocalPosition: {x: 0, y: 0, z: 0}
     visualLocalEulerAngles: {x: 0, y: 0, z: 0}
@@ -75,7 +75,7 @@ MonoBehaviour:
     enabled: 1
     motionMode: 0
     sprites:
-    - {fileID: 21300000, guid: 2a6f7b89e5a248468d398d58e9362884, type: 3}
+    - {fileID: 21300000, guid: 1524a65047b74679806c60d0a404dec3, type: 3}
     visualPrefab: {fileID: 0}
     visualLocalPosition: {x: 0, y: 0, z: 0}
     visualLocalEulerAngles: {x: 0, y: 0, z: 0}
@@ -89,9 +89,10 @@ MonoBehaviour:
     positionDuration: 0.2
     useIdleBreathingAnimation: 0
     returnToIdle: 1
-    displayDuration: 0.2
+    displayDuration: 0.3
     positionRelativeToOpponent: 1
     fitSpriteToIdlePrefab: 1
+  defendOnResultOnly: 1
   idleSprites:
   - {fileID: 21300000, guid: d8470c13342c8bd479af382b1714f73b, type: 3}
   idleEffects: []

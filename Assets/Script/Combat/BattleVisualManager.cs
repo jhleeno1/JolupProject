@@ -73,9 +73,17 @@ public class BattleVisualManager : MonoBehaviour
 
                 case VisualEventType.Defend:
                     BroadcastDebugText(evt.message);
-                    if (evt.sourceUnit?.unitVisual != null)
+                    if (evt.sourceUnit?.unitVisual != null && !evt.sourceUnit.unitVisual.DefendOnResultOnly)
                         evt.sourceUnit.unitVisual.SetState(UnitVisualState.Defend);
                     yield return null;
+                    break;
+
+                case VisualEventType.DefenseSucceeded:
+                    if (evt.targetUnit?.unitVisual != null && evt.targetUnit.unitVisual.DefendOnResultOnly)
+                    {
+                        evt.targetUnit.unitVisual.SetState(UnitVisualState.Defend);
+                        yield return null;
+                    }
                     break;
 
                 case VisualEventType.NoDefense:

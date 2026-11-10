@@ -113,6 +113,9 @@ public class UnitVisualData : ScriptableObject
     /// <summary>Defend 상태에서 사용할 확장 모션 데이터입니다.</summary>
     public UnitVisualMotionData defendMotion = new UnitVisualMotionData();
 
+    [Tooltip("방어 시도 대신 성공 또는 동점 결과가 확정될 때만 방어 모션을 표시합니다.")]
+    public bool defendOnResultOnly = false;
+
     /// <summary>Idle 상태에서 사용할 기존 스프라이트 후보 목록입니다.</summary>
     [Header("Idle 상태 (통상) - 기본적으로 첫 번째 이미지를 씁니다.")]
     public List<Sprite> idleSprites = new List<Sprite>();

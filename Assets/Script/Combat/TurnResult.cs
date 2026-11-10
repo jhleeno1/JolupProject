@@ -16,7 +16,8 @@ public enum VisualEventType
     FlowDepleted,       // 흐름 소진으로 턴 종료
     TargetDead,         // 타겟 사망으로 턴 종료
     ActionCycleEnd,     // 공방 사이클 종료 (딜레이용)
-    Message             // 일반 메시지
+    Message,            // 일반 메시지
+    DefenseSucceeded    // 흐름 손실량과 무관한 방어 성공 결과
 }
 
 /// <summary>
