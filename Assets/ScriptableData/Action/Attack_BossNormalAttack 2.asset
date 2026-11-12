@@ -19,5 +19,5 @@ MonoBehaviour:
   value: 6
   cost: 2
   dealsOpposedActionDamage: 1
-  description: "\uC774 \uD589\uB3D9\uC758 \uAC12\uB9CC\uD07C \uD53C\uD574\uB97C \uC900\uB2E4."
+  description: "\uC0C1\uB300\uC5D0\uAC8C {value} \uD53C\uD574\uB97C \uC785\uD78C\uB2E4."
   effects: []

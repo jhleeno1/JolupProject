@@ -1,6 +1,7 @@
 using UnityEngine;
 using System.Collections;
 using System.Collections.Generic;
+using UnityEngine.Rendering;
 
 /// <summary>
 /// 유닛의 전투 표현 상태를 정의합니다.
@@ -32,11 +33,32 @@ public class UnitVisual : MonoBehaviour
     /// <summary>애니메이터 방식에서 상태나 트리거를 재생할 대상입니다.</summary>
     [SerializeField] protected Animator animator;
 
+    /// <summary>스프라이트가 깊이를 쓰게 해서, 뒤를 지나가는 3D 이펙트가 스프라이트에 가려지게 할지 여부입니다.</summary>
+    [Tooltip("켜면 유닛 스프라이트가 불투명한 부분의 깊이를 씁니다. 캐릭터 뒤를 지나는 이펙트(검격 궤적 등)가 스프라이트에 자연스럽게 가려집니다.")]
+    [SerializeField] protected bool writeSpriteDepth = true;
+
+    private const string SpriteDepthMaterialPath = "STS_SpriteDepthWrite";
+    private const string SpriteDepthShaderName = "STS/Sprite Depth Write";
+    private static Material spriteDepthMaterial;
+
     /// <summary>유닛 프리팹에 배치된 기본 스프라이트 렌더러입니다.</summary>
     protected SpriteRenderer defaultSpriteRenderer;
 
     /// <summary>데이터에서 생성한 유닛별 비주얼 프리팹 인스턴스입니다.</summary>
     protected GameObject visualPrefabInstance;
+
+    /// <summary>상태별로 직전에 선택된 스프라이트입니다. 같은 모션이 반복될 때 다른 스프라이트를 우선 고르는 데 사용합니다.</summary>
+    private readonly Dictionary<string, Sprite> lastPickedSprites = new Dictionary<string, Sprite>();
+
+    private struct RecentEffect
+    {
+        public GameObject instance;
+        public float time;
+    }
+
+    /// <summary>같은 추가 이펙트가 이 시간(초) 안에 다시 요청되면 새로 만들지 않고 기존 것을 다시 재생합니다.</summary>
+    private const float duplicateEffectWindow = 0.6f;
+    private readonly Dictionary<GameObject, RecentEffect> recentExtraEffects = new Dictionary<GameObject, RecentEffect>();
 
     /// <summary>현재 생성된 비주얼 프리팹의 원본 에셋입니다.</summary>
     protected GameObject activeVisualPrefabSource;
@@ -72,6 +94,33 @@ public class UnitVisual : MonoBehaviour
     /// <summary>스프라이트 렌더러의 초기 활성화 상태입니다.</summary>
     protected bool initialSpriteRendererEnabled;
 
+    /// <summary>이펙트를 유닛 렌더러 중 가장 앞의 정렬값보다 얼마나 더 앞에 둘지 정하는 여유값입니다.</summary>
+    protected const int EffectSortingOrderPadding = 10;
+
+    /// <summary>스폰된 적이 있는 이펙트 인스턴스입니다. 유닛 정렬값 계산에서 제외합니다.</summary>
+    private static readonly HashSet<GameObject> spawnedEffectInstances = new HashSet<GameObject>();
+
+    /// <summary>풀에서 재사용되는 이펙트 렌더러의 원래 정렬 순서입니다.</summary>
+    private static readonly Dictionary<Renderer, int> effectOriginalSortingOrders = new Dictionary<Renderer, int>();
+
+    /// <summary>모션 전환 흐림 잔상을 담는 씬 루트 오브젝트입니다. 유닛 계층 밖에 두어 렌더러 탐색에 섞이지 않게 합니다.</summary>
+    private Transform blurGhostRoot;
+
+    /// <summary>재사용되는 잔상 렌더러 목록입니다.</summary>
+    private readonly List<SpriteRenderer> blurGhostPool = new List<SpriteRenderer>();
+
+    /// <summary>현재 흐림 연출이 따라가는 원본 스프라이트 렌더러 목록입니다.</summary>
+    private readonly List<SpriteRenderer> blurSources = new List<SpriteRenderer>();
+
+    /// <summary>흐림 연출 경과 시간입니다. 음수이면 재생 중이 아닙니다.</summary>
+    private float blurElapsed = -1f;
+
+    /// <summary>첫 단계 잔상의 월드 기준 퍼짐 거리입니다.</summary>
+    private float blurBaseSpread;
+
+    /// <summary>잔상을 원본 파츠 전체보다 앞에 그리기 위해 더하는 정렬 순서 값입니다.</summary>
+    private int blurOrderShift;
+
     /// <summary>
     /// 유닛과 비주얼 데이터를 연결하고 초기 상태를 재생합니다.
     /// 컴포넌트 참조를 자동 보정해 프리팹 구성 차이를 흡수합니다.
@@ -79,6 +128,7 @@ public class UnitVisual : MonoBehaviour
     public virtual void Initialize(Unit unit, UnitVisualData data)
     {
         ResolveBaseVisualComponents();
+        ApplySpriteDepthMaterial(gameObject);
         visualData = data;
         baseScale = transform.localScale;
         baseLocalPosition = transform.localPosition;
@@ -146,6 +196,9 @@ public class UnitVisual : MonoBehaviour
     {
         UnsubscribeEvents();
         ReleaseVisualPrefabInstance();
+
+        if (blurGhostRoot != null)
+            Destroy(blurGhostRoot.gameObject);
     }
 
     /// <summary>
@@ -154,8 +207,12 @@ public class UnitVisual : MonoBehaviour
     /// </summary>
     public virtual void SetState(UnitVisualState state)
     {
-        StopStateCoroutines();
+        Sprite previousSprite = GetDisplayedSprite();
 
+        StopStateCoroutines();
+        StopTransitionBlur();
+
+        UnitVisualState previousState = currentState;
         currentState = state;
 
         if (visualData == null)
@@ -178,6 +235,9 @@ public class UnitVisual : MonoBehaviour
             PlayLegacyState(state);
         }
 
+        if (ShouldPlayTransitionBlur(state, previousState, previousSprite))
+            StartTransitionBlur();
+
         if (state == UnitVisualState.Hit && visualData.returnToIdleAfterHit)
             stateReturnCoroutine = StartCoroutine(ReturnToIdleAfter(state, visualData.hitDisplayDuration));
         else if (state != UnitVisualState.Idle && motion != null && motion.enabled && motion.returnToIdle)
@@ -195,6 +255,191 @@ public class UnitVisual : MonoBehaviour
     protected virtual void OnDisable()
     {
         StopStateCoroutines();
+        StopTransitionBlur();
+    }
+
+    protected virtual void LateUpdate()
+    {
+        UpdateTransitionBlur();
+    }
+
+    /// <summary>
+    /// 상태 전환 시 흐림 연출을 재생할지 판단합니다.
+    /// 다른 상태로 바뀌면 항상 재생하고, 같은 행동 모션이 이어지면 표시 스프라이트가 바뀐 경우에만 재생합니다.
+    /// </summary>
+    protected virtual bool ShouldPlayTransitionBlur(UnitVisualState state, UnitVisualState previousState, Sprite previousSprite)
+    {
+        if (state == UnitVisualState.Idle)
+            return false;
+
+        if (state != previousState)
+            return true;
+
+        if (visualData == null || !visualData.transitionBlurOnSpriteChange)
+            return false;
+
+        Sprite currentSprite = GetDisplayedSprite();
+        return currentSprite != null && currentSprite != previousSprite;
+    }
+
+    /// <summary>
+    /// 현재 화면에 표시 중인 주 스프라이트를 반환합니다. 보이지 않으면 null입니다.
+    /// </summary>
+    protected virtual Sprite GetDisplayedSprite()
+    {
+        if (spriteRenderer == null || !spriteRenderer.enabled || !spriteRenderer.gameObject.activeInHierarchy)
+            return null;
+
+        return spriteRenderer.sprite;
+    }
+
+    /// <summary>
+    /// 현재 보이는 스프라이트 위에 사방으로 퍼진 반투명 잔상을 겹쳐 흐릿하게 만든 뒤,
+    /// 정해진 단계 수만큼 딱딱 끊어서 잔상을 모아 선명한 상태로 돌아오는 연출을 시작합니다.
+    /// </summary>
+    protected virtual void StartTransitionBlur()
+    {
+        StopTransitionBlur();
+
+        if (visualData == null || !visualData.useTransitionBlur
+            || visualData.transitionBlurAlpha <= 0f || visualData.transitionBlurSpread <= 0f)
+            return;
+
+        bool hasBounds = false;
+        Bounds bounds = default;
+        int minOrder = int.MaxValue;
+        int maxOrder = int.MinValue;
+
+        foreach (SpriteRenderer source in GetComponentsInChildren<SpriteRenderer>())
+        {
+            if (!source.enabled || source.sprite == null || IsEffectRenderer(source))
+                continue;
+
+            blurSources.Add(source);
+            minOrder = Mathf.Min(minOrder, source.sortingOrder);
+            maxOrder = Mathf.Max(maxOrder, source.sortingOrder);
+
+            if (!hasBounds)
+            {
+                bounds = source.bounds;
+                hasBounds = true;
+            }
+            else
+            {
+                bounds.Encapsulate(source.bounds);
+            }
+        }
+
+        if (blurSources.Count == 0)
+            return;
+
+        blurBaseSpread = bounds.size.y * visualData.transitionBlurSpread;
+        blurOrderShift = maxOrder - minOrder + 1;
+
+        if (blurGhostRoot == null)
+            blurGhostRoot = new GameObject($"{gameObject.name} Blur Ghosts").transform;
+
+        int needed = blurSources.Count * Mathf.Max(1, visualData.transitionBlurGhostCount);
+        blurGhostPool.RemoveAll(ghost => ghost == null);
+        while (blurGhostPool.Count < needed)
+        {
+            GameObject ghostObject = new GameObject("Blur Ghost");
+            ghostObject.transform.SetParent(blurGhostRoot, false);
+            ghostObject.SetActive(false);
+            blurGhostPool.Add(ghostObject.AddComponent<SpriteRenderer>());
+        }
+
+        blurElapsed = 0f;
+    }
+
+    /// <summary>
+    /// 잔상을 원본 스프라이트에 맞춰 갱신하고, 경과 시간에 따라 단계별로 퍼짐 거리를 줄입니다.
+    /// Animator가 스프라이트를 바꾼 뒤에 따라가도록 LateUpdate에서 호출합니다.
+    /// </summary>
+    protected virtual void UpdateTransitionBlur()
+    {
+        if (blurElapsed < 0f || visualData == null)
+            return;
+
+        float duration = Mathf.Max(0.01f, visualData.transitionBlurDuration);
+        if (blurElapsed >= duration)
+        {
+            StopTransitionBlur();
+            return;
+        }
+
+        int steps = Mathf.Max(1, visualData.transitionBlurSteps);
+        int step = Mathf.Min(steps - 1, Mathf.FloorToInt(blurElapsed / duration * steps));
+        float spread = blurBaseSpread * (steps - step) / steps;
+
+        Camera cam = Camera.main;
+        Vector3 right = cam != null ? cam.transform.right : Vector3.right;
+        Vector3 up = cam != null ? cam.transform.up : Vector3.up;
+
+        int ghostCount = Mathf.Max(1, visualData.transitionBlurGhostCount);
+        int index = 0;
+        foreach (SpriteRenderer source in blurSources)
+        {
+            bool visible = source != null && source.enabled && source.gameObject.activeInHierarchy && source.sprite != null;
+            for (int g = 0; g < ghostCount; g++, index++)
+            {
+                if (index >= blurGhostPool.Count)
+                    break;
+
+                SpriteRenderer ghost = blurGhostPool[index];
+                if (ghost == null)
+                    continue;
+
+                if (!visible)
+                {
+                    ghost.gameObject.SetActive(false);
+                    continue;
+                }
+
+                float angle = (g + 0.5f) / ghostCount * Mathf.PI * 2f;
+                Vector3 offset = (right * Mathf.Cos(angle) + up * Mathf.Sin(angle)) * spread;
+
+                Transform sourceTransform = source.transform;
+                Transform ghostTransform = ghost.transform;
+                ghostTransform.SetPositionAndRotation(sourceTransform.position + offset, sourceTransform.rotation);
+                ghostTransform.localScale = sourceTransform.lossyScale;
+
+                ghost.gameObject.layer = source.gameObject.layer;
+                ghost.sprite = source.sprite;
+                ghost.flipX = source.flipX;
+                ghost.flipY = source.flipY;
+                ghost.drawMode = source.drawMode;
+                if (source.drawMode != SpriteDrawMode.Simple)
+                    ghost.size = source.size;
+                ghost.sharedMaterial = source.sharedMaterial;
+                ghost.maskInteraction = source.maskInteraction;
+                ghost.sortingLayerID = source.sortingLayerID;
+                ghost.sortingOrder = source.sortingOrder + blurOrderShift;
+
+                Color color = source.color;
+                color.a *= visualData.transitionBlurAlpha;
+                ghost.color = color;
+
+                ghost.gameObject.SetActive(true);
+            }
+        }
+
+        blurElapsed += Time.deltaTime;
+    }
+
+    /// <summary>
+    /// 흐림 연출을 즉시 끝내고 모든 잔상을 숨깁니다.
+    /// </summary>
+    protected virtual void StopTransitionBlur()
+    {
+        blurElapsed = -1f;
+        blurSources.Clear();
+
+        foreach (SpriteRenderer ghost in blurGhostPool)
+        {
+            if (ghost != null)
+                ghost.gameObject.SetActive(false);
+        }
     }
 
     /// <summary>
@@ -243,6 +488,7 @@ public class UnitVisual : MonoBehaviour
         visualPrefabInstance = Instantiate(prefab, visualRoot);
         visualPrefabInstance.name = prefab.name;
         ApplyLayerRecursively(visualPrefabInstance, gameObject.layer);
+        ApplySpriteDepthMaterial(visualPrefabInstance);
 
         Transform instanceTransform = visualPrefabInstance.transform;
         instanceTransform.localPosition = GetVisualLocalPositionForMotion(motion);
@@ -250,6 +496,54 @@ public class UnitVisual : MonoBehaviour
         instanceTransform.localScale = GetVisualLocalScaleForMotion(motion);
 
         ResolveActiveVisualComponents();
+    }
+
+    /// <summary>
+    /// 기본 스프라이트 머티리얼을 쓰는 렌더러를 '깊이를 쓰는 스프라이트' 머티리얼로 바꿉니다.
+    /// 보이는 모습은 기존 Sprite-Unlit과 같고, 불투명한 픽셀의 깊이만 추가로 기록됩니다.
+    /// 직접 만든 머티리얼(셰이더 그래프 등)을 쓰는 렌더러는 건드리지 않습니다.
+    /// </summary>
+    protected virtual void ApplySpriteDepthMaterial(GameObject target)
+    {
+        if (!writeSpriteDepth || target == null)
+            return;
+
+        Material depthMaterial = GetSpriteDepthMaterial();
+        if (depthMaterial == null)
+            return;
+
+        foreach (SpriteRenderer sr in target.GetComponentsInChildren<SpriteRenderer>(true))
+        {
+            Material current = sr.sharedMaterial;
+            if (current == depthMaterial)
+                continue;
+
+            string shaderName = current != null && current.shader != null ? current.shader.name : string.Empty;
+            bool isDefaultSprite = current == null
+                || shaderName.EndsWith("Sprite-Lit-Default")
+                || shaderName.EndsWith("Sprite-Unlit-Default")
+                || shaderName == "Sprites/Default";
+            if (isDefaultSprite)
+                sr.sharedMaterial = depthMaterial;
+        }
+    }
+
+    private static Material GetSpriteDepthMaterial()
+    {
+        if (spriteDepthMaterial != null)
+            return spriteDepthMaterial;
+
+        spriteDepthMaterial = Resources.Load<Material>(SpriteDepthMaterialPath);
+        if (spriteDepthMaterial == null)
+        {
+            Shader shader = Shader.Find(SpriteDepthShaderName);
+            if (shader != null)
+                spriteDepthMaterial = new Material(shader) { name = "STS_SpriteDepthWrite (Runtime)" };
+            else
+                Debug.LogWarning($"[UnitVisual] '{SpriteDepthShaderName}' shader not found. Sprites will not occlude effects.");
+        }
+
+        return spriteDepthMaterial;
     }
 
     /// <summary>
@@ -424,6 +718,7 @@ public class UnitVisual : MonoBehaviour
         }
 
         SpawnRandomEffect(motion.effects, state.ToString());
+        SpawnAllEffects(motion.extraEffects, state.ToString());
         PlayOptionalMotionAnimations(state, motion.usePositionAnimation, motion.positionOffset, motion.positionDuration, motion.useIdleBreathingAnimation);
     }
 
@@ -457,6 +752,7 @@ public class UnitVisual : MonoBehaviour
             reaction.layer = gameObject.layer;
             reaction.transform.SetParent(visualRoot, false);
             reactionRenderer = reaction.AddComponent<SpriteRenderer>();
+            ApplySpriteDepthMaterial(reaction);
             if (defaultSpriteRenderer != null)
             {
                 reactionRenderer.sharedMaterial = defaultSpriteRenderer.sharedMaterial;
@@ -500,6 +796,7 @@ public class UnitVisual : MonoBehaviour
         float duration = motion.returnToIdle ? Mathf.Min(motion.positionDuration, motion.displayDuration) : motion.positionDuration;
         PlayOptionalMotionAnimations(state, motion.usePositionAnimation, offset, duration, false);
         SpawnRandomEffect(motion.effects, state.ToString());
+        SpawnAllEffects(motion.extraEffects, state.ToString());
     }
 
     private Vector3 GetOpponentDirection()
@@ -539,18 +836,22 @@ public class UnitVisual : MonoBehaviour
             case UnitVisualState.Attack:
                 SetRandomSprite(visualData.attackSprites, "Attack");
                 SpawnRandomEffect(visualData.attackEffects, "Attack");
+                SpawnAllEffects(visualData.attackExtraEffects, "Attack");
+                SpawnAllEffects(GetSpriteBoundEffects(visualData.attackSpriteEffects, spriteRenderer != null ? spriteRenderer.sprite : null), "Attack");
                 if (visualData.useAttackPosAnim)
                     posAnimCoroutine = StartCoroutine(PositionBumpCoroutine(visualData.attackPosOffset, visualData.attackPosDuration));
                 break;
             case UnitVisualState.Hit:
                 SetRandomSprite(visualData.hitSprites, "Hit");
                 SpawnRandomEffect(visualData.hitEffects, "Hit");
+                SpawnAllEffects(visualData.hitExtraEffects, "Hit");
                 if (visualData.useHitPosAnim)
                     posAnimCoroutine = StartCoroutine(PositionBumpCoroutine(visualData.hitPosOffset, visualData.hitPosDuration));
                 break;
             case UnitVisualState.Defend:
                 SetRandomSprite(visualData.defendSprites, "Defend");
                 SpawnRandomEffect(visualData.defendEffects, "Defend");
+                SpawnAllEffects(visualData.defendExtraEffects, "Defend");
                 if (visualData.useDefendPosAnim)
                     posAnimCoroutine = StartCoroutine(PositionBumpCoroutine(visualData.defendPosOffset, visualData.defendPosDuration));
                 break;
@@ -644,6 +945,33 @@ public class UnitVisual : MonoBehaviour
     }
 
     /// <summary>
+    /// 스프라이트 목록에서 사용할 인덱스를 고릅니다.
+    /// 설정된 확률로 직전에 같은 상태에서 나온 스프라이트를 제외한 후보 중에서 고르고, 그 외에는 전체에서 무작위로 고릅니다.
+    /// </summary>
+    protected virtual int PickSpriteIndex(List<Sprite> sprites, string stateName)
+    {
+        int count = sprites.Count;
+        float chance = visualData != null ? visualData.differentSpriteChance : 0f;
+
+        if (count > 1 && chance > 0f
+            && lastPickedSprites.TryGetValue(stateName, out Sprite lastSprite) && lastSprite != null
+            && Random.value < chance)
+        {
+            List<int> candidates = new List<int>(count);
+            for (int i = 0; i < count; i++)
+            {
+                if (sprites[i] != lastSprite)
+                    candidates.Add(i);
+            }
+
+            if (candidates.Count > 0)
+                return candidates[Random.Range(0, candidates.Count)];
+        }
+
+        return Random.Range(0, count);
+    }
+
+    /// <summary>
     /// 목록에서 무작위 이미지를 선택해 스프라이트 렌더러에 적용합니다.
     /// </summary>
     protected virtual void SetRandomSprite(List<Sprite> sprites, string stateName)
@@ -656,8 +984,9 @@ public class UnitVisual : MonoBehaviour
 
         if (sprites != null && sprites.Count > 0)
         {
-            int index = Random.Range(0, sprites.Count);
+            int index = PickSpriteIndex(sprites, stateName);
             spriteRenderer.sprite = sprites[index];
+            lastPickedSprites[stateName] = sprites[index];
             Debug.Log($"[UnitVisual] {gameObject.name} applied {stateName} sprite. Index: {index}, Name: {sprites[index]?.name}");
             return;
         }
@@ -685,9 +1014,172 @@ public class UnitVisual : MonoBehaviour
             return;
 
         Transform parent = visualData.effectParentToUnit ? transform : null;
-        PoolManager.Instance.Spawn(prefab, transform.position, parent, visualData.effectDuration);
+        GameObject effectInstance = PoolManager.Instance.Spawn(prefab, transform.position, parent, visualData.effectDuration);
+        BringEffectToFront(effectInstance);
 
         Debug.Log($"[UnitVisual] {gameObject.name} spawned {stateName} effect. Index: {index}, Name: {prefab.name}");
+    }
+
+    /// <summary>
+    /// 목록의 이펙트를 모두 풀 매니저로 생성합니다. 무작위 이펙트 위에 겹쳐 재생하는 추가 이펙트용입니다.
+    /// </summary>
+    /// <summary>
+    /// 현재 표시 중인 스프라이트에 연결된 전용 이펙트 목록을 찾습니다. 없으면 null입니다.
+    /// </summary>
+    protected static List<GameObject> GetSpriteBoundEffects(List<SpriteEffectBinding> bindings, Sprite sprite)
+    {
+        if (bindings == null || sprite == null)
+            return null;
+
+        foreach (SpriteEffectBinding binding in bindings)
+        {
+            if (binding != null && binding.sprite == sprite)
+                return binding.effects;
+        }
+
+        return null;
+    }
+
+    protected virtual void SpawnAllEffects(List<GameObject> effects, string stateName)
+    {
+        if (effects == null || effects.Count == 0)
+            return;
+
+        if (PoolManager.Instance == null)
+        {
+            Debug.LogWarning("[UnitVisual] PoolManager instance is missing.");
+            return;
+        }
+
+        Transform parent = visualData.effectParentToUnit ? transform : null;
+        foreach (GameObject prefab in effects)
+        {
+            if (prefab == null)
+                continue;
+
+            // 같은 상태가 짧은 간격으로 연달아 들어오면(예: 가드 → 회피 스프라이트) 같은 이펙트가 겹쳐 두 개 생기므로,
+            // 방금 만든 인스턴스가 아직 살아 있으면 새로 만들지 않고 그 인스턴스를 현재 포즈 기준으로 다시 배치·재생합니다.
+            if (recentExtraEffects.TryGetValue(prefab, out RecentEffect recent)
+                && recent.instance != null && recent.instance.activeInHierarchy
+                && Time.time - recent.time < duplicateEffectWindow)
+            {
+                SlashVfx replay = recent.instance.GetComponent<SlashVfx>();
+                if (replay != null)
+                    replay.Replay();
+                Debug.Log($"[UnitVisual] {gameObject.name} reused {stateName} extra effect: {prefab.name}");
+                continue;
+            }
+
+            GameObject effectInstance = PoolManager.Instance.Spawn(prefab, transform.position, parent, visualData.effectDuration);
+            BringEffectToFront(effectInstance);
+            Debug.Log($"[UnitVisual] {gameObject.name} spawned {stateName} extra effect: {prefab.name}");
+            recentExtraEffects[prefab] = new RecentEffect { instance = effectInstance, time = Time.time };
+        }
+    }
+
+    /// <summary>
+    /// 스폰된 이펙트가 전투 중인 모든 유닛 스프라이트보다 앞에 그려지도록 정렬 레이어와 순서를 맞춥니다.
+    /// 이펙트 내부 렌더러끼리의 상대 순서는 프리팹 원본 값을 기준으로 유지합니다.
+    /// </summary>
+    protected virtual void BringEffectToFront(GameObject effectInstance)
+    {
+        if (effectInstance == null)
+            return;
+
+        spawnedEffectInstances.RemoveWhere(instance => instance == null);
+        spawnedEffectInstances.Add(effectInstance);
+
+        if (!TryGetFrontmostUnitSorting(effectInstance.transform, out int sortingLayerId, out int frontmostOrder))
+            return;
+
+        int baseOrder = frontmostOrder + EffectSortingOrderPadding;
+
+        SortingGroup effectGroup = effectInstance.GetComponent<SortingGroup>();
+        if (effectGroup != null)
+        {
+            effectGroup.sortingLayerID = sortingLayerId;
+            effectGroup.sortingOrder = baseOrder;
+            return;
+        }
+
+        Renderer[] renderers = effectInstance.GetComponentsInChildren<Renderer>(true);
+        if (renderers.Length == 0)
+            return;
+
+        int minOriginalOrder = int.MaxValue;
+        foreach (Renderer renderer in renderers)
+        {
+            if (!effectOriginalSortingOrders.TryGetValue(renderer, out int originalOrder))
+            {
+                originalOrder = renderer.sortingOrder;
+                effectOriginalSortingOrders[renderer] = originalOrder;
+            }
+
+            minOriginalOrder = Mathf.Min(minOriginalOrder, originalOrder);
+        }
+
+        foreach (Renderer renderer in renderers)
+        {
+            renderer.sortingLayerID = sortingLayerId;
+            renderer.sortingOrder = baseOrder + (effectOriginalSortingOrders[renderer] - minOriginalOrder);
+        }
+    }
+
+    /// <summary>
+    /// 씬의 모든 유닛 비주얼 렌더러 중 가장 앞에 그려지는 정렬 레이어와 순서를 찾습니다.
+    /// 이펙트가 SortingGroup 바깥에 있으면 해당 그룹의 정렬값을 기준으로 비교합니다.
+    /// </summary>
+    protected virtual bool TryGetFrontmostUnitSorting(Transform effectTransform, out int sortingLayerId, out int sortingOrder)
+    {
+        sortingLayerId = 0;
+        sortingOrder = 0;
+        bool found = false;
+        int bestLayerValue = int.MinValue;
+
+        UnitVisual[] unitVisuals = FindObjectsByType<UnitVisual>(FindObjectsSortMode.None);
+        foreach (UnitVisual unitVisual in unitVisuals)
+        {
+            foreach (Renderer renderer in unitVisual.GetComponentsInChildren<Renderer>())
+            {
+                if (!renderer.enabled || IsEffectRenderer(renderer))
+                    continue;
+
+                int layerId = renderer.sortingLayerID;
+                int order = renderer.sortingOrder;
+
+                SortingGroup group = renderer.GetComponentInParent<SortingGroup>();
+                if (group != null && group.enabled && !effectTransform.IsChildOf(group.transform))
+                {
+                    layerId = group.sortingLayerID;
+                    order = group.sortingOrder;
+                }
+
+                int layerValue = SortingLayer.GetLayerValueFromID(layerId);
+                if (!found || layerValue > bestLayerValue || (layerValue == bestLayerValue && order > sortingOrder))
+                {
+                    found = true;
+                    bestLayerValue = layerValue;
+                    sortingLayerId = layerId;
+                    sortingOrder = order;
+                }
+            }
+        }
+
+        return found;
+    }
+
+    /// <summary>
+    /// 렌더러가 스폰된 이펙트 인스턴스에 속하는지 확인합니다.
+    /// </summary>
+    private static bool IsEffectRenderer(Renderer renderer)
+    {
+        foreach (GameObject effect in spawnedEffectInstances)
+        {
+            if (effect != null && renderer.transform.IsChildOf(effect.transform))
+                return true;
+        }
+
+        return false;
     }
 
     /// <summary>

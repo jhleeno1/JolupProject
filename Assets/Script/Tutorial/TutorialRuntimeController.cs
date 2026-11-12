@@ -103,6 +103,7 @@ public class TutorialRuntimeController : MonoBehaviour, IActionSelectionRule
         currentPlayerUnit = null;
         currentEnemyUnit = null;
         ClearHighlight();
+        RestoreDialogueLayout();
     }
 
     /// <summary>
@@ -112,6 +113,10 @@ public class TutorialRuntimeController : MonoBehaviour, IActionSelectionRule
     {
         TutorialStepDefinition step = CurrentStep;
         if (step == null || unit == null || action == null || unit != currentPlayerUnit)
+            return true;
+
+        // 전투 이벤트를 기다리는 단계(예: 적 처치까지 자유 전투)에서는 조작을 막지 않습니다.
+        if (step.stepType == TutorialStepType.BattleEventWait)
             return true;
 
         if (step.stepType != TutorialStepType.ActionGuide)
@@ -164,6 +169,9 @@ public class TutorialRuntimeController : MonoBehaviour, IActionSelectionRule
     {
         TutorialStepDefinition step = CurrentStep;
         if (step == null || playerUnit != currentPlayerUnit)
+            return true;
+
+        if (step.stepType == TutorialStepType.BattleEventWait)
             return true;
 
         if (step.stepType != TutorialStepType.ActionGuide)
@@ -446,7 +454,12 @@ public class TutorialRuntimeController : MonoBehaviour, IActionSelectionRule
         }
 
         Debug.Log($"[튜토리얼] 대사 시작: {step.conversationID}");
-        ConversationManager.Instance.StartConversation(step.conversationID, MoveToNextStepSafely);
+        ApplyDialogueLayoutForHighlight();
+        ConversationManager.Instance.StartConversation(step.conversationID, () =>
+        {
+            RestoreDialogueLayout();
+            MoveToNextStepSafely();
+        });
     }
 
     /// <summary>
@@ -487,8 +500,27 @@ public class TutorialRuntimeController : MonoBehaviour, IActionSelectionRule
         StopTutorial();
     }
 
+    // ------------------------------------------------------------------ 하이라이트
+    // 강조 표시는 대사창보다 위에 그려지는 별도 캔버스에 '빛나는 테두리'로 그립니다.
+    // (대상 UI 위를 반투명 노란 판으로 덮으면 대사창의 어두운 배경 아래에 깔리거나 내용을 가렸습니다)
+
+    private const int HighlightSortingOrder = 1000;
+    private const float HighlightPadding = 10f;
+    private const float HighlightThickness = 4f;
+
+    private readonly List<RectTransform> highlightTargets = new List<RectTransform>();
+    private Canvas highlightOverlayCanvas;
+    private Image[] highlightEdges;
+
+    // 대사창 배치 조정(강조 대상이 화면 아래쪽이면 대사창을 위로 올리고 배경 어둡기를 낮춤)
+    private RectTransform movedDialogueParent;
+    private Vector2 savedDialogueParentPosition;
+    private Image dimmedBackground;
+    private float savedBackgroundAlpha;
+
     /// <summary>
     /// 현재 단계에 설정된 UI 하이라이트를 적용합니다.
+    /// highlightTargetKey 는 오브젝트 이름 또는 '부모 이름/자식 경로' 이며, '|' 로 여러 대상을 묶을 수 있습니다.
     /// </summary>
     private void ApplyStepHighlight(TutorialStepDefinition step)
     {
@@ -497,21 +529,27 @@ public class TutorialRuntimeController : MonoBehaviour, IActionSelectionRule
         if (step == null || string.IsNullOrWhiteSpace(step.highlightTargetKey))
             return;
 
-        RectTransform targetRect = FindHighlightTarget(step.highlightTargetKey);
-        if (targetRect == null)
+        foreach (string rawKey in step.highlightTargetKey.Split('|'))
         {
-            Debug.LogWarning($"[튜토리얼] 하이라이트 대상을 찾을 수 없습니다: {step.highlightTargetKey}");
-            return;
+            string key = rawKey.Trim();
+            if (key.Length == 0)
+                continue;
+
+            RectTransform target = FindHighlightTarget(key);
+            if (target != null)
+                highlightTargets.Add(target);
+            else
+                Debug.LogWarning($"[튜토리얼] 하이라이트 대상을 찾을 수 없습니다: {key}");
         }
 
-        CreateHighlight(targetRect);
+        if (highlightTargets.Count == 0)
+            return;
+
+        CreateHighlight();
         highlightPulseRoutine = StartCoroutine(PulseHighlight());
         Debug.Log($"[튜토리얼] UI 하이라이트 표시: {step.highlightTargetKey}");
     }
 
-    /// <summary>
-    /// 현재 표시 중인 UI 하이라이트를 정리합니다.
-    /// </summary>
     private void ClearHighlight()
     {
         if (highlightPulseRoutine != null)
@@ -525,116 +563,262 @@ public class TutorialRuntimeController : MonoBehaviour, IActionSelectionRule
             Destroy(highlightRect.gameObject);
             highlightRect = null;
             highlightImage = null;
-            highlightTargetRect = null;
+            highlightEdges = null;
         }
+
+        highlightTargets.Clear();
+        highlightTargetRect = null;
     }
 
     /// <summary>
-    /// 이름이 일치하는 UI RectTransform을 찾아 하이라이트 대상으로 반환합니다.
+    /// 이름(또는 '이름/자식/경로')으로 하이라이트 대상을 찾습니다.
     /// </summary>
     private RectTransform FindHighlightTarget(string targetKey)
     {
-        RectTransform[] rectTransforms = FindObjectsByType<RectTransform>(
-            FindObjectsInactive.Include,
-            FindObjectsSortMode.None);
+        string[] parts = targetKey.Split('/');
+        string rootName = parts[0];
+        string childPath = parts.Length > 1 ? targetKey.Substring(rootName.Length + 1) : null;
 
+        RectTransform[] rectTransforms = FindObjectsByType<RectTransform>(FindObjectsInactive.Include, FindObjectsSortMode.None);
         for (int i = 0; i < rectTransforms.Length; i++)
         {
-            if (rectTransforms[i] != null && rectTransforms[i].name == targetKey)
-                return rectTransforms[i];
+            RectTransform rt = rectTransforms[i];
+            if (rt == null || rt.name != rootName)
+                continue;
+
+            if (childPath == null)
+                return rt;
+
+            Transform child = rt.Find(childPath);
+            if (child is RectTransform childRect)
+                return childRect;
         }
 
         return null;
     }
 
-    /// <summary>
-    /// 대상 UI 영역 위에 빛나는 하이라이트 이미지를 생성합니다.
-    /// </summary>
-    private void CreateHighlight(RectTransform targetRect)
+    private void CreateHighlight()
     {
-        Canvas rootCanvas = targetRect.GetComponentInParent<Canvas>();
-        if (rootCanvas == null)
+        EnsureHighlightCanvas();
+
+        GameObject root = new GameObject("Tutorial UI Highlight", typeof(RectTransform));
+        root.layer = highlightOverlayCanvas.gameObject.layer;
+        highlightRect = (RectTransform)root.transform;
+        highlightRect.SetParent(highlightOverlayCanvas.transform, false);
+        highlightRect.anchorMin = highlightRect.anchorMax = new Vector2(0.5f, 0.5f);
+        highlightRect.pivot = new Vector2(0.5f, 0.5f);
+
+        // 아주 옅은 안쪽 빛
+        highlightImage = root.AddComponent<Image>();
+        highlightImage.raycastTarget = false;
+        highlightImage.color = new Color(1f, 0.85f, 0.35f, 0.06f);
+
+        // 테두리 4변
+        highlightEdges = new Image[4];
+        for (int i = 0; i < 4; i++)
         {
-            Debug.LogWarning("[튜토리얼] 하이라이트 대상의 Canvas를 찾을 수 없습니다.");
-            return;
+            GameObject edge = new GameObject("Edge", typeof(RectTransform));
+            edge.layer = root.layer;
+            RectTransform ert = (RectTransform)edge.transform;
+            ert.SetParent(highlightRect, false);
+            bool horizontal = i < 2;
+            ert.anchorMin = horizontal ? new Vector2(0f, i == 0 ? 1f : 0f) : new Vector2(i == 2 ? 0f : 1f, 0f);
+            ert.anchorMax = horizontal ? new Vector2(1f, i == 0 ? 1f : 0f) : new Vector2(i == 2 ? 0f : 1f, 1f);
+            ert.pivot = new Vector2(0.5f, 0.5f);
+            ert.sizeDelta = horizontal ? new Vector2(HighlightThickness * 2f, HighlightThickness) : new Vector2(HighlightThickness, HighlightThickness * 2f);
+            ert.anchoredPosition = Vector2.zero;
+            Image img = edge.AddComponent<Image>();
+            img.raycastTarget = false;
+            img.color = new Color(1f, 0.85f, 0.3f, 1f);
+            highlightEdges[i] = img;
         }
 
-        highlightTargetRect = targetRect;
-        highlightCanvas = rootCanvas;
-
-        GameObject highlightObject = new GameObject("Tutorial UI Highlight");
-        highlightObject.transform.SetParent(rootCanvas.transform, false);
-
-        highlightRect = highlightObject.AddComponent<RectTransform>();
-        highlightRect.anchorMin = new Vector2(0.5f, 0.5f);
-        highlightRect.anchorMax = new Vector2(0.5f, 0.5f);
-        highlightRect.pivot = targetRect.pivot;
-        highlightRect.SetAsLastSibling();
-
-        highlightImage = highlightObject.AddComponent<Image>();
-        highlightImage.raycastTarget = false;
-        highlightImage.color = new Color(1f, 0.88f, 0.1f, 0.35f);
         UpdateHighlightTransform();
     }
 
     /// <summary>
-    /// 하이라이트 이미지의 투명도를 반복적으로 바꾸어 빛나는 효과를 만듭니다.
+    /// 대사창(오버레이 캔버스)보다 위에 그려지는 하이라이트 전용 캔버스를 만듭니다. 입력은 막지 않습니다.
     /// </summary>
+    private void EnsureHighlightCanvas()
+    {
+        if (highlightOverlayCanvas != null)
+            return;
+
+        GameObject go = new GameObject("[Canvas] Tutorial Highlight", typeof(RectTransform));
+        go.transform.SetParent(transform, false);
+        highlightOverlayCanvas = go.AddComponent<Canvas>();
+        highlightOverlayCanvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        highlightOverlayCanvas.overrideSorting = true;
+        highlightOverlayCanvas.sortingOrder = HighlightSortingOrder;
+        CanvasScaler scaler = go.AddComponent<CanvasScaler>();
+        scaler.uiScaleMode = CanvasScaler.ScaleMode.ConstantPixelSize;
+        highlightCanvas = highlightOverlayCanvas;
+    }
+
     private IEnumerator PulseHighlight()
     {
-        while (highlightImage != null)
+        while (highlightRect != null)
         {
             UpdateHighlightTransform();
-            float alpha = Mathf.Lerp(0.18f, 0.55f, (Mathf.Sin(Time.unscaledTime * 3.5f) + 1f) * 0.5f);
-            highlightImage.color = new Color(1f, 0.88f, 0.1f, alpha);
+            float k = (Mathf.Sin(Time.unscaledTime * 3.5f) + 1f) * 0.5f;
+            if (highlightEdges != null)
+            {
+                foreach (Image edge in highlightEdges)
+                    edge.color = new Color(1f, Mathf.Lerp(0.7f, 0.95f, k), Mathf.Lerp(0.2f, 0.55f, k), Mathf.Lerp(0.55f, 1f, k));
+            }
+            if (highlightImage != null)
+                highlightImage.color = new Color(1f, 0.85f, 0.35f, Mathf.Lerp(0.03f, 0.1f, k));
             yield return null;
         }
     }
 
     /// <summary>
-    /// 하이라이트를 최상위 Canvas에 유지하면서 대상 UI 위치와 크기를 따라가게 합니다.
+    /// 대상 UI가 실제로 그려지는 화면 영역(자식 그래픽 포함)을 찾아 테두리를 맞춥니다.
     /// </summary>
     private void UpdateHighlightTransform()
     {
-        if (highlightRect == null || highlightTargetRect == null || highlightCanvas == null)
+        if (highlightRect == null || highlightOverlayCanvas == null)
             return;
 
-        RectTransform canvasRect = highlightCanvas.transform as RectTransform;
-        if (canvasRect == null)
-            return;
-
-        Vector3[] worldCorners = new Vector3[4];
-        highlightTargetRect.GetWorldCorners(worldCorners);
-
-        Camera eventCamera = highlightCanvas.renderMode == RenderMode.ScreenSpaceOverlay
-            ? null
-            : highlightCanvas.worldCamera;
-
-        Vector2 min = Vector2.zero;
-        Vector2 max = Vector2.zero;
-        for (int i = 0; i < worldCorners.Length; i++)
+        if (!TryGetTargetsScreenRect(out Rect screenRect))
         {
-            RectTransformUtility.ScreenPointToLocalPointInRectangle(
-                canvasRect,
-                RectTransformUtility.WorldToScreenPoint(eventCamera, worldCorners[i]),
-                eventCamera,
-                out Vector2 localPoint);
+            highlightRect.gameObject.SetActive(false);
+            return;
+        }
 
-            if (i == 0)
+        if (!highlightRect.gameObject.activeSelf)
+            highlightRect.gameObject.SetActive(true);
+
+        // 오버레이 캔버스(ConstantPixelSize, scaleFactor 1)는 화면 픽셀 = 로컬 단위입니다.
+        float scale = highlightOverlayCanvas.scaleFactor > 0f ? highlightOverlayCanvas.scaleFactor : 1f;
+        Vector2 center = (screenRect.center - new Vector2(Screen.width, Screen.height) * 0.5f) / scale;
+        Vector2 size = screenRect.size / scale + Vector2.one * HighlightPadding * 2f;
+        highlightRect.anchoredPosition = center;
+        highlightRect.sizeDelta = size;
+    }
+
+    /// <summary>
+    /// 모든 하이라이트 대상의 화면 좌표 영역을 합칩니다.
+    /// 묶음 오브젝트는 자기 영역과 실제 보이는 UI가 다를 수 있으므로 활성 그래픽들의 영역을 사용합니다.
+    /// </summary>
+    private bool TryGetTargetsScreenRect(out Rect screenRect)
+    {
+        screenRect = default;
+        bool found = false;
+        Vector2 min = Vector2.zero, max = Vector2.zero;
+        Vector3[] corners = new Vector3[4];
+
+        foreach (RectTransform target in highlightTargets)
+        {
+            if (target == null || !target.gameObject.activeInHierarchy)
+                continue;
+
+            Canvas canvas = target.GetComponentInParent<Canvas>();
+            Camera cam = canvas != null && canvas.rootCanvas.renderMode != RenderMode.ScreenSpaceOverlay ? canvas.rootCanvas.worldCamera : null;
+
+            bool anyGraphic = false;
+            foreach (Graphic graphic in target.GetComponentsInChildren<Graphic>(false))
             {
-                min = localPoint;
-                max = localPoint;
+                if (graphic == null || !graphic.enabled || graphic.color.a <= 0.01f)
+                    continue;
+                graphic.rectTransform.GetWorldCorners(corners);
+                Accumulate(corners, cam, ref found, ref min, ref max);
+                anyGraphic = true;
             }
-            else
+
+            if (!anyGraphic)
             {
-                min = Vector2.Min(min, localPoint);
-                max = Vector2.Max(max, localPoint);
+                target.GetWorldCorners(corners);
+                Accumulate(corners, cam, ref found, ref min, ref max);
             }
         }
 
-        Vector2 size = max - min + new Vector2(24f, 24f);
-        highlightRect.anchoredPosition = (min + max) * 0.5f;
-        highlightRect.sizeDelta = size;
-        highlightRect.SetAsLastSibling();
+        if (found)
+            screenRect = Rect.MinMaxRect(min.x, min.y, max.x, max.y);
+        return found;
+    }
+
+    private static void Accumulate(Vector3[] corners, Camera cam, ref bool found, ref Vector2 min, ref Vector2 max)
+    {
+        for (int i = 0; i < 4; i++)
+        {
+            Vector2 p = RectTransformUtility.WorldToScreenPoint(cam, corners[i]);
+            if (!found)
+            {
+                min = max = p;
+                found = true;
+            }
+            else
+            {
+                min = Vector2.Min(min, p);
+                max = Vector2.Max(max, p);
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ 대사창 배치
+
+    /// <summary>
+    /// 강조 대상이 화면 아래쪽(대사창 자리)에 있으면 대사창을 화면 위쪽으로 올리고,
+    /// 화면 전체를 덮는 어두운 배경을 옅게 해서 강조 대상이 보이게 합니다.
+    /// </summary>
+    private void ApplyDialogueLayoutForHighlight()
+    {
+        RestoreDialogueLayout();
+
+        if (ConversationManager.Instance == null || highlightTargets.Count == 0)
+            return;
+        if (!TryGetTargetsScreenRect(out Rect targetRect))
+            return;
+
+        GameObject dialogueCanvas = ConversationManager.Instance.dialogueCanvas;
+        if (dialogueCanvas == null)
+            return;
+
+        Transform background = dialogueCanvas.transform.Find("[Image] Background Panel");
+        if (background != null && background.TryGetComponent(out Image bg))
+        {
+            dimmedBackground = bg;
+            savedBackgroundAlpha = bg.color.a;
+            Color c = bg.color;
+            c.a = Mathf.Min(c.a, 0.35f);
+            bg.color = c;
+        }
+
+        Transform parent = dialogueCanvas.transform.Find("[Parent] Conversation Dialogue Parent");
+        Transform box = parent != null ? parent.Find("[Image] Background Panel (1)") : null;
+        if (parent is RectTransform parentRect && box is RectTransform boxRect)
+        {
+            // 대사 시작 전에는 대사 캔버스가 비활성이라 includeInactive 로 찾아야 합니다.
+            Canvas[] canvases = dialogueCanvas.GetComponentsInParent<Canvas>(true);
+            Canvas dialogueRootCanvas = canvases.Length > 0 ? canvases[canvases.Length - 1] : null;
+            if (dialogueRootCanvas == null)
+                return;
+            float scale = dialogueRootCanvas.scaleFactor > 0f ? dialogueRootCanvas.scaleFactor : 1f;
+            float boxTopOnScreen = boxRect.rect.height * scale;
+            if (targetRect.yMin < boxTopOnScreen)
+            {
+                movedDialogueParent = parentRect;
+                savedDialogueParentPosition = parentRect.anchoredPosition;
+                parentRect.anchoredPosition = savedDialogueParentPosition + new Vector2(0f, Mathf.Max(0f, Screen.height / scale - boxRect.rect.height));
+            }
+        }
+    }
+
+    private void RestoreDialogueLayout()
+    {
+        if (movedDialogueParent != null)
+        {
+            movedDialogueParent.anchoredPosition = savedDialogueParentPosition;
+            movedDialogueParent = null;
+        }
+
+        if (dimmedBackground != null)
+        {
+            Color c = dimmedBackground.color;
+            c.a = savedBackgroundAlpha;
+            dimmedBackground.color = c;
+            dimmedBackground = null;
+        }
     }
 }

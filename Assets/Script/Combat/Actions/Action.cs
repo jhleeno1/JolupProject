@@ -61,6 +61,47 @@ public class Action : ScriptableObject
     /// 원본 및 현재 상태(비용, 값 등)를 반영하여 동적으로 텍스트를 파싱합니다.
     /// 정규식과 리플렉션을 사용하여 {effects[0].보너스값} 같은 형태의 치환도 지원합니다.
     /// </summary>
+    /// <summary>
+    /// 설명문 속 변수(실제 값으로 바뀌는 부분)를 표시하는 색입니다. 밑줄 + 기울임과 함께 쓰입니다.
+    /// </summary>
+    public const string DescriptionVariableColor = "#7B4FE0";
+
+    /// <summary>
+    /// 설명문 변수 값을 '밑줄 + 기울임 + 보라색'으로 감쌉니다. (TextMeshPro 리치 텍스트)
+    /// </summary>
+    public static string StyleDescriptionVariable(string text)
+    {
+        return $"<color={DescriptionVariableColor}><i><u>{text}</u></i></color>";
+    }
+
+    /// <summary>
+    /// 변수 값을 문자열로 바꿉니다. 형식 지정자 ':%'가 붙으면 0.1 → 10% 처럼 백분율로 표시합니다.
+    /// </summary>
+    private static string FormatDescriptionValue(object raw, string format)
+    {
+        if (raw == null)
+            return null;
+
+        if (format == ":%")
+        {
+            try
+            {
+                double number = System.Convert.ToDouble(raw, System.Globalization.CultureInfo.InvariantCulture);
+                return (number * 100.0).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) + "%";
+            }
+            catch (System.Exception)
+            {
+                return raw.ToString();
+            }
+        }
+
+        if (raw is float f)
+            return f.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+        if (raw is double d)
+            return d.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+        return raw.ToString();
+    }
+
     public virtual string GetParsedDescription(int currentCost, int currentValue)
     {
         if (string.IsNullOrEmpty(description)) 
@@ -69,25 +110,34 @@ public class Action : ScriptableObject
         string parsed = description;
 
         // 1. 컨텍스트 기반으로 런타임에 가장 우선적으로 바뀌어야 하는 특수 값
-        parsed = parsed.Replace("{cost}", currentCost.ToString());
-        parsed = parsed.Replace("{value}", currentValue.ToString());
+        parsed = parsed.Replace("{cost}", StyleDescriptionVariable(currentCost.ToString()));
+        parsed = parsed.Replace("{value}", StyleDescriptionVariable(currentValue.ToString()));
         parsed = parsed.Replace("{type}", this.type == ActionType.Attack ? "공격" : "수비");
 
         // 2. 이펙트 필드 매핑 (예: {effects[0].damage})
-        parsed = System.Text.RegularExpressions.Regex.Replace(parsed, @"\{effects\[(\d+)\]\.([a-zA-Z0-9_]+)\}", match =>
+        parsed = System.Text.RegularExpressions.Regex.Replace(parsed, @"\{effects\[(\d+)\]\.([a-zA-Z0-9_]+)(:%)?\}", match =>
         {
             if (int.TryParse(match.Groups[1].Value, out int index))
             {
                 if (index >= 0 && index < effects.Count && effects[index] != null)
                 {
                     string fieldName = match.Groups[2].Value;
+                    string format = match.Groups[3].Value;
                     object target = effects[index];
                     
                     var field = target.GetType().GetField(fieldName, System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-                    if (field != null) return field.GetValue(target)?.ToString() ?? match.Value;
+                    if (field != null)
+                    {
+                        string text = FormatDescriptionValue(field.GetValue(target), format);
+                        return text != null ? StyleDescriptionVariable(text) : match.Value;
+                    }
 
                     var prop = target.GetType().GetProperty(fieldName, System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-                    if (prop != null) return prop.GetValue(target)?.ToString() ?? match.Value;
+                    if (prop != null)
+                    {
+                        string text = FormatDescriptionValue(prop.GetValue(target), format);
+                        return text != null ? StyleDescriptionVariable(text) : match.Value;
+                    }
                 }
             }
             return match.Value; // 변환 실패시 그대로 둠
@@ -104,15 +154,23 @@ public class Action : ScriptableObject
                 return match.Value;
 
             // baseCost/baseValue의 경우 예전 방식을 유지해주기 위한 매핑 포인트
-            if (fieldName == "baseCost") return this.cost.ToString();
-            if (fieldName == "baseValue") return this.value.ToString();
+            if (fieldName == "baseCost") return StyleDescriptionVariable(this.cost.ToString());
+            if (fieldName == "baseValue") return StyleDescriptionVariable(this.value.ToString());
 
             // 리플렉션으로 필드 탐색
             var field = this.GetType().GetField(fieldName, System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-            if (field != null) return field.GetValue(this)?.ToString() ?? match.Value;
+            if (field != null)
+            {
+                string text = FormatDescriptionValue(field.GetValue(this), "");
+                return text != null ? StyleDescriptionVariable(text) : match.Value;
+            }
 
             var prop = this.GetType().GetProperty(fieldName, System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-            if (prop != null) return prop.GetValue(this)?.ToString() ?? match.Value;
+            if (prop != null)
+            {
+                string text = FormatDescriptionValue(prop.GetValue(this), "");
+                return text != null ? StyleDescriptionVariable(text) : match.Value;
+            }
 
             return match.Value;
         });

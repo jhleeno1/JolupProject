@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e2c52bb3836555c4dba75c4f9aa0709a, type: 3}
+  m_Name: UnitActionPattern_Tutorial
+  m_EditorClassIdentifier: Assembly-CSharp::UnitActionPattern_Scripted
+  attackTurns:
+  - actions:
+    - {fileID: 11400000, guid: f825664d345990840a000758e6a87320, type: 2}
+    - {fileID: 11400000, guid: f825664d345990840a000758e6a87320, type: 2}
+    - {fileID: 11400000, guid: f825664d345990840a000758e6a87320, type: 2}
+  defenseTurns:
+  - actions:
+    - {fileID: 11400000, guid: 08b95b0e7c2fc314eb369a40a77143e1, type: 2}
+    - {fileID: 11400000, guid: 08b95b0e7c2fc314eb369a40a77143e1, type: 2}
+    - {fileID: 11400000, guid: 08b95b0e7c2fc314eb369a40a77143e1, type: 2}
+  ignoreFatigue: 1

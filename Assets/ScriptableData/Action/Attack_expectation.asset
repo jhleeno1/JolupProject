@@ -19,6 +19,10 @@ MonoBehaviour:
   value: 1
   cost: 0
   dealsOpposedActionDamage: 1
-  description: 
+  description: "\uC0C1\uB300\uC5D0\uAC8C {value} \uD53C\uD574\uB97C \uC785\uD78C\uB2E4.
+    \uD569\uC5D0\uC11C \uC0C1\uB300 \uD589\uB3D9\uAC12\uC774 \uB354 \uB0AE\uC73C\uBA74
+    \uC0C1\uB300\uC758 \uB9C8\uC9C0\uB9C9 \uAC19\uC740 \uC885\uB958 \uD589\uB3D9\uAC12\uC774
+    {effects[0].opponentLostValueDelta}, \uB354 \uB192\uC73C\uBA74 {effects[0].opponentWonValueDelta}
+    \uBCC0\uD55C\uB2E4."
   effects:
   - {fileID: 11400000, guid: 43725e62a03826e4e80ecd3b73b6178d, type: 2}

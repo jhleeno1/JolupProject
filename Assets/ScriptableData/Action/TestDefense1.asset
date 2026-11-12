@@ -12,6 +12,14 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4734fce6e5d7d1341ab084f71a3aad27, type: 3}
   m_Name: TestDefense1
   m_EditorClassIdentifier: Assembly-CSharp::Action
+  actionId: 
+  actionName: "\uB9C9\uC544\uC11C\uAE30"
+  icon: {fileID: 0}
   type: 1
   value: 5
   cost: 2
+  dealsOpposedActionDamage: 1
+  description: "\uBC1B\uB294 \uACF5\uACA9 \uD53C\uD574\uB97C {value} \uC904\uC778\uB2E4.
+    \uACF5\uACA9 \uAC12\uBCF4\uB2E4 \uB192\uC73C\uBA74 \uC0C1\uB300\uC758 \uD750\uB984\uC744
+    \uAE4E\uB294\uB2E4."
+  effects: []

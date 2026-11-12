@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.Rendering.Universal;
 using System.Collections;
 
 /// <summary>
@@ -19,6 +20,10 @@ public class CameraManager : Singleton<CameraManager>
     private float _originalFieldOfView;
 
     private Coroutine _currentCameraWork;
+
+    /// <summary>배틀 카메라 자식으로 붙어 같은 화면을 겹쳐 그리는 카메라(이펙트 카메라 등)입니다.</summary>
+    private Camera[] _followerCameras;
+    private Camera _followerCamerasOwner;
     private Coroutine _baseTransitionWork;
     private bool _isBaseTransitionPlaying;
 
@@ -150,6 +155,61 @@ public class CameraManager : Singleton<CameraManager>
         ApplyCurrentBaseStateToCamera();
         _baseTransitionWork = null;
         _isBaseTransitionPlaying = false;
+    }
+
+    private void LateUpdate()
+    {
+        SyncFollowerCameraLens();
+    }
+
+    /// <summary>
+    /// 배틀 카메라의 자식 카메라(BattleEffectCamera 등)가 배틀 카메라와 같은 시야각·직교 크기를 쓰도록 맞춥니다.
+    /// 줌·포커스·기준 자세 전환은 배틀 카메라의 렌즈 값만 바꾸므로, 맞추지 않으면 이펙트가 캐릭터와 다르게 확대/축소됩니다.
+    /// 코루틴이 렌즈 값을 바꾼 뒤 렌더링 전에 적용되도록 LateUpdate에서 호출합니다.
+    /// </summary>
+    private void SyncFollowerCameraLens()
+    {
+        if (battleObjectCamera == null)
+            return;
+
+        if (_followerCameras == null || _followerCamerasOwner != battleObjectCamera)
+        {
+            _followerCameras = battleObjectCamera.GetComponentsInChildren<Camera>(true);
+            _followerCamerasOwner = battleObjectCamera;
+        }
+
+        foreach (Camera follower in _followerCameras)
+        {
+            if (follower == null || follower == battleObjectCamera)
+                continue;
+
+            // 깊이를 지우지 않아야 앞서 그려진 유닛 스프라이트의 깊이로 이펙트가 가려집니다.
+            DisableClearDepth(follower);
+
+            follower.orthographic = battleObjectCamera.orthographic;
+            follower.fieldOfView = battleObjectCamera.fieldOfView;
+            follower.orthographicSize = battleObjectCamera.orthographicSize;
+        }
+    }
+
+    private static readonly System.Reflection.FieldInfo ClearDepthField =
+        typeof(UniversalAdditionalCameraData).GetField("m_ClearDepth",
+            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+
+    /// <summary>
+    /// 오버레이 카메라의 Clear Depth를 끕니다. URP의 clearDepth 프로퍼티는 읽기 전용이라
+    /// 인스펙터의 'Clear Depth' 체크와 같은 직렬화 필드를 직접 바꿉니다.
+    /// </summary>
+    private static void DisableClearDepth(Camera camera)
+    {
+        UniversalAdditionalCameraData data = camera.GetUniversalAdditionalCameraData();
+        if (data == null || !data.clearDepth)
+            return;
+
+        if (ClearDepthField != null)
+            ClearDepthField.SetValue(data, false);
+        else
+            Debug.LogWarning($"[CameraManager] {camera.name}: Clear Depth를 끌 수 없습니다. 카메라 인스펙터에서 Rendering > Clear Depth를 직접 꺼 주세요.");
     }
 
     /// <summary>

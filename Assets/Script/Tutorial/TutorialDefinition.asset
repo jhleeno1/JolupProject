@@ -13,13 +13,17 @@ MonoBehaviour:
   m_Name: TutorialDefinition
   m_EditorClassIdentifier: Assembly-CSharp::TutorialDefinition
   playerUnitData: {fileID: 11400000, guid: 04f004db7b1f9704d985ca6c2244d458, type: 2}
-  initialEnemyData: {fileID: 11400000, guid: d4b5048be3f1c7544902df37a91ba953, type: 2}
+  initialEnemyData: {fileID: 11400000, guid: fa02ad552529e87428965cdaddb6ab21, type: 2}
   replaceExistingAllies: 1
   startBattleImmediately: 1
   overridePlayerDeck: 1
   fixedAttackActions:
+  - {fileID: 11400000, guid: 75d62d4a0b69de74fb3af3871ebc8d1d, type: 2}
+  - {fileID: 11400000, guid: 8169fca63dfb86d47af96a37a0c12d0c, type: 2}
   - {fileID: 11400000, guid: f825664d345990840a000758e6a87320, type: 2}
   fixedDefenseActions:
+  - {fileID: 11400000, guid: 1dc0a6749bff21f46b43825f0cdd1c80, type: 2}
+  - {fileID: 11400000, guid: 199ab2eaebcd0404f8a13f7db400c358, type: 2}
   - {fileID: 11400000, guid: 08b95b0e7c2fc314eb369a40a77143e1, type: 2}
   steps:
   - stepType: 0
@@ -27,13 +31,56 @@ MonoBehaviour:
     highlightTargetKey: 
     guideActionType: 0
     conversationID: Talk_Tutorial_01
-    waitCondition: 2
+    waitCondition: 0
     allowedActions: []
     restrictActionsToAllowed: 0
     requiredPlannedActions: []
-    requireExactOrder: 0
-    minimumPlannedActionCount: 0
-    maximumPlannedActionCount: 0
+    requireExactOrder: 1
+    minimumPlannedActionCount: -1
+    maximumPlannedActionCount: -1
+    advanceOnValidConfirmation: 0
+    advanceOnPlanSatisfied: 0
+  - stepType: 0
+    guideKey: 
+    highlightTargetKey: '[Parent] Ally Info/[Slider] HP Bar|[Parent] Ally Info/[Slider]
+      Fatigue Bar'
+    guideActionType: 0
+    conversationID: Talk_Tutorial_02
+    waitCondition: 0
+    allowedActions: []
+    restrictActionsToAllowed: 0
+    requiredPlannedActions: []
+    requireExactOrder: 1
+    minimumPlannedActionCount: -1
+    maximumPlannedActionCount: -1
+    advanceOnValidConfirmation: 0
+    advanceOnPlanSatisfied: 0
+  - stepType: 0
+    guideKey: 
+    highlightTargetKey: '[Parent] VS Actions'
+    guideActionType: 0
+    conversationID: Talk_Tutorial_03
+    waitCondition: 0
+    allowedActions: []
+    restrictActionsToAllowed: 0
+    requiredPlannedActions: []
+    requireExactOrder: 1
+    minimumPlannedActionCount: -1
+    maximumPlannedActionCount: -1
+    advanceOnValidConfirmation: 0
+    advanceOnPlanSatisfied: 0
+  - stepType: 0
+    guideKey: 
+    highlightTargetKey: '[Scroll View] Deck View'
+    guideActionType: 0
+    conversationID: Talk_Tutorial_04
+    waitCondition: 0
+    allowedActions: []
+    restrictActionsToAllowed: 0
+    requiredPlannedActions: []
+    requireExactOrder: 1
+    minimumPlannedActionCount: -1
+    maximumPlannedActionCount: -1
     advanceOnValidConfirmation: 0
     advanceOnPlanSatisfied: 0
   - stepType: 1
@@ -43,40 +90,228 @@ MonoBehaviour:
     conversationID: 
     waitCondition: 0
     allowedActions:
-    - {fileID: 11400000, guid: f825664d345990840a000758e6a87320, type: 2}
+    - {fileID: 11400000, guid: 75d62d4a0b69de74fb3af3871ebc8d1d, type: 2}
     restrictActionsToAllowed: 1
     requiredPlannedActions:
-    - {fileID: 11400000, guid: f825664d345990840a000758e6a87320, type: 2}
-    requireExactOrder: 0
+    - {fileID: 11400000, guid: 75d62d4a0b69de74fb3af3871ebc8d1d, type: 2}
+    requireExactOrder: 1
     minimumPlannedActionCount: 1
     maximumPlannedActionCount: 1
     advanceOnValidConfirmation: 0
     advanceOnPlanSatisfied: 1
   - stepType: 0
     guideKey: 
-    highlightTargetKey: '[Scroll View] Deck View'
+    highlightTargetKey: '[Parent] VS Actions'
     guideActionType: 0
-    conversationID: Talk_Tutorial_02
+    conversationID: Talk_Tutorial_05
     waitCondition: 0
     allowedActions: []
-    restrictActionsToAllowed: 1
+    restrictActionsToAllowed: 0
     requiredPlannedActions: []
-    requireExactOrder: 0
-    minimumPlannedActionCount: 0
-    maximumPlannedActionCount: 0
+    requireExactOrder: 1
+    minimumPlannedActionCount: -1
+    maximumPlannedActionCount: -1
+    advanceOnValidConfirmation: 0
+    advanceOnPlanSatisfied: 0
+  - stepType: 0
+    guideKey: 
+    highlightTargetKey: '[UI] Flow Bar'
+    guideActionType: 0
+    conversationID: Talk_Tutorial_06
+    waitCondition: 0
+    allowedActions: []
+    restrictActionsToAllowed: 0
+    requiredPlannedActions: []
+    requireExactOrder: 1
+    minimumPlannedActionCount: -1
+    maximumPlannedActionCount: -1
     advanceOnValidConfirmation: 0
     advanceOnPlanSatisfied: 0
   - stepType: 1
     guideKey: 
     highlightTargetKey: '[Scroll View] Deck View'
+    guideActionType: 0
+    conversationID: 
+    waitCondition: 0
+    allowedActions:
+    - {fileID: 11400000, guid: 8169fca63dfb86d47af96a37a0c12d0c, type: 2}
+    restrictActionsToAllowed: 1
+    requiredPlannedActions:
+    - {fileID: 11400000, guid: 75d62d4a0b69de74fb3af3871ebc8d1d, type: 2}
+    - {fileID: 11400000, guid: 8169fca63dfb86d47af96a37a0c12d0c, type: 2}
+    requireExactOrder: 1
+    minimumPlannedActionCount: 2
+    maximumPlannedActionCount: 2
+    advanceOnValidConfirmation: 0
+    advanceOnPlanSatisfied: 1
+  - stepType: 0
+    guideKey: 
+    highlightTargetKey: '[UI] Flow Bar'
+    guideActionType: 0
+    conversationID: Talk_Tutorial_07
+    waitCondition: 0
+    allowedActions: []
+    restrictActionsToAllowed: 0
+    requiredPlannedActions: []
+    requireExactOrder: 1
+    minimumPlannedActionCount: -1
+    maximumPlannedActionCount: -1
+    advanceOnValidConfirmation: 0
+    advanceOnPlanSatisfied: 0
+  - stepType: 1
+    guideKey: 
+    highlightTargetKey: '[Button] Turn Start Button'
     guideActionType: 2
-    conversationID: Talk_TEST_02
+    conversationID: 
     waitCondition: 0
     allowedActions: []
     restrictActionsToAllowed: 1
     requiredPlannedActions: []
-    requireExactOrder: 0
-    minimumPlannedActionCount: 0
-    maximumPlannedActionCount: 0
+    requireExactOrder: 1
+    minimumPlannedActionCount: -1
+    maximumPlannedActionCount: -1
+    advanceOnValidConfirmation: 1
+    advanceOnPlanSatisfied: 0
+  - stepType: 2
+    guideKey: 
+    highlightTargetKey: 
+    guideActionType: 0
+    conversationID: 
+    waitCondition: 3
+    allowedActions: []
+    restrictActionsToAllowed: 0
+    requiredPlannedActions: []
+    requireExactOrder: 1
+    minimumPlannedActionCount: -1
+    maximumPlannedActionCount: -1
+    advanceOnValidConfirmation: 0
+    advanceOnPlanSatisfied: 0
+  - stepType: 0
+    guideKey: 
+    highlightTargetKey: '[Parent] VS Actions'
+    guideActionType: 0
+    conversationID: Talk_Tutorial_08
+    waitCondition: 0
+    allowedActions: []
+    restrictActionsToAllowed: 0
+    requiredPlannedActions: []
+    requireExactOrder: 1
+    minimumPlannedActionCount: -1
+    maximumPlannedActionCount: -1
+    advanceOnValidConfirmation: 0
+    advanceOnPlanSatisfied: 0
+  - stepType: 1
+    guideKey: 
+    highlightTargetKey: '[Scroll View] Deck View'
+    guideActionType: 0
+    conversationID: 
+    waitCondition: 0
+    allowedActions:
+    - {fileID: 11400000, guid: 1dc0a6749bff21f46b43825f0cdd1c80, type: 2}
+    restrictActionsToAllowed: 1
+    requiredPlannedActions:
+    - {fileID: 11400000, guid: 1dc0a6749bff21f46b43825f0cdd1c80, type: 2}
+    requireExactOrder: 1
+    minimumPlannedActionCount: 1
+    maximumPlannedActionCount: 1
+    advanceOnValidConfirmation: 0
+    advanceOnPlanSatisfied: 1
+  - stepType: 0
+    guideKey: 
+    highlightTargetKey: '[Parent] Ally Info/[Slider] HP Bar|[Parent] Ally Info/[Slider]
+      Fatigue Bar'
+    guideActionType: 0
+    conversationID: Talk_Tutorial_09
+    waitCondition: 0
+    allowedActions: []
+    restrictActionsToAllowed: 0
+    requiredPlannedActions: []
+    requireExactOrder: 1
+    minimumPlannedActionCount: -1
+    maximumPlannedActionCount: -1
+    advanceOnValidConfirmation: 0
+    advanceOnPlanSatisfied: 0
+  - stepType: 1
+    guideKey: 
+    highlightTargetKey: '[Button] Turn Start Button'
+    guideActionType: 0
+    conversationID: 
+    waitCondition: 0
+    allowedActions: []
+    restrictActionsToAllowed: 0
+    requiredPlannedActions: []
+    requireExactOrder: 1
+    minimumPlannedActionCount: -1
+    maximumPlannedActionCount: -1
+    advanceOnValidConfirmation: 1
+    advanceOnPlanSatisfied: 0
+  - stepType: 2
+    guideKey: 
+    highlightTargetKey: 
+    guideActionType: 0
+    conversationID: 
+    waitCondition: 3
+    allowedActions: []
+    restrictActionsToAllowed: 0
+    requiredPlannedActions: []
+    requireExactOrder: 1
+    minimumPlannedActionCount: -1
+    maximumPlannedActionCount: -1
+    advanceOnValidConfirmation: 0
+    advanceOnPlanSatisfied: 0
+  - stepType: 0
+    guideKey: 
+    highlightTargetKey: 
+    guideActionType: 0
+    conversationID: Talk_Tutorial_10
+    waitCondition: 0
+    allowedActions: []
+    restrictActionsToAllowed: 0
+    requiredPlannedActions: []
+    requireExactOrder: 1
+    minimumPlannedActionCount: -1
+    maximumPlannedActionCount: -1
+    advanceOnValidConfirmation: 0
+    advanceOnPlanSatisfied: 0
+  - stepType: 2
+    guideKey: 
+    highlightTargetKey: 
+    guideActionType: 0
+    conversationID: 
+    waitCondition: 0
+    allowedActions: []
+    restrictActionsToAllowed: 0
+    requiredPlannedActions: []
+    requireExactOrder: 1
+    minimumPlannedActionCount: -1
+    maximumPlannedActionCount: -1
+    advanceOnValidConfirmation: 0
+    advanceOnPlanSatisfied: 0
+  - stepType: 0
+    guideKey: 
+    highlightTargetKey: 
+    guideActionType: 0
+    conversationID: Talk_Tutorial_11
+    waitCondition: 0
+    allowedActions: []
+    restrictActionsToAllowed: 0
+    requiredPlannedActions: []
+    requireExactOrder: 1
+    minimumPlannedActionCount: -1
+    maximumPlannedActionCount: -1
+    advanceOnValidConfirmation: 0
+    advanceOnPlanSatisfied: 0
+  - stepType: 3
+    guideKey: 
+    highlightTargetKey: 
+    guideActionType: 0
+    conversationID: 
+    waitCondition: 0
+    allowedActions: []
+    restrictActionsToAllowed: 0
+    requiredPlannedActions: []
+    requireExactOrder: 1
+    minimumPlannedActionCount: -1
+    maximumPlannedActionCount: -1
     advanceOnValidConfirmation: 1
     advanceOnPlanSatisfied: 0

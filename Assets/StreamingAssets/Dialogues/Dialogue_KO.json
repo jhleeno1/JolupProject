@@ -52,14 +52,20 @@
       "conversationID": "Talk_Tutorial_01",
       "lines": [
         {
-          "speaker": "???",
-          "text": "튜토리얼 1번.",
+          "speaker": "안내",
+          "text": "전투에 온 걸 환영해. 이번 전투에서 싸우는 방법을 하나씩 알려 줄게.",
           "spriteName": "",
           "commands": []
         },
         {
-          "speaker": "???",
-          "text": "행동 장착 테스트 튜토리얼.",
+          "speaker": "안내",
+          "text": "전투는 너와 적이 번갈아 <color=#FFD27A>공격 턴</color>을 가지며 진행돼. 공격하는 쪽은 공격을, 공격받는 쪽은 방어를 미리 계획해 두고 한꺼번에 맞붙어.",
+          "spriteName": "",
+          "commands": []
+        },
+        {
+          "speaker": "안내",
+          "text": "지금은 너의 공격 턴이야.",
           "spriteName": "",
           "commands": []
         }
@@ -69,20 +75,221 @@
       "conversationID": "Talk_Tutorial_02",
       "lines": [
         {
-          "speaker": "???",
-          "text": "튜토리얼 2번.",
+          "speaker": "안내",
+          "text": "왼쪽 위가 너의 상태야. 위쪽 바는 <color=#FFD27A>체력</color>, 아래쪽 바는 <color=#FFD27A>피로도</color>야.",
           "spriteName": "",
           "commands": []
         },
         {
-          "speaker": "???",
-          "text": "턴 시작 테스트 튜토리얼.",
+          "speaker": "안내",
+          "text": "모든 행동은 피로도를 써. 하얀 바는 계획한 행동을 다 쓰고 <color=#FFD27A>남을</color> 피로도, 주황 부분은 이번에 <color=#FFD27A>쓸 예정</color>인 피로도야.",
           "spriteName": "",
           "commands": []
         },
         {
-          "speaker": "???",
-          "text": "문구.",
+          "speaker": "안내",
+          "text": "적의 상태는 오른쪽 위에 똑같이 보여. 체력이 0이 되면 쓰러져.",
+          "spriteName": "",
+          "commands": []
+        }
+      ]
+    },
+    {
+      "conversationID": "Talk_Tutorial_03",
+      "lines": [
+        {
+          "speaker": "안내",
+          "text": "아래의 <color=#FFD27A>스케줄표</color>를 봐. 위 줄은 너의 행동, 아래 줄은 상대의 행동이야.",
+          "spriteName": "",
+          "commands": []
+        },
+        {
+          "speaker": "안내",
+          "text": "적은 이번 턴에 쓸 방어를 이미 준비해 뒀어. 칸 가운데의 보랏빛 숫자가 그 행동의 <color=#FFD27A>행동값</color>이야.",
+          "spriteName": "",
+          "commands": []
+        },
+        {
+          "speaker": "안내",
+          "text": "네가 넣은 공격은 <color=#FFD27A>같은 순서</color>에 놓인 상대의 방어와 하나씩 맞붙어. 이걸 <color=#FFD27A>합</color>이라고 해.",
+          "spriteName": "",
+          "commands": []
+        }
+      ]
+    },
+    {
+      "conversationID": "Talk_Tutorial_04",
+      "lines": [
+        {
+          "speaker": "안내",
+          "text": "덱에서 <color=#FFD27A>내려베기</color>를 골라 첫 번째 칸에 넣어 봐.",
+          "spriteName": "",
+          "commands": []
+        }
+      ]
+    },
+    {
+      "conversationID": "Talk_Tutorial_05",
+      "lines": [
+        {
+          "speaker": "안내",
+          "text": "내려베기의 행동값은 8, 상대의 막아서기는 5야.",
+          "spriteName": "",
+          "commands": []
+        },
+        {
+          "speaker": "안내",
+          "text": "공격값이 방어값보다 크면 <color=#FFD27A>그 차이만큼</color> 피해를 줘. 이번 합은 8 - 5 = 3의 피해를 줄 거야.",
+          "spriteName": "",
+          "commands": []
+        },
+        {
+          "speaker": "안내",
+          "text": "두 값이 같으면 아무 일도 일어나지 않아.",
+          "spriteName": "",
+          "commands": []
+        }
+      ]
+    },
+    {
+      "conversationID": "Talk_Tutorial_06",
+      "lines": [
+        {
+          "speaker": "안내",
+          "text": "화면 맨 위의 바는 <color=#FFD27A>흐름</color>이야. 공격하는 쪽의 기세라고 생각하면 돼.",
+          "spriteName": "",
+          "commands": []
+        },
+        {
+          "speaker": "안내",
+          "text": "공격 턴이 시작되면 흐름은 100이야. 내 공격이 상대 방어에 <color=#FFD27A>막힐 때마다</color> 흐름이 깎이고, <color=#FFD27A>0이 되면</color> 남은 공격이 있어도 그 자리에서 턴이 끝나.",
+          "spriteName": "",
+          "commands": []
+        },
+        {
+          "speaker": "안내",
+          "text": "이번엔 일부러 약한 공격을 넣어 보자. 덱에서 <color=#FFD27A>견제</color>를 골라 두 번째 칸에 넣어 봐.",
+          "spriteName": "",
+          "commands": []
+        }
+      ]
+    },
+    {
+      "conversationID": "Talk_Tutorial_07",
+      "lines": [
+        {
+          "speaker": "안내",
+          "text": "견제의 행동값은 3이라서 상대의 방어 5에 막혀. 방어가 이기면 피해는 들어가지 않고, 대신 흐름이 깎여.",
+          "spriteName": "",
+          "commands": []
+        },
+        {
+          "speaker": "안내",
+          "text": "스케줄표의 칸에 <color=#FFD27A>마우스를 올려</color> 봐. 그 순서까지 싸웠을 때 흐름이 얼마나 남을지 맨 위 바에 미리 보여 줘.",
+          "spriteName": "",
+          "commands": []
+        },
+        {
+          "speaker": "안내",
+          "text": "준비가 끝났으면 <color=#FFD27A>턴 시작</color> 버튼을 눌러.",
+          "spriteName": "",
+          "commands": []
+        }
+      ]
+    },
+    {
+      "conversationID": "Talk_Tutorial_08",
+      "lines": [
+        {
+          "speaker": "안내",
+          "text": "이번엔 적의 공격 턴이야. 위 줄에 적의 공격이 보이고, 너는 아래 줄에 방어를 넣어 막아야 해.",
+          "spriteName": "",
+          "commands": []
+        },
+        {
+          "speaker": "안내",
+          "text": "방어값이 공격값보다 크면 피해를 받지 않고, 공격한 적의 <color=#FFD27A>흐름을 깎아</color>. 같으면 무효, 작으면 그 차이만큼만 피해를 받아.",
+          "spriteName": "",
+          "commands": []
+        },
+        {
+          "speaker": "안내",
+          "text": "방어를 넣지 않은 칸의 공격은 그대로 맞으니 조심해.",
+          "spriteName": "",
+          "commands": []
+        },
+        {
+          "speaker": "안내",
+          "text": "덱에서 <color=#FFD27A>버티기</color>를 골라 첫 번째 칸에 넣어 봐.",
+          "spriteName": "",
+          "commands": []
+        }
+      ]
+    },
+    {
+      "conversationID": "Talk_Tutorial_09",
+      "lines": [
+        {
+          "speaker": "안내",
+          "text": "버티기는 8이라서 적의 가르기 5를 이겨. 피해도 받지 않고, 적의 흐름도 깎을 수 있어.",
+          "spriteName": "",
+          "commands": []
+        },
+        {
+          "speaker": "안내",
+          "text": "피로도는 모든 유닛의 턴이 한 바퀴 돈 뒤에 회복돼. <color=#FFD27A>적게 쓸수록 많이</color> 회복하고, 많이 쓸수록 적게 회복해.",
+          "spriteName": "",
+          "commands": []
+        },
+        {
+          "speaker": "안내",
+          "text": "남은 칸에도 원하는 방어를 넣고, 다 됐으면 <color=#FFD27A>턴 시작</color> 버튼을 눌러.",
+          "spriteName": "",
+          "commands": []
+        }
+      ]
+    },
+    {
+      "conversationID": "Talk_Tutorial_10",
+      "lines": [
+        {
+          "speaker": "안내",
+          "text": "잘했어. 이게 전투의 기본이야.",
+          "spriteName": "",
+          "commands": []
+        },
+        {
+          "speaker": "안내",
+          "text": "공격은 상대 방어보다 <color=#FFD27A>강하게</color> 넣어서 흐름이 바닥나지 않게. 방어는 상대 공격을 <color=#FFD27A>이겨서</color> 상대의 흐름을 끊어.",
+          "spriteName": "",
+          "commands": []
+        },
+        {
+          "speaker": "안내",
+          "text": "이제부터는 마음대로 싸워 봐. 계획한 행동 칸을 누르면 취소할 수도 있어. <color=#FFD27A>적을 쓰러뜨리면</color> 튜토리얼이 끝나.",
+          "spriteName": "",
+          "commands": []
+        }
+      ]
+    },
+    {
+      "conversationID": "Talk_Tutorial_11",
+      "lines": [
+        {
+          "speaker": "안내",
+          "text": "해냈구나! 첫 전투에서 이겼어.",
+          "spriteName": "",
+          "commands": []
+        },
+        {
+          "speaker": "안내",
+          "text": "기억해. 공격은 <color=#FFD27A>막히지 않게</color>, 방어는 <color=#FFD27A>이기게</color>. 흐름을 지키는 쪽이 싸움을 이끌어.",
+          "spriteName": "",
+          "commands": []
+        },
+        {
+          "speaker": "안내",
+          "text": "튜토리얼은 여기까지야. 앞으로의 전투도 잘 부탁해.",
           "spriteName": "",
           "commands": []
         }

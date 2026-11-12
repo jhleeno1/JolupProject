@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 71e79c550605d4f4793112e4d04d0cd5, type: 3}
+  m_Name: TutorialEnemy
+  m_EditorClassIdentifier: Assembly-CSharp::UnitData
+  unitName: "\uC218\uB828\uC6A9 \uADF8\uB9BC\uC790"
+  visualData: {fileID: 11400000, guid: 867ac9ee0ce08fd4a9b7f420a53d8644, type: 2}
+  goldReward: 10
+  hiddenPassives: []
+  statProfile: {fileID: 11400000, guid: ec0891e9a3e276d4c9493860219a4a1c, type: 2}
+  actionPattern: {fileID: 11400000, guid: 2492498456de30544b1ba3a1215bf1c9, type: 2}
+  speed: 10
+  attackActions:
+  - {fileID: 11400000, guid: f825664d345990840a000758e6a87320, type: 2}
+  defenseActions:
+  - {fileID: 11400000, guid: 08b95b0e7c2fc314eb369a40a77143e1, type: 2}

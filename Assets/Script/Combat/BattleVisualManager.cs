@@ -24,6 +24,11 @@ public class BattleVisualManager : MonoBehaviour
     public event System.Action<VisualEvent> OnVisualStatusUpdate;
 
     /// <summary>
+    /// 비주얼 모드(NotifyVisualsStarting ~ OnVisualsEnded) 중인지 여부입니다.
+    /// </summary>
+    public bool IsInVisualMode { get; private set; }
+
+    /// <summary>
     /// 외부에서 필요 시 참조를 재설정할 때 사용합니다.
     /// </summary>
     public void SetCameraController(BattleCameraController controller)
@@ -41,11 +46,33 @@ public class BattleVisualManager : MonoBehaviour
     }
 
     /// <summary>
+    /// 비주얼 모드를 끝내고 OnVisualsEnded 를 한 번만 발행합니다.
+    /// </summary>
+    private void EndVisualMode()
+    {
+        if (!IsInVisualMode)
+            return;
+
+        IsInVisualMode = false;
+        OnVisualsEnded?.Invoke();
+    }
+
+    /// <summary>
+    /// 재생 도중 오브젝트가 꺼지면(전투 종료, 화면 전환 등) 코루틴이 끝까지 돌지 못하므로
+    /// 종료 신호를 대신 보내 UI가 비주얼 모드에 갇히지 않게 합니다.
+    /// </summary>
+    private void OnDisable()
+    {
+        EndVisualMode();
+    }
+
+    /// <summary>
     /// 로직 실행 직전에 호출하여, UI에 비주얼 모드 진입을 알립니다.
     /// ExecuteTurnLogic 중 OnStatusChanged로 UI가 최종값으로 점프하는 것을 방지합니다.
     /// </summary>
     public void NotifyVisualsStarting()
     {
+        IsInVisualMode = true;
         OnVisualsStarted?.Invoke();
     }
 
@@ -132,7 +159,7 @@ public class BattleVisualManager : MonoBehaviour
         }
 
         // 비주얼 재생 완전 종료 → UI를 실제 Unit 값으로 동기화
-        OnVisualsEnded?.Invoke();
+        EndVisualMode();
     }
 
     /// <summary>

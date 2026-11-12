@@ -26,7 +26,7 @@ MonoBehaviour:
     orthographicSize: 5
     fieldOfView: 60
     transitionDuration: 0.2
-  focusZoomFactor: 0.85
+  focusZoomFactor: 0.95
   focusDuration: 0.4
   resetDuration: 0
   attackShakeDuration: 0.1

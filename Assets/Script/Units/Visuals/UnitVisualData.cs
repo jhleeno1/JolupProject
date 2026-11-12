@@ -54,6 +54,10 @@ public class UnitVisualMotionData
     /// <summary>상태 진입 시 무작위로 재생할 이펙트 프리팹 목록입니다.</summary>
     public List<GameObject> effects = new List<GameObject>();
 
+    /// <summary>위 목록과 별개로, 상태 진입 시 항상 모두 함께 재생할 이펙트 목록입니다.</summary>
+    [Tooltip("effects 목록(무작위 1개)과 별개로 상태 진입 시 항상 전부 함께 재생합니다. 예: 공격 시 베기 잔광")]
+    public List<GameObject> extraEffects = new List<GameObject>();
+
     /// <summary>상태 진입 시 위치 왕복 모션을 함께 사용할지 여부입니다.</summary>
     public bool usePositionAnimation = false;
 
@@ -82,6 +86,14 @@ public class UnitVisualMotionData
 /// 유닛의 상태별 비주얼 리소스와 공통 이펙트 설정을 보관하는 데이터입니다.
 /// 기존 스프라이트 기반 데이터와 확장 모션 데이터를 함께 제공해 상태별 혼용을 지원합니다.
 /// </summary>
+/// <summary>특정 스프라이트가 선택됐을 때만 함께 재생할 이펙트 묶음입니다. (예: 베기 포즈 → 베기 VFX, 찌르기 포즈 → 찌르기 VFX)</summary>
+[System.Serializable]
+public class SpriteEffectBinding
+{
+    public Sprite sprite;
+    public List<GameObject> effects = new List<GameObject>();
+}
+
 [CreateAssetMenu(fileName = "New Unit Visual Data", menuName = "ScriptableObjects/UnitVisualData")]
 public class UnitVisualData : ScriptableObject
 {
@@ -93,6 +105,40 @@ public class UnitVisualData : ScriptableObject
     /// <summary>상태 이펙트가 유닛 Transform을 부모로 삼을지 여부입니다.</summary>
     [Tooltip("체크 시 이펙트가 캐릭터에 종속되어 함께 이동합니다. 체크 해제 시 스폰 당시의 월드 위치에 고정됩니다.")]
     public bool effectParentToUnit = false;
+
+    /// <summary>Idle에서 다른 모션으로 바뀔 때 흐릿함에서 선명함으로 단계 전환하는 연출의 사용 여부입니다.</summary>
+    [Header("Motion Transition Blur (모션 전환 흐림 → 선명)")]
+    [Tooltip("Idle에서 다른 모션으로 바뀔 때 잔상이 겹친 흐릿한 상태에서 단계적으로 선명해지는 연출을 재생합니다.")]
+    public bool useTransitionBlur = true;
+
+    /// <summary>같은 행동 모션이 다시 재생되면서 다른 스프라이트로 바뀔 때도 흐림 연출을 재생할지 여부입니다.</summary>
+    [Tooltip("Idle을 거치지 않고 같은 행동 모션(예: 공격 → 공격)이 이어질 때, 표시 스프라이트가 바뀌면 흐림 연출을 재생합니다.")]
+    public bool transitionBlurOnSpriteChange = true;
+
+    /// <summary>흐릿한 상태에서 완전히 선명해질 때까지 걸리는 시간입니다.</summary>
+    [Tooltip("흐릿함에서 완전히 선명해질 때까지 걸리는 시간(초)입니다.")]
+    [Min(0.01f)] public float transitionBlurDuration = 0.12f;
+
+    /// <summary>선명해지는 단계 수입니다.</summary>
+    [Tooltip("선명해지는 단계 수입니다. 적을수록 딱딱 끊기는 느낌이 강해집니다.")]
+    [Range(1, 6)] public int transitionBlurSteps = 3;
+
+    /// <summary>스프라이트 하나당 겹쳐 그릴 잔상 개수입니다.</summary>
+    [Tooltip("스프라이트 하나당 겹쳐 그릴 잔상 개수입니다.")]
+    [Range(2, 12)] public int transitionBlurGhostCount = 6;
+
+    /// <summary>첫 단계에서 잔상이 퍼지는 거리입니다. 캐릭터 높이에 대한 비율입니다.</summary>
+    [Tooltip("첫 단계에서 잔상이 퍼지는 거리입니다. 캐릭터 높이에 대한 비율입니다.")]
+    [Range(0f, 0.2f)] public float transitionBlurSpread = 0.025f;
+
+    /// <summary>잔상의 불투명도입니다.</summary>
+    [Tooltip("잔상의 불투명도입니다.")]
+    [Range(0f, 1f)] public float transitionBlurAlpha = 0.35f;
+
+    /// <summary>같은 모션을 다시 재생할 때 직전과 다른 스프라이트를 고를 확률입니다.</summary>
+    [Header("Sprite Variation (스프라이트 무작위 선택)")]
+    [Tooltip("같은 모션을 다시 재생할 때 직전에 나온 스프라이트를 피해서 다른 스프라이트를 고를 확률입니다. 0이면 완전 무작위, 1이면 항상 다른 스프라이트입니다.")]
+    [Range(0f, 1f)] public float differentSpriteChance = 0.85f;
 
     /// <summary>Idle 상태에서 사용할 확장 모션 데이터입니다.</summary>
     [Header("Motion Settings (상태별 확장 표현)")]
@@ -131,6 +177,14 @@ public class UnitVisualData : ScriptableObject
     /// <summary>Attack 상태 진입 시 재생할 기존 이펙트 후보 목록입니다.</summary>
     public List<GameObject> attackEffects = new List<GameObject>();
 
+    /// <summary>Attack 상태에서 무작위 이펙트와 별개로 항상 함께 재생할 이펙트 목록입니다.</summary>
+    [Tooltip("attackEffects(무작위 1개)와 별개로 공격할 때 항상 전부 함께 재생합니다. 예: 베기 잔광")]
+    public List<GameObject> attackExtraEffects = new List<GameObject>();
+
+    /// <summary>선택된 Attack 스프라이트에 따라 추가로 재생할 이펙트입니다.</summary>
+    [Tooltip("공격 스프라이트별 전용 이펙트. 선택된 스프라이트와 같은 항목의 이펙트만 재생합니다. 예: 베기 포즈 → 베기 VFX, 찌르기 포즈 → 찌르기 VFX")]
+    public List<SpriteEffectBinding> attackSpriteEffects = new List<SpriteEffectBinding>();
+
     /// <summary>Attack 상태에서 기존 위치 왕복 모션을 사용할지 여부입니다.</summary>
     public bool useAttackPosAnim = true;
 
@@ -147,6 +201,10 @@ public class UnitVisualData : ScriptableObject
     /// <summary>Hit 상태 진입 시 재생할 기존 이펙트 후보 목록입니다.</summary>
     public List<GameObject> hitEffects = new List<GameObject>();
 
+    /// <summary>Hit 상태에서 무작위 이펙트와 별개로 항상 함께 재생할 이펙트 목록입니다.</summary>
+    [Tooltip("hitEffects(무작위 1개)와 별개로 피격될 때 항상 전부 함께 재생합니다.")]
+    public List<GameObject> hitExtraEffects = new List<GameObject>();
+
     /// <summary>Hit 상태에서 기존 위치 왕복 모션을 사용할지 여부입니다.</summary>
     public bool useHitPosAnim = true;
 
@@ -162,6 +220,10 @@ public class UnitVisualData : ScriptableObject
 
     /// <summary>Defend 상태 진입 시 재생할 기존 이펙트 후보 목록입니다.</summary>
     public List<GameObject> defendEffects = new List<GameObject>();
+
+    /// <summary>Defend 상태에서 무작위 이펙트와 별개로 항상 함께 재생할 이펙트 목록입니다.</summary>
+    [Tooltip("defendEffects(무작위 1개)와 별개로 방어할 때 항상 전부 함께 재생합니다.")]
+    public List<GameObject> defendExtraEffects = new List<GameObject>();
 
     /// <summary>Defend 상태에서 기존 위치 왕복 모션을 사용할지 여부입니다.</summary>
     public bool useDefendPosAnim = false;

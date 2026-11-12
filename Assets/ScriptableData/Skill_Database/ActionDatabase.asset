@@ -13,8 +13,13 @@ MonoBehaviour:
   m_Name: ActionDatabase
   m_EditorClassIdentifier: Assembly-CSharp::ActionDatabase
   actions:
-  - {fileID: 11400000, guid: 42231993359a09948968caa1cc7499e2, type: 2}
+  - {fileID: 0}
   - {fileID: 11400000, guid: f825664d345990840a000758e6a87320, type: 2}
   - {fileID: 11400000, guid: 70e9de714f323804f9ff890b811b4fbe, type: 2}
   - {fileID: 11400000, guid: 08b95b0e7c2fc314eb369a40a77143e1, type: 2}
   - {fileID: 0}
+  - {fileID: 11400000, guid: 8169fca63dfb86d47af96a37a0c12d0c, type: 2}
+  - {fileID: 11400000, guid: 75d62d4a0b69de74fb3af3871ebc8d1d, type: 2}
+  - {fileID: 11400000, guid: e0eda30689142724e843ced9a3415170, type: 2}
+  - {fileID: 11400000, guid: 199ab2eaebcd0404f8a13f7db400c358, type: 2}
+  - {fileID: 11400000, guid: 1dc0a6749bff21f46b43825f0cdd1c80, type: 2}

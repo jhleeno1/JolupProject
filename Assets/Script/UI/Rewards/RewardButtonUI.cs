@@ -21,6 +21,8 @@ public class RewardButtonUI : MonoBehaviour
     public TMP_Text DescriptionText => descriptionText;
     public Image IconImage => iconImage;
     public Button SelectButton => selectButton;
+    /// <summary>상점 모드일 때 표시 중인 상품입니다. 보상 모드에서는 null입니다.</summary>
+    public ShopOfferData CurrentShopOffer => isShopMode ? currentShopOffer : null;
 
     private void Awake()
     {

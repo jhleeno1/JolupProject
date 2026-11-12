@@ -12,12 +12,15 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4734fce6e5d7d1341ab084f71a3aad27, type: 3}
   m_Name: TestAttack2_DirectDamage
   m_EditorClassIdentifier: Assembly-CSharp::Action
-  actionName: "\uB514\uBC84\uADF8 \uC9C1\uC811\uACF5\uACA9"
+  actionId: 
+  actionName: "\uAFF0\uB6AB\uAE30"
   icon: {fileID: 21300000, guid: 44a054df1702e39458b7072b08d0f212, type: 3}
   type: 0
   value: 5
   cost: 2
-  description: "\uACF5\uACA9. \uC0AC\uC6A9 \uC2DC \uC0C1\uB300\uC5D0\uAC8C {effects[0].directDamage}
-    \uB9CC\uD07C\uC758 \uB370\uBBF8\uC9C0 \uBD80\uC5EC."
+  dealsOpposedActionDamage: 1
+  description: "\uC0C1\uB300\uC5D0\uAC8C {value} \uD53C\uD574\uB97C \uC785\uD78C\uB2E4.
+    \uC0AC\uC6A9 \uC2DC \uC0C1\uB300\uC5D0\uAC8C {effects[0].directDamage} \uC9C1\uC811
+    \uD53C\uD574\uB97C \uC785\uD78C\uB2E4."
   effects:
   - {fileID: 11400000, guid: 36e035af0018d5d4d9c00e94fbf286b4, type: 2}

@@ -32,6 +32,8 @@ public class RewardPopupFxController : MonoBehaviour
     [Tooltip("암전에 사용할 전체 화면 이미지입니다. 비워두면 이 오브젝트의 Image를 사용합니다.")]
     [SerializeField] private Image dimImage;
     [SerializeField] private Color dimColor = new Color(0.01f, 0.012f, 0.03f, 0.9f);
+    [Tooltip("상점 화면 전용 암전 색입니다. 알파가 1에 가까울수록 뒤의 전투 화면이 덜 보입니다.")]
+    [SerializeField] private Color shopDimColor = new Color(0f, 0f, 0f, 0.97f);
     [Tooltip("보상 선택 화면 전용 암전 색입니다. (기본: 완전한 검정)")]
     [SerializeField] private Color rewardDimColor = new Color(0f, 0f, 0f, 1f);
     [SerializeField] private float fadeInDuration = 0.45f;
@@ -97,6 +99,8 @@ public class RewardPopupFxController : MonoBehaviour
     [SerializeField] private float shopPathStagger = 0.12f;
     [SerializeField] private float shopVfxIntensity = 1.4f;
     [SerializeField, Range(0f, 1f)] private float shopUnavailableStrength = 0.35f;
+    [Tooltip("마우스를 올렸을 때 두루마리가 펼쳐지는 속도입니다.")]
+    [SerializeField] private float shopScrollOpenSpeed = 9f;
 
     [Header("Hover")]
     [SerializeField] private float hoverBoost = 0.5f;
@@ -145,6 +149,7 @@ public class RewardPopupFxController : MonoBehaviour
         public Image shade;
         public Material causticMaterial;
         public RewardSlotTextFx textFx;
+        public ShopSlotScrollFx scrollFx;
         public float open;
         public Image beam;
         public Image pool;
@@ -202,6 +207,8 @@ public class RewardPopupFxController : MonoBehaviour
 
             if (slot.target != null)
             {
+                if (slot.target.TryGetComponent(out ShopSlotScrollFx rewardScrollFx))
+                    rewardScrollFx.ExitPresentation();
                 slot.textFx = slot.target.GetComponent<RewardSlotTextFx>();
                 if (slot.textFx == null)
                     slot.textFx = slot.target.gameObject.AddComponent<RewardSlotTextFx>();
@@ -346,6 +353,14 @@ public class RewardPopupFxController : MonoBehaviour
         if (dimImage == null)
             dimImage = GetComponent<Image>();
 
+        // 기본 UISprite(둥근 모서리, 가장자리 반투명)를 쓰면 화면 가장자리·모서리로 뒷 화면이 비칩니다.
+        // 암전용 이미지는 스프라이트 없이 단색 사각형으로 그려 화면 끝까지 빈틈없이 덮습니다.
+        if (dimImage != null)
+        {
+            dimImage.sprite = null;
+            dimImage.type = Image.Type.Simple;
+        }
+
         if (parentCanvas == null && transform.parent != null)
             parentCanvas = transform.parent.GetComponentInParent<Canvas>(true);
 
@@ -464,6 +479,13 @@ public class RewardPopupFxController : MonoBehaviour
             SlotFx slot = CreateSlot(targets[i], i);
             if (targets[i] != null && targets[i].TryGetComponent(out RewardSlotTextFx shopTextFx))
                 shopTextFx.ExitPresentation();
+            if (targets[i] != null)
+            {
+                slot.scrollFx = targets[i].GetComponent<ShopSlotScrollFx>();
+                if (slot.scrollFx == null)
+                    slot.scrollFx = targets[i].gameObject.AddComponent<ShopSlotScrollFx>();
+                slot.scrollFx.EnterPresentation();
+            }
             slot.available = GetAvailability(availability, i);
             slot.availability = slot.available ? 1f : 0f;
             slot.color = shopPathColor;
@@ -676,6 +698,12 @@ public class RewardPopupFxController : MonoBehaviour
             SetImage(slot.pool, target, new Vector2(shopTargetPoolSize, shopTargetPoolSize * 0.8f) * (1f + poolPulse * 0.04f + slot.hover * 0.08f), 0f,
                 color, 0.45f * arrive * strength * masterAlpha * hoverMul);
 
+            // 두루마리: 마우스를 올리면 펼치고, 선택된 채 닫히는 중이면 펼친 상태를 유지합니다.
+            bool wantOpen = flare || (slot.hoverTarget && !outroPlaying);
+            slot.open = Mathf.Lerp(slot.open, wantOpen ? 1f : 0f, 1f - Mathf.Exp(-shopScrollOpenSpeed * dt));
+            if (slot.scrollFx != null)
+                slot.scrollFx.SetState(slot.open, slot.reveal, slot.availability);
+
             if (slot.reveal > 0.05f && !outroPlaying)
                 StartSlotVfx(slot);
 
@@ -740,6 +768,8 @@ public class RewardPopupFxController : MonoBehaviour
             DestroyImage(slot.shade);
             if (slot.textFx != null)
                 slot.textFx.ExitPresentation();
+            if (slot.scrollFx != null)
+                slot.scrollFx.ExitPresentation();
             if (slot.causticMaterial != null)
                 Destroy(slot.causticMaterial);
             DestroyImage(slot.beam);
@@ -772,7 +802,7 @@ public class RewardPopupFxController : MonoBehaviour
         if (dimImage == null)
             return;
 
-        Color c = mode == FxMode.Reward ? rewardDimColor : dimColor;
+        Color c = mode == FxMode.Reward ? rewardDimColor : mode == FxMode.Shop ? shopDimColor : dimColor;
         c.a *= alpha01;
         dimImage.color = c;
     }

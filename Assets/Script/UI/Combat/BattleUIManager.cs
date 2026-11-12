@@ -35,6 +35,8 @@ public class BattleUIManager : Singleton<BattleUIManager>
     public Slider enemyHpBar;
     public TMP_Text enemyHpText;
     public Slider enemyFatigueBar;
+    /// <summary>적의 현재 피로도(주황)를 표시하는 바입니다. 하얀 바(예정 행동 후 남을 피로도) 뒤에 깔려 소모 예정분을 보여 줍니다.</summary>
+    public Slider enemyPlannedFatigueBar;
     public TMP_Text enemyFatigueText;
     public Transform enemyEffectRegion;
 
@@ -178,6 +180,8 @@ public class BattleUIManager : Singleton<BattleUIManager>
     public void ResetUIState()
     {
         isInVisualPlayback = false;
+        if (FlowBarUI.Instance != null)
+            FlowBarUI.Instance.Hide();
         currentExecuteAction = null;
         ClearTrackedUnits();
         ClearDeckUI();
@@ -245,6 +249,7 @@ public class BattleUIManager : Singleton<BattleUIManager>
 
     private void HandleVisualStatusUpdate(VisualEvent evt)
     {
+
         // 스냅샷 데이터로 해당 유닛의 UI를 갱신
         if (currentAlly != null && (evt.sourceUnit == currentAlly || evt.targetUnit == currentAlly))
         {
@@ -305,7 +310,7 @@ public class BattleUIManager : Singleton<BattleUIManager>
             allyFatigueBar.maxValue = currentAlly.maxFatigue;
             int remainingFatigue = Mathf.Max(0, currentAlly.currentFatigue - currentAlly.plannedFatigueCost);
             allyFatigueBar.value = remainingFatigue;
-            Debug.Log($"[UI 피로도 연산] 전체 피로도: {currentAlly.maxFatigue} | 현재 피로도 (주황색 바 value): {currentAlly.currentFatigue} | 소모 예정 코스트: {currentAlly.plannedFatigueCost} | 실제 남을 피로도 (하얀색 바 value): {remainingFatigue}");
+            // Debug.Log($"[UI 피로도 연산] 전체 피로도: {currentAlly.maxFatigue} | 현재 피로도 (주황색 바 value): {currentAlly.currentFatigue} | 소모 예정 코스트: {currentAlly.plannedFatigueCost} | 실제 남을 피로도 (하얀색 바 value): {remainingFatigue}");
         }
         if (allyFatigueText != null)
         {
@@ -326,6 +331,11 @@ public class BattleUIManager : Singleton<BattleUIManager>
             enemyHpText.text = $"<size=150%>{currentEnemy.currentHp}</size>/{currentEnemy.maxHp}";
         }
 
+        if (enemyPlannedFatigueBar != null)
+        {
+            enemyPlannedFatigueBar.maxValue = currentEnemy.maxFatigue;
+            enemyPlannedFatigueBar.value = currentEnemy.currentFatigue;
+        }
         if (enemyFatigueBar != null)
         {
             enemyFatigueBar.maxValue = currentEnemy.maxFatigue;
@@ -381,6 +391,11 @@ public class BattleUIManager : Singleton<BattleUIManager>
             enemyHpText.text = $"<size=150%>{hp}</size>/{currentEnemy.maxHp}";
         }
 
+        if (enemyPlannedFatigueBar != null)
+        {
+            enemyPlannedFatigueBar.maxValue = currentEnemy.maxFatigue;
+            enemyPlannedFatigueBar.value = fatigue;
+        }
         if (enemyFatigueBar != null)
         {
             enemyFatigueBar.maxValue = currentEnemy.maxFatigue;
@@ -464,6 +479,14 @@ public class BattleUIManager : Singleton<BattleUIManager>
     public void UpdatePlannedActionsUI(Unit playerUnit, Unit enemyUnit, bool isAttackTurn)
     {
         ClearPlannedActionButtons();
+
+        // 화면 최상단 흐름 바: 이번 턴 공격자의 흐름과 스케줄 마우스 오버 예상치를 표시합니다.
+        Transform statRoot = allyHpBar != null && allyHpBar.transform.parent != null && allyHpBar.transform.parent.parent != null
+            ? allyHpBar.transform.parent.parent
+            : transform;
+        FlowBarUI flowBar = FlowBarUI.Ensure(statRoot);
+        if (flowBar != null)
+            flowBar.SetContext(playerUnit, enemyUnit, isAttackTurn);
 
         List<ActionInstance> playerPlanned = isAttackTurn ? playerUnit.plannedAttackActions : playerUnit.plannedDefenseActions;
         List<ActionInstance> enemyPlanned = isAttackTurn ? enemyUnit.plannedDefenseActions : enemyUnit.plannedAttackActions;
@@ -696,7 +719,12 @@ public class BattleUIManager : Singleton<BattleUIManager>
 
     private void HandlePlayerActionRequest(Unit playerUnit, Unit enemyUnit, bool isAttackTurn)
     {
+        // 행동 선택 단계에서는 연출이 끝나 있어야 합니다. 연출이 중간에 끊겨 종료 신호를 못 받았더라도
+        // 여기서 재생 모드를 풀고 실제 값으로 다시 그려, 상태 바가 예전 값에 멈춰 있지 않게 합니다.
+        isInVisualPlayback = false;
         TrackUnits(playerUnit, enemyUnit);
+        UpdateAllyUI();
+        UpdateEnemyUI();
         GenerateDeckUI(playerUnit, enemyUnit, isAttackTurn);
         ShowExecuteButton(new System.Func<bool>(() => BattleManager.Instance.ConfirmPlayerAction()));
     }
